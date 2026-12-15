@@ -10,46 +10,46 @@ Feature: Bevakningen säger till när Bridge har numrerat om en mapp
   (samma Message-ID).
 
   Background:
-    Given en Bridge med IDLE där INBOX har mejlen 1, 2 och 3
-    And att servern bevakar INBOX och försöker igen efter 0.05 sekunder
-    And att check_new_emails har anropats för INBOX
+    Given a Bridge with IDLE where INBOX has the emails 1, 2 and 3
+    And the server watches INBOX and tries again after 0.05 seconds
+    And check_new_emails has been called for INBOX
 
   Scenario: check_new_emails visar mejlen som kom under avbrottet och säger att UIDVALIDITY ändrats
-    When Bridge är nere en stund, numrerar om INBOX och mejl med ämnena "Under 1,Under 2" kommer under tiden
-    And bevakningen har återanslutit
-    And jag anropar check_new_emails för INBOX
-    Then ska svaret innehålla mejlen med ämnena "Under 2,Under 1"
-    And ska anteckningen nämna "UIDVALIDITY"
-    And ska anteckningen nämna "list_emails"
+    When Bridge is down for a while, renumbers INBOX and emails with the subjects "Under 1,Under 2" arrive meanwhile
+    And the watcher has reconnected
+    And I call check_new_emails for INBOX
+    Then the response should contain the emails with the subjects "Under 2,Under 1"
+    And the note should mention "UIDVALIDITY"
+    And the note should mention "list_emails"
 
   Scenario: Anteckningen om UIDVALIDITY kommer bara en gång
-    When Bridge är nere en stund, numrerar om INBOX och mejl med ämnena "Under 1" kommer under tiden
-    And bevakningen har återanslutit
-    And jag anropar check_new_emails för INBOX
-    And jag anropar check_new_emails för INBOX
-    Then ska svaret inte innehålla några mejl
-    And ska svaret inte ha någon anteckning
+    When Bridge is down for a while, renumbers INBOX and emails with the subjects "Under 1" arrive meanwhile
+    And the watcher has reconnected
+    And I call check_new_emails for INBOX
+    And I call check_new_emails for INBOX
+    Then the response should contain no emails
+    And the response should have no note
 
   Scenario: Ett mejl som redan visats före avbrottet visas inte igen
-    Given att ett mejl med ämnet "Före" har kommit och visats av check_new_emails
-    When Bridge är nere en stund, numrerar om INBOX och mejl med ämnena "Under 1" kommer under tiden
-    And bevakningen har återanslutit
-    And jag anropar check_new_emails för INBOX
-    Then ska svaret innehålla mejlen med ämnena "Under 1"
+    Given an email with the subject "Före" has arrived and been shown by check_new_emails
+    When Bridge is down for a while, renumbers INBOX and emails with the subjects "Under 1" arrive meanwhile
+    And the watcher has reconnected
+    And I call check_new_emails for INBOX
+    Then the response should contain the emails with the subjects "Under 1"
 
   Scenario: Ett mejl som kommer efter återanslutningen visas tillsammans med dem från avbrottet
-    When Bridge är nere en stund, numrerar om INBOX och mejl med ämnena "Under 1" kommer under tiden
-    And bevakningen har återanslutit
-    And ett mejl med ämnet "Efter" kommer till INBOX och bevakningen har sett det
-    And jag anropar check_new_emails för INBOX
-    Then ska svaret innehålla mejlen med ämnena "Efter,Under 1"
-    When ett mejl med ämnet "Sedan" kommer till INBOX och bevakningen har sett det
-    And jag anropar check_new_emails för INBOX
-    Then ska svaret innehålla mejlen med ämnena "Sedan"
+    When Bridge is down for a while, renumbers INBOX and emails with the subjects "Under 1" arrive meanwhile
+    And the watcher has reconnected
+    And an email with the subject "Efter" arrives in INBOX and the watcher has seen it
+    And I call check_new_emails for INBOX
+    Then the response should contain the emails with the subjects "Efter,Under 1"
+    When an email with the subject "Sedan" arrives in INBOX and the watcher has seen it
+    And I call check_new_emails for INBOX
+    Then the response should contain the emails with the subjects "Sedan"
 
   Scenario: wait_for_new_email säger också att UIDVALIDITY ändrats
-    When Bridge är nere en stund och numrerar om INBOX
-    And bevakningen har återanslutit
-    And jag väntar på nya mejl i INBOX i högst 1 sekunder
-    Then ska svaret inte innehålla några mejl
-    And ska anteckningen nämna "UIDVALIDITY"
+    When Bridge is down for a while and renumbers INBOX
+    And the watcher has reconnected
+    And I wait for new emails in INBOX for at most 1 seconds
+    Then the response should contain no emails
+    And the note should mention "UIDVALIDITY"

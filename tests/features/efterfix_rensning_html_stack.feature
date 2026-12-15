@@ -5,10 +5,10 @@ Feature: Gömd HTML tolkas som i en webbläsare
   eller gömma synlig text för modellen.
 
   Scenario Outline: Ett ostängt gömt element slutar när dess förälder stängs
-    Given ett HTML-mejl med innehållet '<html>'
-    When jag hämtar mejlet som text med get_email
-    Then ska brödtexten innehålla "SYNLIG"
-    And ska brödtexten inte innehålla "gomd"
+    Given an HTML email with the content '<html>'
+    When I fetch the email as text with get_email
+    Then the body should contain "SYNLIG"
+    And the body should not contain "gomd"
 
     Examples:
       | html                                                               |
@@ -18,9 +18,9 @@ Feature: Gömd HTML tolkas som i en webbläsare
       | <div><span style="visibility:hidden">gomd<b>mer gomd</div>SYNLIG   |
 
   Scenario Outline: Ett självstängande icke-tomt element gömmer det som följer
-    Given ett HTML-mejl med innehållet '<html>'
-    When jag hämtar mejlet som text med get_email
-    Then ska brödtexten vara "Hej"
+    Given an HTML email with the content '<html>'
+    When I fetch the email as text with get_email
+    Then the body should be "Hej"
 
     Examples:
       | html                                                       |
@@ -28,9 +28,9 @@ Feature: Gömd HTML tolkas som i en webbläsare
       | <p>Hej</p><span style="font-size:0"/>SECRET</span>         |
 
   Scenario Outline: Djup nästling döljer inte en gömmande stil
-    Given ett HTML-mejl med <antal> nästlade stilade element runt ett element med stilen "<stil>" som innehåller "SECRET"
-    When jag hämtar mejlet som text med get_email
-    Then ska brödtexten inte innehålla "SECRET"
+    Given an HTML email with <antal> nested styled elements around an element with the style "<stil>" that contains "SECRET"
+    When I fetch the email as text with get_email
+    Then the body should not contain "SECRET"
 
     Examples:
       | antal | stil              |

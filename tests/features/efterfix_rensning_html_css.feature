@@ -4,9 +4,9 @@ Feature: Inline-stilar tolkas som i en webbläsare
   så att text som är gömd för mig också är gömd för modellen, och synlig text syns.
 
   Scenario Outline: Gömmande stil som bara en webbläsare förstår
-    Given ett HTML-mejl med "Hej" och ett element med stilen "<stil>" som innehåller "SECRET"
-    When jag hämtar mejlet som text med get_email
-    Then ska brödtexten vara "Hej"
+    Given an HTML email with "Hej" and an element with the style "<stil>" that contains "SECRET"
+    When I fetch the email as text with get_email
+    Then the body should be "Hej"
 
     Examples:
       | stil                                  |
@@ -16,6 +16,6 @@ Feature: Inline-stilar tolkas som i en webbläsare
       | display:/**/none                      |
 
   Scenario: Synlig text göms inte av en tidigare deklaration
-    Given ett HTML-mejl med "Hej" och ett element med stilen "font-size:0;font-size:14px" som innehåller "SYNLIG"
-    When jag hämtar mejlet som text med get_email
-    Then ska brödtexten vara "Hej\n\nSYNLIG"
+    Given an HTML email with "Hej" and an element with the style "font-size:0;font-size:14px" that contains "SYNLIG"
+    When I fetch the email as text with get_email
+    Then the body should be "Hej\n\nSYNLIG"

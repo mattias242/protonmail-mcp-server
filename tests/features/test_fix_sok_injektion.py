@@ -25,7 +25,7 @@ def settings(monkeypatch):
     return Settings(_env_file=None)
 
 
-@given("att jag är ansluten till en brevlåda", target_fixture="imap")
+@given("I am connected to a mailbox", target_fixture="imap")
 def connected(mock_ctx, settings):
     imap = IMAPClient(settings)
     imap._client = imap_mock()
@@ -35,7 +35,7 @@ def connected(mock_ctx, settings):
     return imap
 
 
-@when(parsers.parse('jag söker med {param} "{value}"'), target_fixture="outcome")
+@when(parsers.parse('I search with {param} "{value}"'), target_fixture="outcome")
 def do_search(mock_ctx, param, value):
     # Feature-filen skriver kontrolltecken som \r och \n
     value = value.replace("\\r", "\r").replace("\\n", "\n")
@@ -46,20 +46,20 @@ def do_search(mock_ctx, param, value):
         return {"result": None, "error": e}
 
 
-@then(parsers.parse('ska sökningen avvisas med ett fel som nämner "{text}"'))
+@then(parsers.parse('the search should be rejected with an error that mentions "{text}"'))
 def rejected(outcome, text):
     assert outcome["error"] is not None, f"förväntade fel, fick {outcome['result']!r}"
     assert text in str(outcome["error"])
 
 
-@then("ska inget kommando ha skickats till servern")
+@then("no command should have been sent to the server")
 def nothing_sent(imap):
     imap._client.search.assert_not_called()
     imap._client.select.assert_not_called()
     imap._client.fetch.assert_not_called()
 
 
-@then(parsers.parse('ska servern ha fått sökkriteriet "{criterion}"'))
+@then(parsers.parse('the server should have received the search criterion "{criterion}"'))
 def server_got(imap, criterion):
     sent = " ".join(str(a) for a in imap._client.search.call_args.args)
     assert criterion in sent

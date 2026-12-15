@@ -7,51 +7,51 @@ Feature: get_thread har tak och blockerar inte andra verktyg
   och kan innehålla tusentals påhittade ID:n.
 
   Background:
-    Given en brevlåda "All Mail" med mejlen
+    Given a mailbox "All Mail" with the emails
       | uid  | from             | subject        | date                            | message_id | in_reply_to | references  |
       | 1001 | anna@example.com | Offert         | Mon, 05 Oct 2026 09:00:00 +0200 | <a@x>      |             |             |
       | 1002 | m@neomeda.se     | Re: Offert     | Mon, 05 Oct 2026 10:00:00 +0200 | <b@x>      | <a@x>       | <a@x>       |
 
   Scenario: Ett mejl med tusentals påhittade ID:n i References ger ett begränsat antal sökningar
-    Given ett mejl i INBOX och All Mail med UID "9" som svarar på "<b@x>" och har 5000 påhittade ID:n i References
-    When jag hämtar konversationen för UID "9" i INBOX
-    Then ska Bridge ha fått högst 10 sökningar
-    And ska konversationen inte vara komplett
-    And ska anteckningen nämna "söktes inte"
+    Given an email in INBOX and All Mail with UID "9" that replies to "<b@x>" and has 5000 made-up IDs in References
+    When I fetch the conversation for UID "9" in INBOX
+    Then Bridge should have received at most 10 searches
+    And the conversation should not be complete
+    And the note should mention "söktes inte"
 
   Scenario: Det närmaste föräldramejlet hittas trots skräp i References
-    Given ett mejl i INBOX och All Mail med UID "9" som svarar på "<b@x>" och har 5000 påhittade ID:n i References
-    When jag hämtar konversationen för UID "9" i INBOX
-    Then ska konversationen innehålla All Mail-UID "1002"
+    Given an email in INBOX and All Mail with UID "9" that replies to "<b@x>" and has 5000 made-up IDs in References
+    When I fetch the conversation for UID "9" in INBOX
+    Then the conversation should contain All Mail UID "1002"
 
   Scenario: Sökningen stannar när tidsbudgeten är slut
-    Given ett mejl i INBOX och All Mail med UID "9" som svarar på "<b@x>" och har 5000 påhittade ID:n i References
-    And att varje sökning i All Mail tar 25 sekunder
-    When jag hämtar konversationen för UID "9" i INBOX
-    Then ska Bridge ha fått högst 3 sökningar
-    And ska konversationen inte vara komplett
-    And ska anteckningen nämna "tidsgränsen"
+    Given an email in INBOX and All Mail with UID "9" that replies to "<b@x>" and has 5000 made-up IDs in References
+    And every search in All Mail takes 25 seconds
+    When I fetch the conversation for UID "9" in INBOX
+    Then Bridge should have received at most 3 searches
+    And the conversation should not be complete
+    And the note should mention "tidsgränsen"
 
   Scenario: Andra verktygsanrop får köra mellan sökningarna
-    Given ett mejl i INBOX och All Mail med UID "9" som svarar på "<b@x>" och har 5000 påhittade ID:n i References
-    When jag hämtar konversationen för UID "9" i INBOX medan ett annat verktygsanrop väntar på anslutningen
-    Then ska det andra anropet ha körts före konversationens andra sökning
+    Given an email in INBOX and All Mail with UID "9" that replies to "<b@x>" and has 5000 made-up IDs in References
+    When I fetch the conversation for UID "9" in INBOX while another tool call waits for the connection
+    Then the second call should have run before the conversation's second search
 
   Scenario: En vanlig konversation är fortfarande komplett
-    Given en brevlåda INBOX där UID "7" är mejlet med Message-ID "<b@x>"
-    When jag hämtar konversationen för UID "7" i INBOX
-    Then ska konversationen bestå av All Mail-UID "1001, 1002" i datumordning
-    And ska konversationen vara komplett
+    Given a mailbox INBOX where UID "7" is the email with Message-ID "<b@x>"
+    When I fetch the conversation for UID "7" in INBOX
+    Then the conversation should consist of All Mail UIDs "1001, 1002" in date order
+    And the conversation should be complete
 
   Scenario: Ett startmejl utan Message-ID returneras med den mapp där dess UID gäller
-    Given en brevlåda "INBOX" med mejlen
+    Given a mailbox "INBOX" with the emails
       | uid | from             | subject | date                            | message_id |
       | 70  | anna@example.com | Utan ID | Mon, 05 Oct 2026 09:00:00 +0200 |            |
-    When jag hämtar konversationen för UID "70" i INBOX
-    Then ska konversationen bestå av UID "70"
-    And ska varje mejl ha mailbox "INBOX"
-    And ska konversationen inte vara komplett
-    And ska anteckningen nämna "mailbox="INBOX""
+    When I fetch the conversation for UID "70" in INBOX
+    Then the conversation should consist of UIDs "70"
+    And every email should have mailbox "INBOX"
+    And the conversation should not be complete
+    And the note should mention "mailbox="INBOX""
 
   Scenario: Verktygsbeskrivningen säger att varje mejl läses i sitt eget mailbox-fält
-    Then ska beskrivningen av get_thread hänvisa till varje mejls mailbox-fält
+    Then the description of get_thread should point to each email's mailbox field

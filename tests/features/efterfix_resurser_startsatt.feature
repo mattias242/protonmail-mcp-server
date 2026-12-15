@@ -5,7 +5,7 @@ Feature: Servern går att starta med python -m protonmail_mcp
   och en server som inte startar alls är värre än en som saknar en funktion.
 
   Scenario: Servern startad som paket har samma verktyg, resurser och promptar
-    When servern startas med "python -m protonmail_mcp"
-    Then ska den startade servern ha samma verktyg som med kommandot protonmail-mcp
-    And ska den startade servern ha resursen "mailboxes://" och prenumerationer på resurser
-    And ska den startade servern ha promptarna "sammanfatta_olasta, triagera_inkorgen, svara_pa_mejl, rensa_nyhetsbrev"
+    When the server is started with "python -m protonmail_mcp"
+    Then the started server should have the same tools as with the command protonmail-mcp
+    And the started server should have the resource "mailboxes://" and subscriptions to resources
+    And the started server should have the prompts "sammanfatta_olasta, triagera_inkorgen, svara_pa_mejl, rensa_nyhetsbrev"

@@ -39,7 +39,7 @@ def state():
     return {}
 
 
-@given(parsers.parse('en bevakning av "{mailbox}" som inte har några nya mejl'))
+@given(parsers.parse('a watcher of "{mailbox}" that has no new emails'))
 def watcher(state, mailbox):
     w = MailWatcher(_settings())
     s = w._state(mailbox)
@@ -47,12 +47,12 @@ def watcher(state, mailbox):
     state["watcher"], state["mailbox"] = w, mailbox
 
 
-@given(parsers.parse('att en klient väntar på nya mejl i "{mailbox}"'))
+@given(parsers.parse('a client is waiting for new emails in "{mailbox}"'))
 def waiting(state, mailbox):
     state["wait_mailbox"] = mailbox
 
 
-@when("bevakningen vaknar utan nya mejl i samma ögonblick som klienten avbryter")
+@when("the watcher wakes up without new emails at the same moment as the client cancels")
 def wake_and_cancel(state):
     w, mailbox = state["watcher"], state["wait_mailbox"]
 
@@ -67,13 +67,13 @@ def wake_and_cancel(state):
     asyncio.run(scenario())
 
 
-@then("ska väntan sluta som avbruten inom några sekunder")
-@then("ska sparandet sluta som avbrutet inom några sekunder")
+@then("the wait should end as cancelled within a few seconds")
+@then("the save should end as cancelled within a few seconds")
 def ended_cancelled(state):
     assert state["outcome"] == "avbruten"
 
 
-@given("en IMAP-klient där Bridge aldrig svarar på sökningar")
+@given("an IMAP client where Bridge never answers searches")
 def client(state):
     imap = IMAPClient(_settings())
     mock = AsyncMock()
@@ -86,7 +86,7 @@ def client(state):
     state["imap"] = imap
 
 
-@when("klienten avbryter i samma ögonblick som Bridge svarar på APPEND av ett utkast")
+@when("the client cancels at the same moment as Bridge answers the APPEND of a draft")
 def cancel_at_append(state):
     imap = state["imap"]
 

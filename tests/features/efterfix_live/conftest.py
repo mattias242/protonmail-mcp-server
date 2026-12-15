@@ -34,45 +34,45 @@ def uid_list(text: str) -> list[str]:
     return [u.strip() for u in text.split(",") if u.strip()]
 
 
-@given(parsers.parse('att mejlet "{mid}" är stjärnmärkt med UID "{uid}" i "{mailbox}" och UID "{suid}" i Starred'))
+@given(parsers.parse('the email "{mid}" is starred with UID "{uid}" in "{mailbox}" and UID "{suid}" in Starred'))
 def starred_mail(bridge, mid, uid, mailbox, suid):
     bridge.put_mail(mailbox, uid, mid, flags=("\\Flagged",))
     bridge.put("Starred", suid, mid)
 
 
-@given(parsers.parse('att mejlet "{mid}" ligger i "{mailbox}" med UID "{uid}" och i All Mail med UID "{auid}"'))
+@given(parsers.parse('the email "{mid}" is in "{mailbox}" with UID "{uid}" and in All Mail with UID "{auid}"'))
 def mail_in(bridge, mid, mailbox, uid, auid):
     bridge.put_mail(mailbox, uid, mid, all_mail_uid=auid)
 
 
-@given(parsers.parse('att utkastet "{mid}" ligger i "{mailbox}" med UID "{uid}" och i All Mail med UID "{auid}"'))
+@given(parsers.parse('the draft "{mid}" is in "{mailbox}" with UID "{uid}" and in All Mail with UID "{auid}"'))
 def draft_in(bridge, mid, mailbox, uid, auid):
     bridge.put_mail(mailbox, uid, mid, draft=True, all_mail_uid=auid)
 
 
-@given(parsers.parse('att Bridge svarar NO med Code=2501 på permanent radering i "{mailbox}" men ändå raderar strax efteråt'))
+@given(parsers.parse('Bridge answers NO with Code=2501 to permanent deletion in "{mailbox}" but still deletes shortly afterwards'))
 def no_then_vanish(bridge, mailbox):
     bridge.no_then_vanish[mailbox] = [1, 1]
 
 
-@given(parsers.parse('att Bridge svarar NO med Code=2501 på permanent radering i "{mailbox}" och mejlen blir kvar'))
+@given(parsers.parse('Bridge answers NO with Code=2501 to permanent deletion in "{mailbox}" and the emails remain'))
 def no_and_stays(bridge, mailbox):
     bridge.no_then_vanish[mailbox] = [10**9, 1]
 
 
-@then("ska verktyget svara att det lyckades")
+@then("the tool should answer that it succeeded")
 def tool_ok(bridge):
     assert not bridge.errors, bridge.errors
     assert bridge.result is True or (isinstance(bridge.result, dict) and not bridge.result["failed"]), bridge.result
 
 
-@then(parsers.parse('ska verktyget svara att UID "{uids}" lyckades'))
+@then(parsers.parse('the tool should answer that UID "{uids}" succeeded'))
 def bulk_ok(bridge, uids):
     assert not bridge.errors, bridge.errors
     assert bridge.result == {"ok": uid_list(uids), "failed": []}
 
 
-@then(parsers.parse('ska verktyget ge ett fel som nämner "{text}"'))
+@then(parsers.parse('the tool should give an error that mentions "{text}"'))
 def tool_error(bridge, text):
     errors = list(bridge.errors)
     if isinstance(bridge.result, dict):
@@ -80,21 +80,21 @@ def tool_error(bridge, text):
     assert any(text in e for e in errors), errors
 
 
-@then(parsers.parse('ska mejlet "{mid}" bara ligga i "{views}"'))
+@then(parsers.parse('the email "{mid}" should only be in "{views}"'))
 def only_in(bridge, mid, views):
     assert bridge.views_of(mid) == uid_list(views)
 
 
-@then(parsers.parse('ska mejlet "{mid}" inte finnas i någon vy, inte heller All Mail'))
+@then(parsers.parse('the email "{mid}" should not be in any view, not even All Mail'))
 def gone(bridge, mid):
     assert bridge.views_of(mid) == []
 
 
-@then(parsers.parse('ska mejlet "{mid}" inte vara stjärnmärkt'))
+@then(parsers.parse('the email "{mid}" should not be starred'))
 def not_flagged(bridge, mid):
     assert "\\Flagged" not in bridge.messages[mid]["flags"]
 
 
-@then("ska Bridge aldrig ha fått EXPUNGE utan UID")
+@then("Bridge should never have received EXPUNGE without a UID")
 def no_plain_expunge(bridge):
     assert not bridge.sent("EXPUNGE")

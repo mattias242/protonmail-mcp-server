@@ -36,7 +36,7 @@ def _rows(datatable):
     return [dict(zip(head, row)) for row in rows]
 
 
-@given(parsers.re(r'en brevlåda "?(?P<mailbox>[^"]+?)"? med mejlen$'))
+@given(parsers.re(r'a mailbox "?(?P<mailbox>[^"]+?)"? with the emails$'))
 def mailbox_with_messages(bridge, mailbox, datatable):
     for row in _rows(datatable):
         headers = {
@@ -63,7 +63,7 @@ def mailbox_with_messages(bridge, mailbox, datatable):
         bridge.add(mailbox, message)
 
 
-@given(parsers.parse('en brevlåda INBOX där UID "{uid}" är mejlet med Message-ID "{message_id}"'))
+@given(parsers.parse('a mailbox INBOX where UID "{uid}" is the email with Message-ID "{message_id}"'))
 def inbox_with_message(bridge, uid, message_id):
     original = next(m for m in bridge.boxes["All Mail"] if m.header("Message-ID") == message_id)
     bridge.add("INBOX", FakeMessage(uid=int(uid), headers=dict(original.headers)))
@@ -76,39 +76,39 @@ def _search(mock_ctx, outcome, **kwargs):
         outcome["error"] = str(exc)
 
 
-@when(parsers.re(r'jag söker i INBOX med (?P<name>\w+) "(?P<value>[^"]*)"$'))
+@when(parsers.re(r'I search in INBOX with (?P<name>\w+) "(?P<value>[^"]*)"$'))
 def search_with_string(mock_ctx, bridge, outcome, name, value):
     _search(mock_ctx, outcome, **{name: value})
 
 
-@when(parsers.re(r"jag söker i INBOX med (?P<name>\w+) (?P<value>true|false)$"))
+@when(parsers.re(r"I search in INBOX with (?P<name>\w+) (?P<value>true|false)$"))
 def search_with_bool(mock_ctx, bridge, outcome, name, value):
     _search(mock_ctx, outcome, **{name: value == "true"})
 
 
-@when(parsers.re(r"jag söker i INBOX med (?P<name>\w+) (?P<value>\d+)$"))
+@when(parsers.re(r"I search in INBOX with (?P<name>\w+) (?P<value>\d+)$"))
 def search_with_int(mock_ctx, bridge, outcome, name, value):
     _search(mock_ctx, outcome, **{name: int(value)})
 
 
-@when("jag söker i INBOX med en text som innehåller en radbrytning följd av ett IMAP-kommando")
+@when("I search in INBOX with a text that contains a line break followed by an IMAP command")
 def search_with_injection(mock_ctx, bridge, outcome):
     _search(mock_ctx, outcome, text="a\r\nX DELETE INBOX")
 
 
-@then(parsers.parse('ska träffarna vara UID "{uids}"'))
+@then(parsers.parse('the hits should be UID "{uids}"'))
 def hits_are(outcome, uids):
     assert "error" not in outcome, outcome.get("error")
     expected = [u.strip() for u in uids.split(",")]
     assert [m["uid"] for m in outcome["result"]["messages"]] == expected
 
 
-@then(parsers.parse('ska sökningen avvisas med "{text}"'))
+@then(parsers.parse('the search should be rejected with "{text}"'))
 def search_refused(outcome, text):
     assert text in outcome.get("error", ""), outcome
 
 
-@then("ska inget sökkommando ha skickats till Bridge")
+@then("no search command should have been sent to Bridge")
 def no_search_sent(bridge):
     assert bridge.search_commands == []
 
@@ -124,45 +124,45 @@ def _thread(mock_ctx, outcome, uid, **kwargs):
         outcome["error"] = str(exc)
 
 
-@when(parsers.parse('jag hämtar konversationen för UID "{uid}" i INBOX'))
+@when(parsers.parse('I fetch the conversation for UID "{uid}" in INBOX'))
 def fetch_thread(mock_ctx, bridge, outcome, uid):
     _thread(mock_ctx, outcome, uid)
 
 
-@when(parsers.parse('jag hämtar konversationen för UID "{uid}" i INBOX med max_messages {limit:d}'))
+@when(parsers.parse('I fetch the conversation for UID "{uid}" in INBOX with max_messages {limit:d}'))
 def fetch_thread_limited(mock_ctx, bridge, outcome, uid, limit):
     _thread(mock_ctx, outcome, uid, max_messages=limit)
 
 
-@then(parsers.parse('ska konversationen bestå av All Mail-UID "{uids}" i datumordning'))
+@then(parsers.parse('the conversation should consist of All Mail UIDs "{uids}" in date order'))
 def thread_is(outcome, uids):
     assert "error" not in outcome, outcome.get("error")
     expected = [u.strip() for u in uids.split(",")]
     assert [m["uid"] for m in outcome["result"]["messages"]] == expected
 
 
-@then(parsers.parse('ska varje mejl ha mailbox "{mailbox}"'))
+@then(parsers.parse('every email should have mailbox "{mailbox}"'))
 def every_message_in(outcome, mailbox):
     assert outcome["result"]["mailbox"] == mailbox
     assert all(m["mailbox"] == mailbox for m in outcome["result"]["messages"])
 
 
-@then("ska konversationen vara komplett")
+@then("the conversation should be complete")
 def thread_complete(outcome):
     assert outcome["result"]["complete"] is True
 
 
-@then("ska konversationen inte vara komplett")
+@then("the conversation should not be complete")
 def thread_incomplete(outcome):
     assert outcome["result"]["complete"] is False
     assert outcome["result"]["note"]
 
 
-@then(parsers.parse("ska konversationen innehålla {count:d} mejl"))
+@then(parsers.parse("the conversation should contain {count:d} emails"))
 def thread_count(outcome, count):
     assert len(outcome["result"]["messages"]) == count
 
 
-@then(parsers.parse('ska hämtningen avvisas med "{text}"'))
+@then(parsers.parse('the fetch should be rejected with "{text}"'))
 def thread_refused(outcome, text):
     assert text in outcome.get("error", ""), outcome

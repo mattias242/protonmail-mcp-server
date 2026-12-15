@@ -4,7 +4,7 @@ Feature: Skicka ett mail
   för att kommunicera med andra.
 
   Scenario: Skicka ett enkelt mail
-    Given att jag är ansluten till SMTP-servern
-    When jag skickar ett mail till "bob@example.com" med ämne "Hej" och brödtext "Hejsan Bob"
-    Then ska mailet ha skickats framgångsrikt
-    And SMTP-klienten ska ha anropats med rätt mottagare "bob@example.com"
+    Given I am connected to the SMTP server
+    When I send an email to "bob@example.com" with subject "Hej" and body "Hejsan Bob"
+    Then the email should have been sent successfully
+    And the SMTP client should have been called with the right recipient "bob@example.com"

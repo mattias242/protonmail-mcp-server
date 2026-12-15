@@ -4,47 +4,47 @@ Feature: Skicka ett godkänt utkast
   så att mottagarna får exakt det jag godkände och utkastet försvinner ur Drafts.
 
   Background:
-    Given mitt konto är "me@proton.me"
+    Given my account is "me@proton.me"
 
   Scenario: Utkastet skickas till alla mottagare och tas bort ur Drafts
-    Given ett utkast skapat till "Åsa Öberg <asa@example.se>" med kopia till "cc@example.se" och hemlig kopia till "hemlig@example.se"
-    When jag skickar utkastet
-    Then SMTP-mottagarna ska vara "asa@example.se, cc@example.se, hemlig@example.se"
-    And det skickade mejlet ska sakna headern "Bcc"
-    And det skickade mejlet ska ha utkastets ämne, text och Message-ID
-    And ska Drafts innehålla 0 utkast
-    And svaret ska ange att mejlet skickades och att utkastet togs bort
+    Given a draft created to "Åsa Öberg <asa@example.se>" with a copy to "cc@example.se" and a blind copy to "hemlig@example.se"
+    When I send the draft
+    Then the SMTP recipients should be "asa@example.se, cc@example.se, hemlig@example.se"
+    And the sent email should lack the header "Bcc"
+    And the sent email should have the draft's subject, text and Message-ID
+    And Drafts should contain 0 drafts
+    And the response should say that the email was sent and the draft was removed
 
   Scenario: Misslyckas skicket ligger utkastet kvar
-    Given ett utkast skapat till "asa@example.se" med kopia till "cc@example.se" och hemlig kopia till "hemlig@example.se"
-    And att SMTP-servern vägrar alla mottagare
-    When jag skickar utkastet
-    Then ska anropet misslyckas
-    And ska Drafts innehålla 1 utkast
-    And inget UID STORE eller UID EXPUNGE ska ha skickats
+    Given a draft created to "asa@example.se" with a copy to "cc@example.se" and a blind copy to "hemlig@example.se"
+    And the SMTP server refuses every recipient
+    When I send the draft
+    Then the call should fail
+    And Drafts should contain 1 drafts
+    And no UID STORE or UID EXPUNGE should have been sent
 
   Scenario: Vägrar servern bara några mottagare ligger utkastet kvar och felet säger vilka
-    Given ett utkast skapat till "asa@example.se" med kopia till "cc@example.se" och hemlig kopia till "hemlig@example.se"
-    And att SMTP-servern vägrar "cc@example.se"
-    When jag skickar utkastet
-    Then ska anropet misslyckas med meddelandet "vägrade 1"
-    And ska Drafts innehålla 1 utkast
+    Given a draft created to "asa@example.se" with a copy to "cc@example.se" and a blind copy to "hemlig@example.se"
+    And the SMTP server refuses "cc@example.se"
+    When I send the draft
+    Then the call should fail with the message "vägrade 1"
+    And Drafts should contain 1 drafts
 
   Scenario: Går utkastet inte att ta bort efter skicket sägs det tydligt
-    Given ett utkast skapat till "asa@example.se" med kopia till "cc@example.se" och hemlig kopia till "hemlig@example.se"
-    And att Bridge svarar NO på "EXPUNGE"
-    When jag skickar utkastet
-    Then SMTP-mottagarna ska vara "asa@example.se, cc@example.se, hemlig@example.se"
-    And svaret ska ange att mejlet skickades men att utkastet ligger kvar
+    Given a draft created to "asa@example.se" with a copy to "cc@example.se" and a blind copy to "hemlig@example.se"
+    And Bridge answers NO to "EXPUNGE"
+    When I send the draft
+    Then the SMTP recipients should be "asa@example.se, cc@example.se, hemlig@example.se"
+    And the response should say that the email was sent but the draft remains
 
   Scenario: Ett utkast som inte finns kan inte skickas
-    When jag skickar utkastet med UID "999"
-    Then ska anropet misslyckas med meddelandet "Inget utkast med UID 999 i Drafts"
-    And inget mejl ska ha skickats
+    When I send the draft with UID "999"
+    Then the call should fail with the message "Inget utkast med UID 999 i Drafts"
+    And no email should have been sent
 
   Scenario: Ett utkast utan mottagare skickas inte
-    Given ett utkast i Drafts utan mottagare
-    When jag skickar utkastet
-    Then ska anropet misslyckas med meddelandet "saknar mottagare"
-    And inget mejl ska ha skickats
-    And ska Drafts innehålla 1 utkast
+    Given a draft in Drafts without recipients
+    When I send the draft
+    Then the call should fail with the message "saknar mottagare"
+    And no email should have been sent
+    And Drafts should contain 1 drafts

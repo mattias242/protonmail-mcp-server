@@ -4,17 +4,17 @@ Feature: Konfigurerbar IMAP-timeout
   så att en SEARCH i All Mail inte avbryts efter 10 sekunder.
 
   Scenario: Standardtiden räcker för Bridges söktider
-    Given att ingen IMAP-timeout är inställd
-    When inställningarna läses
-    Then ska IMAP-timeouten vara 30 sekunder
+    Given no IMAP timeout is set
+    When the settings are read
+    Then the IMAP timeout should be 30 seconds
 
   Scenario: Timeouten kan höjas via miljövariabel
-    Given att PROTONMAIL_IMAP_TIMEOUT är "120"
-    When inställningarna läses
-    Then ska IMAP-timeouten vara 120 sekunder
+    Given PROTONMAIL_IMAP_TIMEOUT is "120"
+    When the settings are read
+    Then the IMAP timeout should be 120 seconds
 
   Scenario: IMAP-klienten använder den inställda timeouten
-    Given att PROTONMAIL_IMAP_TIMEOUT är "60"
-    When IMAP-klienten skapas
-    Then ska klientens kommandotimeout vara 60 sekunder
-    And ska klientens timeout för UID-kommandon vara 60 sekunder
+    Given PROTONMAIL_IMAP_TIMEOUT is "60"
+    When the IMAP client is created
+    Then the client's command timeout should be 60 seconds
+    And the client's timeout for UID commands should be 60 seconds

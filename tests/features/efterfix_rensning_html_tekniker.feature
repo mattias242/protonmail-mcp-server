@@ -5,10 +5,10 @@ Feature: Fler sätt att gömma text i HTML fångas
   så att en avsändare inte kan gömma instruktioner i ett vanligt utseende mejl.
 
   Scenario Outline: Gömd text når inte brödtexten
-    Given ett HTML-mejl med innehållet '<p>Hej</p><inner>'
-    When jag hämtar mejlet som text med get_email
-    Then ska brödtexten vara "Hej"
-    And ska hidden_html räkna minst 1 gömt element
+    Given an HTML email with the content '<p>Hej</p><inner>'
+    When I fetch the email as text with get_email
+    Then the body should be "Hej"
+    And hidden_html should count at least 1 hidden element
 
     Examples:
       | inner                                                                                     |
@@ -25,6 +25,6 @@ Feature: Fler sätt att gömma text i HTML fångas
       | <div style="background:#000"><span style="color:#000">SECRET</span></div>                 |
 
   Scenario: Vit text på en färgad knapp syns
-    Given ett HTML-mejl med innehållet '<td bgcolor="#0057b8"><a style="color:#fff">Läs mer</a></td>'
-    When jag hämtar mejlet som text med get_email
-    Then ska brödtexten vara "Läs mer"
+    Given an HTML email with the content '<td bgcolor="#0057b8"><a style="color:#fff">Läs mer</a></td>'
+    When I fetch the email as text with get_email
+    Then the body should be "Läs mer"

@@ -29,29 +29,29 @@ def fake_xattr(state, monkeypatch):
     monkeypatch.setattr(att, "_fsetxattr", fsetxattr, raising=False)
 
 
-@given("att servern körs på macOS")
+@given("the server runs on macOS")
 def on_macos(monkeypatch):
     monkeypatch.setattr(att, "_is_macos", lambda: True, raising=False)
 
 
-@given("att servern körs på Linux")
+@given("the server runs on Linux")
 def on_linux(monkeypatch):
     monkeypatch.setattr(att, "_is_macos", lambda: False, raising=False)
 
 
-@given("att karantänmärkning inte går att sätta")
+@given("the quarantine mark cannot be set")
 def xattr_fails(state):
     state["fail"] = True
 
 
-@given("en tom bilagekatalog för karantän", target_fixture="root")
+@given("an empty attachment directory for quarantine", target_fixture="root")
 def empty_root(tmp_path):
     root = tmp_path / "bilagor"
     root.mkdir(mode=0o700)
     return root
 
 
-@when(parsers.parse('bilagan "{name}" sparas'))
+@when(parsers.parse('the attachment "{name}" is saved'))
 def save(root, state, name, caplog):
     caplog.set_level(logging.WARNING, logger="protonmail_mcp")
     state["before"] = int(time.time())
@@ -60,7 +60,7 @@ def save(root, state, name, caplog):
     state["log"] = caplog.text
 
 
-@then(parsers.parse('ska den sparade filen ha karantänmärkning från "{agent}"'))
+@then(parsers.parse('the saved file should have a quarantine mark from "{agent}"'))
 def has_quarantine(state, agent):
     [(fd, name, value)] = state["calls"]
     assert isinstance(fd, int)
@@ -68,7 +68,7 @@ def has_quarantine(state, agent):
     assert value.decode("ascii").split(";")[2] == agent
 
 
-@then(parsers.parse('ska märkningen ha flaggorna "{flags}" och aktuell tid'))
+@then(parsers.parse('the mark should have the flags "{flags}" and the current time'))
 def flags_and_time(state, flags):
     [(_, _, value)] = state["calls"]
     got_flags, hex_time, _, rest = value.decode("ascii").split(";")
@@ -77,16 +77,16 @@ def flags_and_time(state, flags):
     assert state["before"] <= int(hex_time, 16) <= state["after"]
 
 
-@then("ska bilagan ha sparats")
+@then("the attachment should have been saved")
 def saved(state):
     assert state["path"].read_bytes() == b"<plist>CommandString</plist>"
 
 
-@then("ska ingen karantänmärkning ha försökts")
+@then("no quarantine mark should have been attempted")
 def not_attempted(state):
     assert state["calls"] == []
 
 
-@then("ska loggen varna för att karantänmärkningen misslyckades")
+@then("the log should warn that the quarantine mark failed")
 def warned(state):
     assert "karantän" in state["log"]

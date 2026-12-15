@@ -8,40 +8,40 @@ Feature: Vattenmärket för nya mejl går inte att förgifta
   engångsfråga och ändrar det inte.
 
   Background:
-    Given en Bridge med IDLE där INBOX har mejlen 1, 2 och 3
+    Given a Bridge with IDLE where INBOX has the emails 1, 2 and 3
 
   Scenario Outline: Ett påhittat högt since_uid får inte dölja nästa mejl
-    Given att <bevakning>
-    And att jag har anropat check_new_emails för INBOX
-    When jag anropar check_new_emails för INBOX med since_uid "999999999"
-    Then ska svaret inte innehålla några mejl
-    When ett mejl med ämnet "Offert" kommer till INBOX
-    And jag väntar på nya mejl i INBOX i högst 5 sekunder
-    Then ska svaret innehålla UID:n "4" med mailbox "INBOX"
+    Given <watching>
+    And I have called check_new_emails for INBOX
+    When I call check_new_emails for INBOX with since_uid "999999999"
+    Then the response should contain no emails
+    When an email with the subject "Offert" arrives in INBOX
+    And I wait for new emails in INBOX for at most 5 seconds
+    Then the response should contain the UIDs "4" with mailbox "INBOX"
 
     Examples:
-      | bevakning               |
-      | servern bevakar INBOX   |
-      | bevakningen är avstängd |
+      | watching                |
+      | the server watches INBOX   |
+      | watching is switched off |
 
   Scenario: since_uid ändrar inte vattenmärket bakåt eller framåt
-    Given att servern bevakar INBOX
-    And att jag har anropat check_new_emails för INBOX
-    When jag anropar check_new_emails för INBOX med since_uid "1"
-    Then ska svaret innehålla UID:n "3,2" med mailbox "INBOX"
-    When jag anropar check_new_emails för INBOX
-    Then ska svaret inte innehålla några mejl
+    Given the server watches INBOX
+    And I have called check_new_emails for INBOX
+    When I call check_new_emails for INBOX with since_uid "1"
+    Then the response should contain the UIDs "3,2" with mailbox "INBOX"
+    When I call check_new_emails for INBOX
+    Then the response should contain no emails
 
   Scenario: En annan mapp påverkar inte INBOX vattenmärke
-    Given att servern bevakar INBOX
-    And att jag har anropat check_new_emails för INBOX
-    When ett mejl med ämnet "Offert" kommer till INBOX
-    And jag anropar check_new_emails för "Folders/Kunder" med since_uid "999999999"
-    And jag väntar på nya mejl i INBOX i högst 5 sekunder
-    Then ska svaret innehålla UID:n "4" med mailbox "INBOX"
+    Given the server watches INBOX
+    And I have called check_new_emails for INBOX
+    When an email with the subject "Offert" arrives in INBOX
+    And I call check_new_emails for "Folders/Kunder" with since_uid "999999999"
+    And I wait for new emails in INBOX for at most 5 seconds
+    Then the response should contain the UIDs "4" with mailbox "INBOX"
 
   Scenario: wait_for_new_email som går ut flyttar inte vattenmärket
-    Given att bevakningen är avstängd
-    And att jag har anropat check_new_emails för INBOX
-    When jag väntar på nya mejl i INBOX i högst 1 sekunder
-    Then ska vattenmärket för INBOX vara UID 3
+    Given watching is switched off
+    And I have called check_new_emails for INBOX
+    When I wait for new emails in INBOX for at most 1 seconds
+    Then the high-water mark for INBOX should be UID 3

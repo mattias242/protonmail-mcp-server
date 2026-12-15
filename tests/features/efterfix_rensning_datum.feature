@@ -4,9 +4,9 @@ Feature: date_iso följer RFC 5322 för år och tidszoner
   så att modellen inte jämför datum som är fel med flera timmar eller hundra år.
 
   Scenario Outline: Datum tolkas enligt RFC 5322
-    Given ett mejl med datumet "<datum>"
-    When jag hämtar mejlet med get_email
-    Then ska date_iso vara "<iso>"
+    Given an email with the date "<datum>"
+    When I fetch the email with get_email
+    Then date_iso should be "<iso>"
 
     Examples:
       | datum                              | iso                       |

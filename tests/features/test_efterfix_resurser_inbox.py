@@ -23,7 +23,7 @@ def state():
     return {"subscribe": [], "received": []}
 
 
-@given(parsers.parse('att klienten prenumererar på resursen "{uri}"'))
+@given(parsers.parse('the client subscribes to the resource "{uri}"'))
 def subscribes(state, uri):
     state["subscribe"].append(uri)
 
@@ -41,21 +41,21 @@ def _run(monkeypatch, state, notify):
     asyncio.run(run())
 
 
-@when(parsers.parse('bevakaren meddelar nya mejl i "{mailbox}"'))
+@when(parsers.parse('the watcher reports new emails in "{mailbox}"'))
 def watcher_notifies(monkeypatch, state, mailbox):
     _run(monkeypatch, state, lambda: notify_new_mail(mailbox, [{"uid": "1"}]))
 
 
-@when(parsers.parse('servern meddelar att resursen "{uri}" har ändrats'))
+@when(parsers.parse('the server reports that the resource "{uri}" has changed'))
 def server_notifies(monkeypatch, state, uri):
     _run(monkeypatch, state, lambda: subscriptions.notify_resource_updated(uri))
 
 
-@then(parsers.parse('ska klienten få en notis om att "{uri}" har ändrats'))
+@then(parsers.parse('the client should get a notification that "{uri}" has changed'))
 def got(state, uri):
     assert state["received"] == [uri]
 
 
-@then("ska klienten inte få någon notis")
+@then("the client should not get any notification")
 def none(state):
     assert state["received"] == []

@@ -8,75 +8,75 @@ Feature: Servern märker när nya mejl kommer
   varat i 29 minuter, så den förnyas före det.
 
   Background:
-    Given en Bridge med IDLE där INBOX har mejlen 1, 2 och 3
+    Given a Bridge with IDLE where INBOX has the emails 1, 2 and 3
 
   Scenario: Ett nytt mejl ger en händelse till lyssnarna
-    Given att bevakningen av INBOX har startat
-    When ett mejl med ämnet "Offert" kommer till INBOX
-    Then ska lyssnaren ha fått mejlet med UID 4 i INBOX med ämnet "Offert"
-    And ska händelsekön för INBOX innehålla UID 4
+    Given watching INBOX has started
+    When an email with the subject "Offert" arrives in INBOX
+    Then the listener should have got the email with UID 4 in INBOX with the subject "Offert"
+    And the event queue for INBOX should contain UID 4
 
   Scenario: Mejl som fanns när bevakningen startade räknas inte som nya
-    Given att bevakningen av INBOX har startat
-    When ett mejl med ämnet "Offert" kommer till INBOX
-    Then ska lyssnaren bara ha fått UID 4
+    Given watching INBOX has started
+    When an email with the subject "Offert" arrives in INBOX
+    Then the listener should only have got UID 4
 
   Scenario: Nya mejl markeras inte som lästa
-    Given att bevakningen av INBOX har startat
-    When ett mejl med ämnet "Offert" kommer till INBOX
-    Then ska lyssnaren ha fått mejlet med UID 4 i INBOX med ämnet "Offert"
-    And ska Bridge bara ha fått hämtningar med BODY.PEEK
-    And ska mejlet med UID 4 fortfarande vara oläst
+    Given watching INBOX has started
+    When an email with the subject "Offert" arrives in INBOX
+    Then the listener should have got the email with UID 4 in INBOX with the subject "Offert"
+    And Bridge should only have received fetches with BODY.PEEK
+    And the email with UID 4 should still be unread
 
   Scenario: Bevakningen använder inte verktygens delade anslutning
-    Given att bevakningen av INBOX har startat
-    Then ska bevakningen ha en egen anslutning till Bridge
-    And ska verktygens delade anslutning inte ha använts
+    Given watching INBOX has started
+    Then the watcher should have its own connection to Bridge
+    And the tools' shared connection should not have been used
 
   Scenario: IDLE förnyas innan Bridge kopplar ner den
-    Given att bevakningen av INBOX har startat med förnyelse var 0.2 sekund
-    When det har gått 0.9 sekunder
-    Then ska Bridge ha fått minst 3 IDLE på samma anslutning
-    And ska bevakningen fortfarande bevaka INBOX
+    Given watching INBOX has started with renewal every 0.2 second
+    When 0.9 seconds have passed
+    Then Bridge should have received at least 3 IDLE on the same connection
+    And the watcher should still watch INBOX
 
   Scenario: Bevakningen återansluter när Bridge startas om och missar inga mejl
-    Given att bevakningen av INBOX har startat
-    When Bridge startas om och ett mejl med ämnet "Under avbrottet" kommer under tiden
-    Then ska bevakningen ha återanslutit
-    And ska lyssnaren ha fått mejlet med UID 4 i INBOX med ämnet "Under avbrottet"
+    Given watching INBOX has started
+    When Bridge is restarted and an email with the subject "Under avbrottet" arrives meanwhile
+    Then the watcher should have reconnected
+    And the listener should have got the email with UID 4 in INBOX with the subject "Under avbrottet"
 
   Scenario: Väntetiden mellan försöken fördubblas upp till taket
-    Given en Bridge som inte går att nå
-    When bevakningen av INBOX startas med väntetiden 1 sekund och taket 4 sekunder
-    Then ska väntetiderna mellan försöken börja med 1, 2, 4, 4 sekunder
+    Given a Bridge that cannot be reached
+    When watching INBOX is started with the wait 1 second and the cap 4 seconds
+    Then the waits between the attempts should start with 1, 2, 4, 4 seconds
 
   Scenario: Nytt UIDVALIDITY nollställer vattenmärket
-    Given att bevakningen av INBOX har startat
-    When Bridge byter UIDVALIDITY för INBOX och numrerar om mejlen till 1 och 2
-    And Bridge startas om
-    Then ska bevakningen ha återanslutit
-    When ett mejl med ämnet "Efter bytet" kommer till INBOX
-    Then ska lyssnaren ha fått mejlet med UID 3 i INBOX med ämnet "Efter bytet"
+    Given watching INBOX has started
+    When Bridge changes UIDVALIDITY for INBOX and renumbers the emails to 1 and 2
+    And Bridge is restarted
+    Then the watcher should have reconnected
+    When an email with the subject "Efter bytet" arrives in INBOX
+    Then the listener should have got the email with UID 3 in INBOX with the subject "Efter bytet"
 
   Scenario: Uppstarten väntar inte på en Bridge som är nere
-    Given en Bridge som inte går att nå
-    When bevakningen av INBOX startas
-    Then ska start ha returnerat direkt
-    And ska bevakningen inte bevaka INBOX just nu
+    Given a Bridge that cannot be reached
+    When watching INBOX is started
+    Then start should have returned at once
+    And the watcher should not watch INBOX right now
 
   Scenario: Avstängd bevakning ansluter inte alls
-    When bevakningen startas med PROTONMAIL_WATCH_ENABLED=false
-    Then ska Bridge inte ha fått någon anslutning
+    When the watcher is started with PROTONMAIL_WATCH_ENABLED=false
+    Then Bridge should not have received any connection
 
   Scenario: stop städar alla bakgrundsuppgifter och anslutningar
-    Given att INBOX och "Folders/Kunder" bevakas
-    When bevakningen stoppas
-    Then ska inga bevakningsuppgifter vara kvar
-    And ska Bridge inte ha några öppna anslutningar
+    Given INBOX and "Folders/Kunder" are watched
+    When the watcher is stopped
+    Then no watcher tasks should remain
+    And Bridge should have no open connections
 
   Scenario: En lyssnare som kraschar stoppar inte bevakningen
-    Given att bevakningen av INBOX har startat med en lyssnare som kastar ett fel
-    When ett mejl med ämnet "Offert" kommer till INBOX
-    Then ska lyssnaren ha fått mejlet med UID 4 i INBOX med ämnet "Offert"
-    When ett mejl med ämnet "Nästa" kommer till INBOX
-    Then ska lyssnaren ha fått mejlet med UID 5 i INBOX med ämnet "Nästa"
+    Given watching INBOX has started with a listener that raises an error
+    When an email with the subject "Offert" arrives in INBOX
+    Then the listener should have got the email with UID 4 in INBOX with the subject "Offert"
+    When an email with the subject "Nästa" arrives in INBOX
+    Then the listener should have got the email with UID 5 in INBOX with the subject "Nästa"

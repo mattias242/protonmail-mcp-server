@@ -4,39 +4,39 @@ Feature: Språk i det klienten visar (PROTONMAIL_LANGUAGE)
   så att jag förstår vad ett verktyg tänker göra innan jag godkänner anropet.
 
   Scenario: Standardspråket är svenska
-    Given servern körs utan språkinställning
-    When klienten listar verktygen
-    Then ska verktyget "move_email" ha titeln "Flytta mejl"
-    And ska annoteringen för "move_email" ha titeln "Flytta mejl"
+    Given the server runs without a language setting
+    When the client lists the tools
+    Then the tool "move_email" should have the title "Flytta mejl"
+    And the annotation for "move_email" should have the title "Flytta mejl"
 
   Scenario: På engelska får verktygen engelsk titel och beskrivning
-    Given servern körs med språket "en"
-    When klienten listar verktygen
-    Then ska verktyget "move_email" ha titeln "Move email"
-    And ska annoteringen för "move_email" ha titeln "Move email"
-    And ska beskrivningen av "delete_email" börja med "Delete an email by moving it to the trash"
-    And ska inget verktyg ha bytt namn
+    Given the server runs with the language "en"
+    When the client lists the tools
+    Then the tool "move_email" should have the title "Move email"
+    And the annotation for "move_email" should have the title "Move email"
+    And the description of "delete_email" should start with "Delete an email by moving it to the trash"
+    And no tool should have been renamed
 
   Scenario: På engelska är parameterbeskrivningarna engelska
-    Given servern körs med språket "en"
-    When klienten listar verktygen
-    Then ska parametern "uid" i "mark_email_read" beskrivas med "or a list of up to 100 UIDs"
+    Given the server runs with the language "en"
+    When the client lists the tools
+    Then the parameter "uid" in "mark_email_read" should be described with "or a list of up to 100 UIDs"
 
   Scenario: På engelska får promptarna engelska titlar men behåller sina namn
-    Given servern körs med språket "en"
-    When klienten listar promptarna
-    Then ska prompten "sammanfatta_olasta" ha titeln "Summarise unread emails"
-    And ska argumentet "mailbox" i "sammanfatta_olasta" beskrivas med "Folder name"
+    Given the server runs with the language "en"
+    When the client lists the prompts
+    Then the prompt "sammanfatta_olasta" should have the title "Summarise unread emails"
+    And the argument "mailbox" in "sammanfatta_olasta" should be described with "Folder name"
 
   Scenario: På engelska får resurserna och resursmallarna engelska titlar
-    Given servern körs med språket "en"
-    When klienten listar resurserna
-    Then ska resursen "mailboxes://" ha titeln "Folders and labels"
-    And ska resursmallen "email://{mailbox}/{uid}" ha titeln "Email (text)"
+    Given the server runs with the language "en"
+    When the client lists the resources
+    Then the resource "mailboxes://" should have the title "Folders and labels"
+    And the resource template "email://{mailbox}/{uid}" should have the title "Email (text)"
 
   Scenario: En översättning som inte följt med en ändrad svensk text används inte
-    Given servern körs med språket "en"
-    And den svenska beskrivningen av "move_email" har ändrats sedan översättningen
-    When klienten listar verktygen
-    Then ska verktyget "move_email" ha titeln "Flytta mejl"
-    And ska verktyget "delete_email" ha titeln "Delete email"
+    Given the server runs with the language "en"
+    And the Swedish description of "move_email" has changed since the translation
+    When the client lists the tools
+    Then the tool "move_email" should have the title "Flytta mejl"
+    And the tool "delete_email" should have the title "Delete email"

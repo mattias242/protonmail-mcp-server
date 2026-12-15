@@ -32,51 +32,51 @@ def uid_list(text: str) -> list[str]:
     return [u.strip() for u in text.split(",") if u.strip()]
 
 
-@given(parsers.parse('att etiketten "{label}" finns'))
+@given(parsers.parse('the label "{label}" exists'))
 def label_exists(bridge, label):
     bridge.add_label(label)
 
 
-@given(parsers.parse('att mejlet med UID "{uid}" och Message-ID "{mid}" ligger i "{mailbox}"'))
+@given(parsers.parse('the email with UID "{uid}" and Message-ID "{mid}" is in "{mailbox}"'))
 def mail_with_id_in(bridge, uid, mid, mailbox):
     bridge.put(mailbox, uid, mid)
 
 
-@given(parsers.parse('att mejlen med UID "{uids}" ligger i "{mailbox}"'))
+@given(parsers.parse('the emails with UID "{uids}" are in "{mailbox}"'))
 def mails_in(bridge, uids, mailbox):
     for uid in uid_list(uids):
         bridge.put(mailbox, uid)
 
 
-@given(parsers.parse('att mejlet med Message-ID "{mid}" har etiketten "{label}" med UID "{uid}"'))
+@given(parsers.parse('the email with Message-ID "{mid}" has the label "{label}" with UID "{uid}"'))
 def mail_has_label(bridge, mid, label, uid):
     bridge.put(label, uid, mid)
 
 
-@given(parsers.parse('att Bridge nekar {command} med "{text}"'))
+@given(parsers.parse('Bridge refuses {command} with "{text}"'))
 def bridge_refuses(bridge, command, text):
     bridge.refuse[command] = text
 
 
-@then("ska verktyget svara att det lyckades")
+@then("the tool should answer that it succeeded")
 def tool_succeeded(bridge):
     assert bridge.errors == []
     assert bridge.result is True
 
 
-@then(parsers.parse('ska verktyget ge ett fel som nämner "{text}"'))
+@then(parsers.parse('the tool should give an error that mentions "{text}"'))
 def tool_failed(bridge, text):
     assert len(bridge.errors) == 1, (bridge.errors, bridge.result)
     assert text in bridge.errors[0], bridge.errors[0]
 
 
-@then(parsers.parse('ska resultatet ha ok "{uids}" och inga misslyckade'))
+@then(parsers.parse('the result should have ok "{uids}" and no failures'))
 def bulk_all_ok(bridge, uids):
     assert bridge.errors == []
     assert bridge.result == {"ok": uid_list(uids), "failed": []}
 
 
-@then(parsers.parse('ska resultatet ha ok "{uids}" och UID "{bad}" misslyckat med "{text}"'))
+@then(parsers.parse('the result should have ok "{uids}" and UID "{bad}" failed with "{text}"'))
 def bulk_partly_ok(bridge, uids, bad, text):
     assert bridge.errors == []
     assert bridge.result["ok"] == uid_list(uids)
@@ -84,38 +84,38 @@ def bulk_partly_ok(bridge, uids, bad, text):
     assert text in bridge.result["failed"][0]["error"]
 
 
-@then(parsers.parse('ska Bridge ha fått "{command}" med "{args}"'))
+@then(parsers.parse('Bridge should have received "{command}" with "{args}"'))
 def bridge_got(bridge, command, args):
     sent = [" ".join(c[1:]) for c in bridge.sent(command)]
     assert args in sent, (command, bridge.commands)
 
 
-@then(parsers.parse('ska Bridge inte ha fått "{command}" med "{args}"'))
+@then(parsers.parse('Bridge should not have received "{command}" with "{args}"'))
 def bridge_not_got_args(bridge, command, args):
     sent = [" ".join(c[1:]) for c in bridge.sent(command)]
     assert args not in sent, (command, bridge.commands)
 
 
-@then(parsers.parse('ska Bridge inte ha fått "{command}"'))
+@then(parsers.parse('Bridge should not have received "{command}"'))
 def bridge_not_got(bridge, command):
     assert bridge.sent(command) == [], bridge.commands
 
 
-@then("ska Bridge inte ha fått något skrivkommando")
+@then("Bridge should not have received any write command")
 def bridge_no_writes(bridge):
     assert bridge.writes() == [], bridge.commands
 
 
-@then("ska Bridge inte ha fått något kommando")
+@then("Bridge should not have received any command")
 def bridge_nothing(bridge):
     assert bridge.commands == [], bridge.commands
 
 
-@then(parsers.parse('ska mejlet med Message-ID "{mid}" ligga i "{mailbox}"'))
+@then(parsers.parse('the email with Message-ID "{mid}" should be in "{mailbox}"'))
 def mail_is_in(bridge, mid, mailbox):
     assert mailbox in bridge.views_of(mid), bridge.views
 
 
-@then(parsers.parse('ska mejlet med Message-ID "{mid}" inte ligga i "{mailbox}"'))
+@then(parsers.parse('the email with Message-ID "{mid}" should not be in "{mailbox}"'))
 def mail_not_in(bridge, mid, mailbox):
     assert mailbox not in bridge.views_of(mid), bridge.views

@@ -4,16 +4,16 @@ Feature: Ogiltiga argument avvisas innan Bridge kontaktas
   så att inte ens en inloggning eller NOOP går ut med ett värde som inte håller.
 
   Scenario: Ett mappnamn med radbrytning i get_email avvisas utan att Bridge kontaktas
-    When jag hämtar mejlet med UID "1" i "INBOX\r\nA1 DELETE INBOX"
-    Then ska verktyget ge ett fel som nämner "Ogiltigt mailbox-namn"
-    And ska Bridge inte ha fått något kommando
+    When I fetch the email with UID "1" in "INBOX\r\nA1 DELETE INBOX"
+    Then the tool should give an error that mentions "Ogiltigt mailbox-namn"
+    And Bridge should not have received any command
 
   Scenario: Ett UID som inte är ett tal avvisas utan att Bridge kontaktas
-    When jag hämtar mejlet med UID "1:*" i "INBOX"
-    Then ska verktyget ge ett fel som nämner "Ogiltigt UID"
-    And ska Bridge inte ha fått något kommando
+    When I fetch the email with UID "1:*" in "INBOX"
+    Then the tool should give an error that mentions "Ogiltigt UID"
+    And Bridge should not have received any command
 
   Scenario: Ett mappnamn med radbrytning i get_mailbox_status avvisas utan att Bridge kontaktas
-    When jag hämtar status för "INBOX\r\nA1 DELETE INBOX"
-    Then ska verktyget ge ett fel som nämner "Ogiltigt mailbox-namn"
-    And ska Bridge inte ha fått något kommando
+    When I fetch the status of "INBOX\r\nA1 DELETE INBOX"
+    Then the tool should give an error that mentions "Ogiltigt mailbox-namn"
+    And Bridge should not have received any command

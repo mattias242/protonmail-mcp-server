@@ -17,7 +17,7 @@ def started(monkeypatch):
     return sdk.patch_run(monkeypatch)
 
 
-@when(parsers.parse("servern startas med {how}"))
+@when(parsers.parse("the server is started with {how}"))
 def start(started, how):
     if how == '"python -m protonmail_mcp.server"':
         with warnings.catch_warnings():
@@ -28,23 +28,23 @@ def start(started, how):
         server.main()
 
 
-@then(parsers.parse('ska den startade servern ha resursen "{uri}"'))
+@then(parsers.parse('the started server should have the resource "{uri}"'))
 def has_resource(started, uri):
     assert uri in [str(r.uri) for r in sdk.list_resources(started["server"])]
 
 
-@then(parsers.parse('ska den startade servern ha resursmallarna "{first}" och "{second}"'))
+@then(parsers.parse('the started server should have the resource templates "{first}" and "{second}"'))
 def has_templates(started, first, second):
     templates = [t.uri_template for t in sdk.list_templates(started["server"])]
     assert first in templates and second in templates
 
 
-@then(parsers.parse('ska den startade servern ha promptarna "{names}"'))
+@then(parsers.parse('the started server should have the prompts "{names}"'))
 def has_prompts(started, names):
     listed = {p.name for p in sdk.list_prompts(started["server"])}
     assert {n.strip() for n in names.split(",")} <= listed
 
 
-@then("ska den startade servern annonsera prenumerationer på resurser")
+@then("the started server should advertise subscriptions to resources")
 def announces_subscribe(started):
     assert sdk.capabilities(started["server"])["resources"]["subscribe"] is True

@@ -4,23 +4,23 @@ Feature: Sparade bilagor karantänmärks på macOS
   så att Gatekeeper och Terminal varnar innan en .terminal-fil eller en app ur en zip körs.
 
   Scenario: En sparad bilaga får karantänmärkning på macOS
-    Given att servern körs på macOS
-    And en tom bilagekatalog för karantän
-    When bilagan "Faktura.terminal" sparas
-    Then ska den sparade filen ha karantänmärkning från "protonmail-mcp"
-    And ska märkningen ha flaggorna "0083" och aktuell tid
+    Given the server runs on macOS
+    And an empty attachment directory for quarantine
+    When the attachment "Faktura.terminal" is saved
+    Then the saved file should have a quarantine mark from "protonmail-mcp"
+    And the mark should have the flags "0083" and the current time
 
   Scenario: På andra plattformar sparas bilagan utan märkning
-    Given att servern körs på Linux
-    And en tom bilagekatalog för karantän
-    When bilagan "Faktura.terminal" sparas
-    Then ska bilagan ha sparats
-    And ska ingen karantänmärkning ha försökts
+    Given the server runs on Linux
+    And an empty attachment directory for quarantine
+    When the attachment "Faktura.terminal" is saved
+    Then the attachment should have been saved
+    And no quarantine mark should have been attempted
 
   Scenario: Om märkningen misslyckas sparas bilagan ändå, med en varning i loggen
-    Given att servern körs på macOS
-    And att karantänmärkning inte går att sätta
-    And en tom bilagekatalog för karantän
-    When bilagan "Faktura.terminal" sparas
-    Then ska bilagan ha sparats
-    And ska loggen varna för att karantänmärkningen misslyckades
+    Given the server runs on macOS
+    And the quarantine mark cannot be set
+    And an empty attachment directory for quarantine
+    When the attachment "Faktura.terminal" is saved
+    Then the attachment should have been saved
+    And the log should warn that the quarantine mark failed

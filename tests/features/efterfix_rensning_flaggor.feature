@@ -4,11 +4,11 @@ Feature: Flaggemojin för England, Skottland och Wales bevaras
   så att ett vanligt ämne inte förstörs och inte flaggas som misstänkt.
 
   Scenario Outline: En flagga med taggsekvens i ämnet behålls och flaggas inte
-    Given ett mejl med ämnet "Heja <flagga>!"
-    When jag hämtar mejlet med get_email
-    Then ska ämnet vara "Heja <flagga>!"
-    And ska suspicious_content vara tom
-    And ska sanitized inte nämna ämnet
+    Given an email with the subject "Heja <flagga>!"
+    When I fetch the email with get_email
+    Then the subject should be "Heja <flagga>!"
+    And suspicious_content should be empty
+    And sanitized should not mention the subject
 
     Examples:
       | flagga    |
@@ -17,7 +17,7 @@ Feature: Flaggemojin för England, Skottland och Wales bevaras
       | wales     |
 
   Scenario: Taggtecken efter en svart flagga som inte bildar en känd flagga tas bort
-    Given ett mejl med ämnet "Heja svart-flagga-med-dold-text!"
-    When jag hämtar mejlet med get_email
-    Then ska ämnet vara "Heja 🏴!"
-    And ska suspicious_content nämna taggtecken
+    Given an email with the subject "Heja svart-flagga-med-dold-text!"
+    When I fetch the email with get_email
+    Then the subject should be "Heja 🏴!"
+    And suspicious_content should mention tag characters

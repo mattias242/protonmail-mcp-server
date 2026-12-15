@@ -5,42 +5,42 @@ Feature: Mapparnas typ, valbarhet och special-use
   för att inte läsa en behållare som om den vore en tom mapp.
 
   Scenario: Systemmappar får typen system och sin special-use
-    Given att Bridge listar mappen "INBOX" med attributen "\Noinferiors \Unmarked"
-    And att Bridge listar mappen "Drafts" med attributen "\Drafts \Noinferiors \Unmarked"
-    And att Bridge listar mappen "Starred" med attributen "\Flagged \Noinferiors \Unmarked"
-    And att Bridge listar mappen "All Mail" med attributen "\All \Noinferiors \Unmarked"
-    And att Bridge listar mappen "Spam" med attributen "\Junk \Noinferiors \Unmarked"
-    When jag listar mapparna
-    Then ska mappen "INBOX" vara av typen "system"
-    And ska mappen "INBOX" sakna special-use
-    And ska mappen "Drafts" vara av typen "system"
-    And ska mappen "Drafts" ha special-use "\Drafts"
-    And ska mappen "Starred" ha special-use "\Flagged"
-    And ska mappen "All Mail" ha special-use "\All"
-    And ska mappen "Spam" ha special-use "\Junk"
-    And ska alla dessa mappar gå att välja
+    Given Bridge lists the mailbox "INBOX" with the attributes "\Noinferiors \Unmarked"
+    And Bridge lists the mailbox "Drafts" with the attributes "\Drafts \Noinferiors \Unmarked"
+    And Bridge lists the mailbox "Starred" with the attributes "\Flagged \Noinferiors \Unmarked"
+    And Bridge lists the mailbox "All Mail" with the attributes "\All \Noinferiors \Unmarked"
+    And Bridge lists the mailbox "Spam" with the attributes "\Junk \Noinferiors \Unmarked"
+    When I list the mailboxes
+    Then the mailbox "INBOX" should be of the type "system"
+    And the mailbox "INBOX" should lack special-use
+    And the mailbox "Drafts" should be of the type "system"
+    And the mailbox "Drafts" should have special-use "\Drafts"
+    And the mailbox "Starred" should have special-use "\Flagged"
+    And the mailbox "All Mail" should have special-use "\All"
+    And the mailbox "Spam" should have special-use "\Junk"
+    And all these mailboxes should be selectable
 
   Scenario: Folders och Labels är behållare som inte går att välja
-    Given att Bridge listar mappen "Folders" med attributen "\Noselect \Unmarked"
-    And att Bridge listar mappen "Labels" med attributen "\Noselect \Unmarked"
-    When jag listar mapparna
-    Then ska mappen "Folders" vara av typen "container"
-    And ska mappen "Folders" inte gå att välja
-    And ska mappen "Labels" vara av typen "container"
-    And ska mappen "Labels" inte gå att välja
+    Given Bridge lists the mailbox "Folders" with the attributes "\Noselect \Unmarked"
+    And Bridge lists the mailbox "Labels" with the attributes "\Noselect \Unmarked"
+    When I list the mailboxes
+    Then the mailbox "Folders" should be of the type "container"
+    And the mailbox "Folders" should not be selectable
+    And the mailbox "Labels" should be of the type "container"
+    And the mailbox "Labels" should not be selectable
 
   Scenario: Pseudo-förälder till en etikett med snedstreck är en behållare
-    Given att Bridge listar mappen "Labels/Neomeda\\" med attributen "\Noselect"
-    And att Bridge listar mappen "Labels/Neomeda\\/Kvitto\\/Faktura" med attributen "\Unmarked"
-    When jag listar mapparna
-    Then ska mappen "Labels/Neomeda\" vara av typen "container"
-    And ska mappen "Labels/Neomeda\" inte gå att välja
-    And ska mappen "Labels/Neomeda\/Kvitto\/Faktura" vara av typen "label"
+    Given Bridge lists the mailbox "Labels/Neomeda\\" with the attributes "\Noselect"
+    And Bridge lists the mailbox "Labels/Neomeda\\/Kvitto\\/Faktura" with the attributes "\Unmarked"
+    When I list the mailboxes
+    Then the mailbox "Labels/Neomeda\" should be of the type "container"
+    And the mailbox "Labels/Neomeda\" should not be selectable
+    And the mailbox "Labels/Neomeda\/Kvitto\/Faktura" should be of the type "label"
 
   Scenario: Egna mappar och etiketter
-    Given att Bridge listar mappen "Folders/Jobb" med attributen "\Marked"
-    And att Bridge listar mappen "Labels/N&AOQ-s Samf&AOQ-llighet" med attributen "\Unmarked"
-    When jag listar mapparna
-    Then ska mappen "Folders/Jobb" vara av typen "folder"
-    And ska mappen "Labels/Näs Samfällighet" vara av typen "label"
-    And ska alla dessa mappar gå att välja
+    Given Bridge lists the mailbox "Folders/Jobb" with the attributes "\Marked"
+    And Bridge lists the mailbox "Labels/N&AOQ-s Samf&AOQ-llighet" with the attributes "\Unmarked"
+    When I list the mailboxes
+    Then the mailbox "Folders/Jobb" should be of the type "folder"
+    And the mailbox "Labels/Näs Samfällighet" should be of the type "label"
+    And all these mailboxes should be selectable

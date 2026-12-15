@@ -6,7 +6,7 @@ from .conftest import install_bodies
 scenarios("efterfix_imap_sok_to_message_id.feature")
 
 
-@given(parsers.parse('att mejlet med UID "{uid}" i "{mailbox}" är skickat till "{to}" med Message-ID "{mid}"'))
+@given(parsers.parse('the email with UID "{uid}" in "{mailbox}" is sent to "{to}" with Message-ID "{mid}"'))
 def mail_with_to(bridge, uid, mailbox, to, mid):
     install_bodies(bridge)
     bridge.add(mailbox, uid)
@@ -16,7 +16,7 @@ def mail_with_to(bridge, uid, mailbox, to, mid):
     ).encode()
 
 
-@then(parsers.parse('ska träffen med UID "{uid}" ha to "{to}" och message_id "{mid}"'))
+@then(parsers.parse('the hit with UID "{uid}" should have to "{to}" and message_id "{mid}"'))
 def hit_has(bridge, uid, to, mid):
     assert bridge.errors == []
     hit = next(m for m in bridge.result["messages"] if m["uid"] == uid)

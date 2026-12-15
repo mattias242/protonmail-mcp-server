@@ -4,34 +4,34 @@ Feature: Uppdatera ett utkast
   så att Drafts innehåller den nya versionen och inte båda.
 
   Background:
-    Given mitt konto är "me@proton.me"
-    And ett utkast i Drafts till "asa@example.se" med ämnet "Offert" och texten "Första versionen"
+    Given my account is "me@proton.me"
+    And a draft in Drafts to "asa@example.se" with the subject "Offert" and the text "Första versionen"
 
   Scenario: Utkastet ersätts av den nya versionen
-    When jag uppdaterar utkastet till "asa@example.se" med ämnet "Offert v2" och texten "Andra versionen"
-    Then ska Drafts innehålla 1 utkast
-    And utkastets ämne ska vara "Offert v2"
-    And utkastets text ska innehålla "Andra versionen"
-    And det gamla utkastet ska ha flyttats till Trash med UID MOVE på sitt UID
-    And inget mejl ska ha skickats
-    And svaret ska ange mappen "Drafts", utkastets UID och dess Message-ID
+    When I update the draft to "asa@example.se" with the subject "Offert v2" and the text "Andra versionen"
+    Then Drafts should contain 1 drafts
+    And the draft's subject should be "Offert v2"
+    And the draft's text should contain "Andra versionen"
+    And the old draft should have been moved to Trash with UID MOVE on its UID
+    And no email should have been sent
+    And the response should give the mailbox "Drafts", the draft's UID and its Message-ID
 
   Scenario: Misslyckas sparandet ligger det gamla utkastet kvar orört
-    Given att Bridge svarar NO på "APPEND"
-    When jag uppdaterar utkastet till "asa@example.se" med ämnet "Offert v2" och texten "Andra versionen"
-    Then ska anropet misslyckas med meddelandet "Sparandet av utkastet i Drafts misslyckades"
-    And ska Drafts innehålla 1 utkast
-    And utkastets ämne ska vara "Offert"
-    And inget UID STORE eller UID EXPUNGE ska ha skickats
+    Given Bridge answers NO to "APPEND"
+    When I update the draft to "asa@example.se" with the subject "Offert v2" and the text "Andra versionen"
+    Then the call should fail with the message "Sparandet av utkastet i Drafts misslyckades"
+    And Drafts should contain 1 drafts
+    And the draft's subject should be "Offert"
+    And no UID STORE or UID EXPUNGE should have been sent
 
   Scenario: Ett utkast som inte finns kan inte uppdateras
-    When jag uppdaterar utkastet med UID "999" till "asa@example.se" med ämnet "x" och texten "y"
-    Then ska anropet misslyckas med meddelandet "Inget meddelande med UID 999 i Drafts"
-    And ska Drafts innehålla 1 utkast
-    And inget APPEND ska ha skickats
+    When I update the draft with UID "999" to "asa@example.se" with the subject "x" and the text "y"
+    Then the call should fail with the message "Inget meddelande med UID 999 i Drafts"
+    And Drafts should contain 1 drafts
+    And no APPEND should have been sent
 
   Scenario: En ogiltig adress ändrar ingenting
-    When jag uppdaterar utkastet till "inte-en-adress" med ämnet "Offert v2" och texten "Andra versionen"
-    Then ska anropet misslyckas med meddelandet "Ogiltig e-postadress"
-    And utkastets ämne ska vara "Offert"
-    And inget APPEND ska ha skickats
+    When I update the draft to "inte-en-adress" with the subject "Offert v2" and the text "Andra versionen"
+    Then the call should fail with the message "Ogiltig e-postadress"
+    And the draft's subject should be "Offert"
+    And no APPEND should have been sent

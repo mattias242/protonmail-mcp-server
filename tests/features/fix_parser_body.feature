@@ -4,84 +4,84 @@ Feature: Brödtext och bilagor i hämtade mejl
   så att svaret går att läsa och inte spräcker min kontext.
 
   Scenario: Stort HTML-nyhetsbrev med förvalda parametrar
-    Given ett multipart/alternative-mejl med 200000 tecken HTML
-    When jag hämtar mejlet med get_email med förvalda parametrar
-    Then ska body_html saknas
-    And body_plain ska vara högst 600 tecken
+    Given a multipart/alternative email with 200000 characters of HTML
+    When I fetch the email with get_email with default parameters
+    Then body_html should be missing
+    And body_plain should be at most 600 characters
 
   Scenario: Hela HTML:en går att få med body_format full
-    Given ett multipart/alternative-mejl med 200000 tecken HTML
-    When jag hämtar mejlet med get_email och body_format "full"
-    Then ska body_html vara minst 200000 tecken
+    Given a multipart/alternative email with 200000 characters of HTML
+    When I fetch the email with get_email and body_format "full"
+    Then body_html should be at least 200000 characters
 
   Scenario: Vidarebefordrat mejl blandas inte in i ytterbrevet
-    Given ett HTML-mejl med ett bifogat vidarebefordrat mejl som har en egen bilaga
-    When jag hämtar mejlet med get_email och body_format "full"
-    Then ska body_plain inte innehålla "Inre text"
-    And body_html ska innehålla "Yttre text"
-    And bilagorna ska vara exakt "message/rfc822"
+    Given an HTML email with an attached forwarded email that has an attachment of its own
+    When I fetch the email with get_email and body_format "full"
+    Then body_plain should not contain "Inre text"
+    And body_html should contain "Yttre text"
+    And the attachments should be exactly "message/rfc822"
 
   Scenario: Bilaga märkt inline med filnamn listas som bilaga
-    Given ett mejl med brödtexten "Se fakturan" och en PDF märkt "inline; filename=\"faktura.pdf\""
-    When jag hämtar mejlet med get_email med förvalda parametrar
-    Then ska bilagornas filnamn vara "faktura.pdf"
-    And body_plain ska innehålla "Se fakturan"
+    Given an email with the body "Se fakturan" and a PDF marked "inline; filename=\"faktura.pdf\""
+    When I fetch the email with get_email with default parameters
+    Then the attachments' file names should be "faktura.pdf"
+    And body_plain should contain "Se fakturan"
 
   Scenario: Bilaga med versaler i dispositionen tar inte över brödtexten
-    Given ett mejl med brödtexten "Riktig text" och en textbilaga märkt "ATTACHMENT; filename=\"logg.txt\""
-    When jag hämtar mejlet med get_email med förvalda parametrar
-    Then ska bilagornas filnamn vara "logg.txt"
-    And body_plain ska innehålla "Riktig text"
-    And body_plain ska inte innehålla "loggrad"
+    Given an email with the body "Riktig text" and a text attachment marked "ATTACHMENT; filename=\"logg.txt\""
+    When I fetch the email with get_email with default parameters
+    Then the attachments' file names should be "logg.txt"
+    And body_plain should contain "Riktig text"
+    And body_plain should not contain "loggrad"
 
   Scenario: Mejl som bara består av en PDF från en skanner
-    Given ett mejl som bara är en PDF
-    When jag hämtar mejlet med get_email med förvalda parametrar
-    Then ska body_plain vara tom
-    And bilagorna ska vara exakt "application/pdf"
+    Given an email that is only a PDF
+    When I fetch the email with get_email with default parameters
+    Then body_plain should be empty
+    And the attachments should be exactly "application/pdf"
 
   Scenario: HTML uppdelad runt en inline-bild (Apple Mail)
-    Given ett multipart/mixed-mejl med HTML-delarna "Del 1" och "Del 2" runt en bild
-    When jag hämtar mejlet med get_email och body_format "full"
-    Then ska body_html innehålla "Del 1"
-    And body_html ska innehålla "Del 2"
+    Given a multipart/mixed email with the HTML parts "Del 1" and "Del 2" around an image
+    When I fetch the email with get_email and body_format "full"
+    Then body_html should contain "Del 1"
+    And body_html should contain "Del 2"
 
   Scenario: HTML-brev utan textdel blir läsbar text
-    Given ett HTML-mejl utan textdel med stilmall, entiteter och stycken
-    When jag hämtar mejlet med get_email med förvalda parametrar
-    Then body_plain ska innehålla "Hej & välkommen"
-    And body_plain ska inte innehålla "color"
-    And body_plain ska inte innehålla "&amp;"
-    And "Rad 1" och "Rad 2" ska stå på olika rader i body_plain
+    Given an HTML email without a text part with a style sheet, entities and paragraphs
+    When I fetch the email with get_email with default parameters
+    Then body_plain should contain "Hej & välkommen"
+    And body_plain should not contain "color"
+    And body_plain should not contain "&amp;"
+    And "Rad 1" and "Rad 2" should be on different lines in body_plain
 
   Scenario: Citat i ett HTML-svar tas bort i stripped-läget
-    Given ett HTML-mejl utan textdel med svaret "Mitt svar" och citatet "Gammal text"
-    When jag hämtar mejlet med get_email och body_format "stripped"
-    Then body_plain ska innehålla "Mitt svar"
-    And body_plain ska inte innehålla "Gammal text"
+    Given an HTML email without a text part with the reply "Mitt svar" and the quote "Gammal text"
+    When I fetch the email with get_email and body_format "stripped"
+    Then body_plain should contain "Mitt svar"
+    And body_plain should not contain "Gammal text"
 
   Scenario: Utskick med en tom textdel och riktig HTML
-    Given ett multipart/alternative-mejl med textdelen " " och HTML-delen "<p>Riktigt innehåll</p>"
-    When jag hämtar mejlet med get_email med förvalda parametrar
-    Then body_plain ska innehålla "Riktigt innehåll"
+    Given a multipart/alternative email with the text part " " and the HTML part "<p>Riktigt innehåll</p>"
+    When I fetch the email with get_email with default parameters
+    Then body_plain should contain "Riktigt innehåll"
 
   Scenario: Okänt body_format ger ett tydligt fel
-    Given ett multipart/alternative-mejl med 2000 tecken HTML
-    When jag försöker hämta mejlet med body_format "html"
-    Then ska anropet avvisas med ett fel som nämner "body_format"
+    Given a multipart/alternative email with 2000 characters of HTML
+    When I try to fetch the email with body_format "html"
+    Then the call should be rejected with an error that mentions "body_format"
 
   Scenario: Negativ max_length ger ett tydligt fel
-    Given ett multipart/alternative-mejl med 2000 tecken HTML
-    When jag försöker hämta mejlet med max_length -5
-    Then ska anropet avvisas med ett fel som nämner "max_length"
+    Given a multipart/alternative email with 2000 characters of HTML
+    When I try to fetch the email with max_length -5
+    Then the call should be rejected with an error that mentions "max_length"
 
   Scenario: En avskiljarrad "--" kapar inte resten av texten i stripped-läget
-    Given ett textmejl med raderna "Agenda", "--" och "punkt 1"
-    When jag hämtar mejlet med get_email och body_format "stripped"
-    Then body_plain ska innehålla "punkt 1"
+    Given a text email with the lines "Agenda", "--" and "punkt 1"
+    When I fetch the email with get_email and body_format "stripped"
+    Then body_plain should contain "punkt 1"
 
   Scenario: Signaturen efter "-- " tas bort i stripped-läget
-    Given ett textmejl med raderna "Hej", "-- " och "Anna Andersson"
-    When jag hämtar mejlet med get_email och body_format "stripped"
-    Then body_plain ska innehålla "Hej"
-    And body_plain ska inte innehålla "Anna Andersson"
+    Given a text email with the lines "Hej", "-- " and "Anna Andersson"
+    When I fetch the email with get_email and body_format "stripped"
+    Then body_plain should contain "Hej"
+    And body_plain should not contain "Anna Andersson"

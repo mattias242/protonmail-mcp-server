@@ -4,30 +4,30 @@ Feature: En mapp med undermappar tas inte bort av misstag
   eftersom Bridge tar bort mappen utan att titta på undermapparna.
 
   Scenario: En tom mapp med en undermapp som har mejl tas inte bort
-    Given att mappen "Folders/A" finns och är tom
-    And att mejlet med UID "3" ligger i "Folders/A/B"
-    When jag tar bort mappen "Folders/A"
-    Then ska verktyget ge ett fel som nämner "Folders/A/B"
-    And ska Bridge inte ha fått något skrivkommando
+    Given the folder "Folders/A" exists and is empty
+    And the email with UID "3" is in "Folders/A/B"
+    When I delete the folder "Folders/A"
+    Then the tool should give an error that mentions "Folders/A/B"
+    And Bridge should not have received any write command
 
   Scenario: En tom mapp med en tom undermapp tas inte heller bort
-    Given att mappen "Folders/A" finns och är tom
-    And att mappen "Folders/A/B" finns och är tom
-    When jag tar bort mappen "Folders/A"
-    Then ska verktyget ge ett fel som nämner "undermapp"
-    And ska Bridge inte ha fått något skrivkommando
+    Given the folder "Folders/A" exists and is empty
+    And the folder "Folders/A/B" exists and is empty
+    When I delete the folder "Folders/A"
+    Then the tool should give an error that mentions "undermapp"
+    And Bridge should not have received any write command
 
   Scenario: Med force tas mappen bort trots undermappar
-    Given att mappen "Folders/A" finns och är tom
-    And att mejlet med UID "3" ligger i "Folders/A/B"
-    When jag tar bort mappen "Folders/A" med force
-    Then ska verktyget svara att det lyckades
-    And ska Bridge ha fått "DELETE" med "Folders/A"
+    Given the folder "Folders/A" exists and is empty
+    And the email with UID "3" is in "Folders/A/B"
+    When I delete the folder "Folders/A" with force
+    Then the tool should answer that it succeeded
+    And Bridge should have received "DELETE" with "Folders/A"
 
   Scenario: En mapp med liknande namn räknas inte som undermapp
-    Given att mappen "Folders/A" finns och är tom
-    And att mejlet med UID "3" ligger i "Folders/AB"
-    And att mejlet med UID "4" ligger i "Folders/A B/C"
-    When jag tar bort mappen "Folders/A"
-    Then ska verktyget svara att det lyckades
-    And ska Bridge ha fått "LIST" med "Folders/A/*"
+    Given the folder "Folders/A" exists and is empty
+    And the email with UID "3" is in "Folders/AB"
+    And the email with UID "4" is in "Folders/A B/C"
+    When I delete the folder "Folders/A"
+    Then the tool should answer that it succeeded
+    And Bridge should have received "LIST" with "Folders/A/*"

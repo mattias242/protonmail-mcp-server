@@ -4,9 +4,9 @@ Feature: Bridge-lösenordet maskeras i fel även i omskriven eller kapad form
   även om det står URL-kodat, med hopslagna blanksteg eller kapat.
 
   Scenario Outline: Lösenordet maskeras i felet till modellen
-    Given Bridge-lösenordet är "<lösenord>"
-    When ett verktyg får ett anslutningsfel vars text innehåller lösenordet <form>
-    Then ska felet till modellen inte innehålla någon del av lösenordet
+    Given the Bridge password is "<lösenord>"
+    When a tool gets a connection error whose text contains the password <form>
+    Then the error to the model should not contain any part of the password
 
     Examples:
       | lösenord                  | form                                 |

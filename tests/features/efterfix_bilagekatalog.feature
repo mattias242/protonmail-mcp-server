@@ -4,69 +4,69 @@ Feature: Bilagekatalogen går inte att kapa
   så att en uppackad zip eller en prompt-injektion inte kan få mina nycklar skickade.
 
   Background:
-    Given en hemkatalog med en privat nyckel i ".ssh/id_ed25519" och en hemlighet i "projekt/.env"
+    Given a home directory with a private key in ".ssh/id_ed25519" and a secret in "projekt/.env"
 
   Scenario: En bilagekatalog som är en symlänk till hemkatalogen avvisas vid sändning
-    Given att bilagekatalogen är symlänken "Downloads/protonmail-mcp" som pekar på ".."
-    When jag försöker skicka filen ".ssh/id_ed25519" som bilaga
-    Then ska sändningen avvisas med ett fel som nämner "symlänk"
+    Given the attachment directory is the symlink "Downloads/protonmail-mcp" pointing to ".."
+    When I try to send the file ".ssh/id_ed25519" as an attachment
+    Then the send should be rejected with an error that mentions "symlänk"
 
   Scenario: En absolut sökväg in i hemkatalogen avvisas när bilagekatalogen är en symlänk
-    Given att bilagekatalogen är symlänken "Downloads/protonmail-mcp" som pekar på ".."
-    When jag försöker skicka den absoluta sökvägen till ".ssh/id_ed25519" som bilaga
-    Then ska sändningen avvisas med ett fel som nämner "symlänk"
+    Given the attachment directory is the symlink "Downloads/protonmail-mcp" pointing to ".."
+    When I try to send the absolute path to ".ssh/id_ed25519" as an attachment
+    Then the send should be rejected with an error that mentions "symlänk"
 
   Scenario: Ingenting sparas när bilagekatalogen är en symlänk
-    Given att bilagekatalogen är symlänken "Downloads/protonmail-mcp" som pekar på ".."
-    When en bilaga sparas med filnamnet "authorized_keys"
-    Then ska sparningen avvisas med ett fel som nämner "symlänk"
-    And ska ingen ny fil finnas i hemkatalogen
+    Given the attachment directory is the symlink "Downloads/protonmail-mcp" pointing to ".."
+    When an attachment is saved with the file name "authorized_keys"
+    Then the save should be rejected with an error that mentions "symlänk"
+    And no new file should exist in the home directory
 
   Scenario: En bilagekatalog som ligger under en symlänk avvisas
-    Given att "Downloads" är en symlänk till hemkatalogen
-    And att bilagekatalogen är "Downloads/protonmail-mcp" med filen "offert.pdf"
-    When jag försöker skicka filen "offert.pdf" som bilaga
-    Then ska sändningen avvisas med ett fel som nämner "symlänk"
+    Given "Downloads" is a symlink to the home directory
+    And the attachment directory is "Downloads/protonmail-mcp" with the file "offert.pdf"
+    When I try to send the file "offert.pdf" as an attachment
+    Then the send should be rejected with an error that mentions "symlänk"
 
   Scenario: En bilagekatalog som andra kan skriva i avvisas
-    Given att bilagekatalogen är "Downloads/protonmail-mcp" med filen "offert.pdf"
-    And att bilagekatalogen har rättigheterna 777
-    When jag försöker skicka filen "offert.pdf" som bilaga
-    Then ska sändningen avvisas med ett fel som nämner "skrivbar"
+    Given the attachment directory is "Downloads/protonmail-mcp" with the file "offert.pdf"
+    And the attachment directory has mode 777
+    When I try to send the file "offert.pdf" as an attachment
+    Then the send should be rejected with an error that mentions "skrivbar"
 
   Scenario: En bilagekatalog som ägs av någon annan avvisas
-    Given att bilagekatalogen är "Downloads/protonmail-mcp" med filen "offert.pdf"
-    And att bilagekatalogen ägs av en annan användare
-    When jag försöker skicka filen "offert.pdf" som bilaga
-    Then ska sändningen avvisas med ett fel som nämner "ägs inte av dig"
+    Given the attachment directory is "Downloads/protonmail-mcp" with the file "offert.pdf"
+    And the attachment directory is owned by another user
+    When I try to send the file "offert.pdf" as an attachment
+    Then the send should be rejected with an error that mentions "ägs inte av dig"
 
   Scenario: En relativ PROTONMAIL_ATTACHMENT_DIR avvisas
-    Given att PROTONMAIL_ATTACHMENT_DIR är "bilagor"
-    When inställningarna läses in
-    Then ska inläsningen misslyckas med ett fel som nämner "absolut"
+    Given PROTONMAIL_ATTACHMENT_DIR is "bilagor"
+    When the settings are read in
+    Then loading should fail with an error that mentions "absolut"
 
   Scenario: Bilagekatalogen skapas när servern startar
-    Given att PROTONMAIL_ATTACHMENT_DIR pekar på "Downloads/protonmail-mcp" som inte finns
-    When servern startar
-    Then ska bilagekatalogen finnas med rättigheterna 700
+    Given PROTONMAIL_ATTACHMENT_DIR points to "Downloads/protonmail-mcp", which does not exist
+    When the server starts
+    Then the attachment directory should exist with mode 700
 
   Scenario: Servern startar även när bilagekatalogen är en symlänk, men varnar
-    Given att bilagekatalogen är symlänken "Downloads/protonmail-mcp" som pekar på ".."
-    When servern startar
-    Then ska servern ha startat
-    And ska loggen varna för bilagekatalogen
-    And ska symlänken "Downloads/protonmail-mcp" vara kvar
+    Given the attachment directory is the symlink "Downloads/protonmail-mcp" pointing to ".."
+    When the server starts
+    Then the server should have started
+    And the log should warn about the attachment directory
+    And the symlink "Downloads/protonmail-mcp" should remain
 
   Scenario: En hård länk till en fil utanför bilagekatalogen skickas inte
-    Given att bilagekatalogen är "Downloads/protonmail-mcp" med filen "offert.pdf"
-    And en hård länk "kopia.txt" i bilagekatalogen till "projekt/anteckning.txt" i hemkatalogen
-    When jag försöker skicka filen "kopia.txt" som bilaga
-    Then ska sändningen avvisas med ett fel som nämner "hårda länkar"
+    Given the attachment directory is "Downloads/protonmail-mcp" with the file "offert.pdf"
+    And a hard link "kopia.txt" in the attachment directory to "projekt/anteckning.txt" in the home directory
+    When I try to send the file "kopia.txt" as an attachment
+    Then the send should be rejected with an error that mentions "hårda länkar"
 
   Scenario Outline: Filer som ser ut att innehålla hemligheter skickas inte
-    Given att bilagekatalogen är "Downloads/protonmail-mcp" med filen "<fil>"
-    When jag försöker skicka filen "<fil>" som bilaga
-    Then ska sändningen avvisas med ett fel som nämner "hemligheter"
+    Given the attachment directory is "Downloads/protonmail-mcp" with the file "<fil>"
+    When I try to send the file "<fil>" as an attachment
+    Then the send should be rejected with an error that mentions "hemligheter"
 
     Examples:
       | fil                    |
@@ -85,15 +85,15 @@ Feature: Bilagekatalogen går inte att kapa
       | Keychains/login.db     |
 
   Scenario: En privat nyckel med ett oskyldigt filnamn skickas inte
-    Given att bilagekatalogen är "Downloads/protonmail-mcp" med filen "faktura.txt"
-    And att "faktura.txt" i bilagekatalogen innehåller en privat OpenSSH-nyckel
-    When jag försöker skicka filen "faktura.txt" som bilaga
-    Then ska sändningen avvisas med ett fel som nämner "hemligheter"
+    Given the attachment directory is "Downloads/protonmail-mcp" with the file "faktura.txt"
+    And "faktura.txt" in the attachment directory contains a private OpenSSH key
+    When I try to send the file "faktura.txt" as an attachment
+    Then the send should be rejected with an error that mentions "hemligheter"
 
   Scenario Outline: Vanliga filer med liknande namn går att skicka
-    Given att bilagekatalogen är "Downloads/protonmail-mcp" med filen "<fil>"
-    When jag försöker skicka filen "<fil>" som bilaga
-    Then ska en bilaga med namnet "<namn>" ha byggts
+    Given the attachment directory is "Downloads/protonmail-mcp" with the file "<fil>"
+    When I try to send the file "<fil>" as an attachment
+    Then an attachment with the name "<namn>" should have been built
 
     Examples:
       | fil                  | namn                 |

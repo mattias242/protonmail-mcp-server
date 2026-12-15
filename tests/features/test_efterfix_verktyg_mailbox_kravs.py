@@ -35,14 +35,14 @@ def _args(verktyg, uid, mailbox=None):
     return args
 
 
-@given(parsers.parse('att INBOX har ett annat brev med UID "{uid}"'))
+@given(parsers.parse('INBOX has another email with UID "{uid}"'))
 def inbox_has_other(mock_ctx, uid):
     imap = _imap(mock_ctx)
     for call in set(_IMAP_CALL.values()):
         getattr(imap, call).return_value = True
 
 
-@when(parsers.parse('jag anropar {verktyg} med uid "{uid}" utan mapp'), target_fixture="outcome")
+@when(parsers.parse('I call {verktyg} with uid "{uid}" without a mailbox'), target_fixture="outcome")
 def call_without_mailbox(mock_ctx, verktyg, uid):
     try:
         return {"result": asyncio.run(_tool(verktyg).run(_args(verktyg, uid), context=mock_ctx))}
@@ -51,7 +51,7 @@ def call_without_mailbox(mock_ctx, verktyg, uid):
 
 
 @when(
-    parsers.parse('jag anropar {verktyg} med uid "{uid}" i mappen "{mailbox}"'),
+    parsers.parse('I call {verktyg} with uid "{uid}" in the mailbox "{mailbox}"'),
     target_fixture="outcome",
 )
 def call_with_mailbox(mock_ctx, verktyg, uid, mailbox):
@@ -59,43 +59,43 @@ def call_with_mailbox(mock_ctx, verktyg, uid, mailbox):
     return {"result": result, "verktyg": verktyg}
 
 
-@when(parsers.parse("jag läser verktygsbeskrivningen för {verktyg}"), target_fixture="tool")
+@when(parsers.parse("I read the tool description for {verktyg}"), target_fixture="tool")
 def read_tool(verktyg):
     return _tool(verktyg)
 
 
-@then("ska anropet avvisas för att mailbox saknas")
+@then("the call should be rejected because mailbox is missing")
 def rejected(outcome):
     assert "error" in outcome, f"anropet lyckades: {outcome}"
     assert "mailbox" in str(outcome["error"])
 
 
-@then("ska inget brev ha ändrats")
+@then("no email should have changed")
 def nothing_changed(mock_ctx):
     imap = _imap(mock_ctx)
     for call in set(_IMAP_CALL.values()):
         getattr(imap, call).assert_not_called()
 
 
-@then(parsers.parse('ska ändringen gälla brevet med UID "{uid}" i "{mailbox}"'))
+@then(parsers.parse('the change should apply to the email with UID "{uid}" in "{mailbox}"'))
 def applied_in_mailbox(mock_ctx, outcome, uid, mailbox):
     call = getattr(_imap(mock_ctx), _IMAP_CALL[outcome["verktyg"]])
     call.assert_called_once()
     assert call.call_args.args[:2] == (mailbox, uid)
 
 
-@then("ska mailbox vara obligatorisk utan standardvärde")
+@then("mailbox should be required without a default")
 def mailbox_required(tool):
     assert "mailbox" in tool.parameters["required"]
     assert "default" not in tool.parameters["properties"]["mailbox"]
 
 
-@then("ska beskrivningen säga att UID:t gäller per mapp")
+@then("the description should say that the UID is per mailbox")
 def describes_per_mailbox(tool):
     assert "gäller per mapp" in tool.description
     assert "list_emails" in tool.description or "listningen" in tool.description
 
 
-@then(parsers.parse('ska mailbox ha standardvärdet "{default}"'))
+@then(parsers.parse('mailbox should have the default "{default}"'))
 def mailbox_default(tool, default):
     assert tool.parameters["properties"]["mailbox"]["default"] == default

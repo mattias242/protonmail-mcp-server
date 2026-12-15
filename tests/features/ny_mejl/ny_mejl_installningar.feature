@@ -6,30 +6,30 @@ Feature: Inställningar för bevakning av nya mejl
   Varje bevakad mapp är en egen IMAP-anslutning till Bridge, därför finns ett tak.
 
   Scenario: Standard är att INBOX bevakas
-    Given att inga bevakningsinställningar är satta
-    Then ska bevakningen vara påslagen
-    And ska de bevakade mapparna vara "INBOX"
+    Given no watch settings are set
+    Then watching should be switched on
+    And the watched mailboxes should be "INBOX"
 
   Scenario: Flera mappar anges kommaseparerat
-    Given att PROTONMAIL_WATCH_MAILBOXES är "INBOX, Folders/Kunder ,Labels/Viktigt"
-    Then ska de bevakade mapparna vara "INBOX|Folders/Kunder|Labels/Viktigt"
+    Given PROTONMAIL_WATCH_MAILBOXES is "INBOX, Folders/Kunder ,Labels/Viktigt"
+    Then the watched mailboxes should be "INBOX|Folders/Kunder|Labels/Viktigt"
 
   Scenario: Samma mapp två gånger bevakas en gång
-    Given att PROTONMAIL_WATCH_MAILBOXES är "INBOX,inbox,Folders/A,Folders/A"
-    Then ska de bevakade mapparna vara "INBOX|Folders/A"
+    Given PROTONMAIL_WATCH_MAILBOXES is "INBOX,inbox,Folders/A,Folders/A"
+    Then the watched mailboxes should be "INBOX|Folders/A"
 
   Scenario: Fler än fem mappar avvisas
-    Given att PROTONMAIL_WATCH_MAILBOXES är "A,B,C,D,E,F"
-    Then ska inställningarna avvisas med "högst 5"
+    Given PROTONMAIL_WATCH_MAILBOXES is "A,B,C,D,E,F"
+    Then the settings should be rejected with "högst 5"
 
   Scenario: En tom lista avvisas
-    Given att PROTONMAIL_WATCH_MAILBOXES är " , "
-    Then ska inställningarna avvisas med "PROTONMAIL_WATCH_ENABLED=false"
+    Given PROTONMAIL_WATCH_MAILBOXES is " , "
+    Then the settings should be rejected with "PROTONMAIL_WATCH_ENABLED=false"
 
   Scenario: Ett mappnamn med kontrolltecken avvisas
-    Given att PROTONMAIL_WATCH_MAILBOXES är "INBOX,Folders/A\rB"
-    Then ska inställningarna avvisas med "Ogiltigt mappnamn"
+    Given PROTONMAIL_WATCH_MAILBOXES is "INBOX,Folders/A\rB"
+    Then the settings should be rejected with "Ogiltigt mappnamn"
 
   Scenario: Bevakningen kan stängas av
-    Given att PROTONMAIL_WATCH_ENABLED är "false"
-    Then ska bevakningen vara avstängd
+    Given PROTONMAIL_WATCH_ENABLED is "false"
+    Then watching should be switched off

@@ -8,28 +8,28 @@ from .conftest import run_tool, uid_list
 scenarios("efterfix_slut_radering.feature")
 
 
-@given(parsers.parse('att mejlet "{mid}" redan är raderat i Proton men fortfarande syns i Bridge'))
+@given(parsers.parse('the email "{mid}" is already deleted in Proton but still shows in Bridge'))
 def phantom(bridge, mid):
     bridge.phantoms.add(mid)
 
 
 @given(parsers.parse(
-    'att Bridge svarar NO med Code=2501 på permanent radering i "{mailbox}" och avbryter omgången'
+    'Bridge answers NO with Code=2501 to permanent deletion in "{mailbox}" and aborts the batch'
 ))
 def no_then_vanish(bridge, mailbox):
     bridge.no_then_vanish[mailbox] = [1, 1]
 
 
-@given("att Bridge nekar sökningar")
+@given("Bridge refuses searches")
 def refuse_search(bridge):
     bridge.refuse["SEARCH"] = "SEARCH nekad"
 
 
-@when(parsers.parse('jag raderar UID-listan "{uids}" i "{mailbox}" permanent'))
+@when(parsers.parse('I delete the UID list "{uids}" in "{mailbox}" permanently'))
 def delete_list(mock_ctx, bridge, uids, mailbox):
     run_tool(bridge, delete_email(mock_ctx, uid=uid_list(uids), mailbox=mailbox, permanent=True))
 
 
-@when(parsers.parse('jag raderar mejlet med UID "{uid}" i "{mailbox}" permanent'))
+@when(parsers.parse('I delete the email with UID "{uid}" in "{mailbox}" permanently'))
 def delete_one(mock_ctx, bridge, uid, mailbox):
     run_tool(bridge, delete_email(mock_ctx, uid=uid, mailbox=mailbox, permanent=True))

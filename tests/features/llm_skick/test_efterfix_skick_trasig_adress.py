@@ -24,22 +24,22 @@ def _call(state, tool, args):
         _run(state, lambda: call_tool(tool, args, app, settings))
 
 
-@when(parsers.parse("""LLM:en skickar ett mejl till "{to}" med hemlig kopia '{bcc}'"""))
+@when(parsers.parse("""the LLM sends an email to "{to}" with a blind copy '{bcc}'"""))
 def llm_sends(state, to, bcc):
     _call(state, "send_email", {"to": to, "bcc": bcc, "subject": "Hej", "body": "Hej"})
 
 
-@when(parsers.parse("""LLM:en skapar ett utkast till "{to}" med hemlig kopia '{bcc}'"""))
+@when(parsers.parse("""the LLM creates a draft to "{to}" with a blind copy '{bcc}'"""))
 def llm_drafts(state, to, bcc):
     _call(state, "create_draft", {"to": to, "bcc": bcc, "subject": "Hej", "body": "Hej"})
 
 
-@then("ska felet inte vara ett oväntat fel")
+@then("the error should not be an unexpected error")
 def not_unexpected(state):
     assert "Oväntat fel" not in str(state["error"])
 
 
-@then(parsers.parse('ska serverns logg inte innehålla "{text}"'))
+@then(parsers.parse('the server\'s log should not contain "{text}"'))
 def log_lacks(caplog, text):
     # pytest-bdd loggar själv stegtexten på DEBUG; bara serverns loggar räknas
     server_log = "\n".join(

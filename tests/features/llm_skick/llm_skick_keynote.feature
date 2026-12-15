@@ -5,26 +5,26 @@ Feature: Keynote-presentationer (.key) kan bifogas
   — men en riktig privat nyckel ska fortfarande stoppas.
 
   Scenario: En Keynote-presentation bifogas
-    Given bilagekatalogen har en Keynote-presentation "Kvartal.key"
-    When filen "Kvartal.key" görs till bilaga
-    Then ska bilagan "Kvartal.key" skapas
+    Given the attachment directory has a Keynote presentation "Kvartal.key"
+    When the file "Kvartal.key" is turned into an attachment
+    Then the attachment "Kvartal.key" should be created
 
   Scenario: En privat nyckel med ändelsen .key stoppas
-    Given bilagekatalogen har en privat nyckel "server.key"
-    When filen "server.key" görs till bilaga
-    Then ska bilagan vägras med ett fel som nämner "hemligheter"
+    Given the attachment directory has a private key "server.key"
+    When the file "server.key" is turned into an attachment
+    Then the attachment should be refused with an error that mentions "hemligheter"
 
   Scenario: En .key-fil som inte är en Keynote-presentation stoppas
-    Given bilagekatalogen har textfilen "okand.key" med innehållet "abc123"
-    When filen "okand.key" görs till bilaga
-    Then ska bilagan vägras med ett fel som nämner "hemligheter"
+    Given the attachment directory has the text file "okand.key" with the content "abc123"
+    When the file "okand.key" is turned into an attachment
+    Then the attachment should be refused with an error that mentions "hemligheter"
 
   Scenario: En zip-fil med ändelsen .key som innehåller en privat nyckel stoppas
-    Given bilagekatalogen har en Keynote-liknande fil "lurig.key" som innehåller en privat nyckel
-    When filen "lurig.key" görs till bilaga
-    Then ska bilagan vägras med ett fel som nämner "privat nyckel"
+    Given the attachment directory has a Keynote-like file "lurig.key" that contains a private key
+    When the file "lurig.key" is turned into an attachment
+    Then the attachment should be refused with an error that mentions "privat nyckel"
 
   Scenario: Andra hemliga namn stoppas även om filen ser ut som en Keynote-presentation
-    Given bilagekatalogen har en Keynote-presentation "id_rsa.key"
-    When filen "id_rsa.key" görs till bilaga
-    Then ska bilagan vägras med ett fel som nämner "hemligheter"
+    Given the attachment directory has a Keynote presentation "id_rsa.key"
+    When the file "id_rsa.key" is turned into an attachment
+    Then the attachment should be refused with an error that mentions "hemligheter"

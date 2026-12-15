@@ -53,83 +53,83 @@ def _attempt(env, coro):
         env.elapsed = time.monotonic() - started
 
 
-@given(parsers.parse('en Bridge med mappen "{mailbox}" som innehåller {count:d} meddelanden'))
+@given(parsers.parse('a Bridge with the mailbox "{mailbox}" that contains {count:d} messages'))
 def bridge_with_mailbox(env, mailbox, count):
     env.bridge.add_mailbox(mailbox, [f"Meddelande {i}" for i in range(1, count + 1)])
 
 
-@given(parsers.parse('att jag nyss har listat mejlen i "{mailbox}"'))
+@given(parsers.parse('I have just listed the emails in "{mailbox}"'))
 def listed_mailbox(env, mailbox):
     env.run(env.client.list_messages(mailbox))
 
 
-@when(parsers.parse('jag raderar meddelande {uid:d} i mappen "{mailbox}"'))
+@when(parsers.parse('I delete message {uid:d} in the mailbox "{mailbox}"'))
 def delete_in_mailbox(env, uid, mailbox):
     _attempt(env, env.client.delete_message(mailbox, str(uid)))
 
 
-@when(parsers.parse('jag söker i mappen "{mailbox}"'))
+@when(parsers.parse('I search in the mailbox "{mailbox}"'))
 def search_in_mailbox(env, mailbox):
     _attempt(env, env.client.search_messages(mailbox, subject="Meddelande"))
 
 
-@when(parsers.parse('jag listar mejlen i "{mailbox}"'))
+@when(parsers.parse('I list the emails in "{mailbox}"'))
 def list_in_mailbox(env, mailbox):
     _attempt(env, env.client.list_messages(mailbox))
 
 
-@then(parsers.parse('ska jag få ett fel som säger att mappen "{mailbox}" inte finns'))
+@then(parsers.parse('I should get an error saying that the mailbox "{mailbox}" does not exist'))
 def error_mailbox_missing(env, mailbox):
     assert env.error is not None, f"Inget fel, resultat: {env.result!r}"
     assert "finns inte" in str(env.error)
     assert mailbox in str(env.error)
 
 
-@then("ska Bridge inte ha fått något skrivkommando")
+@then("Bridge should not have received any write command")
 def no_writes(env):
     # Radering är UID MOVE till Trash, inte STORE: kontrollera alla skrivkommandon (T5)
     assert env.bridge.writes == []
 
 
-@then(parsers.parse('ska en ny listning av "{mailbox}" visa {count:d} meddelanden'))
+@then(parsers.parse('a new listing of "{mailbox}" should show {count:d} messages'))
 def relist_shows(env, mailbox, count):
     result = env.run(env.client.list_messages(mailbox))
     assert result["total"] == count
     assert len(result["messages"]) == count
 
 
-@given("att Bridge nekar inloggning")
+@given("Bridge refuses the login")
 def bridge_refuses_login(env):
     env.bridge.login_reply = "NO"
 
 
-@given("att Bridge inte svarar på inloggning")
+@given("Bridge does not answer the login")
 def bridge_ignores_login(env):
     env.bridge.hang.add("LOGIN")
 
 
-@given("att Bridge svarar på inloggning först efter en stund")
+@given("Bridge answers the login only after a while")
 def bridge_slow_login(env):
     env.bridge.login_delay = 0.2
 
 
-@when("Bridge har hunnit svara på inloggningen")
+@when("Bridge has had time to answer the login")
 def bridge_answered_login(env):
     env.run(asyncio.sleep(0.3))
     env.bridge.login_delay = 0.0
 
 
-@when("Bridge åter godtar inloggning")
+@when("Bridge accepts the login again")
 def bridge_accepts_login(env):
     env.bridge.login_reply = "OK"
 
 
-@when("Bridge åter svarar på inloggning")
+@when("Bridge answers the login again")
 def bridge_answers_login(env):
     env.bridge.hang.discard("LOGIN")
 
 
-@when("anropet avbryts under inloggningen")
+@when("the call is cancelled during the login")
 def cancel_during_login(env):
     async def go():
         task = asyncio.ensure_future(env.client.list_messages("INBOX"))
@@ -143,41 +143,41 @@ def cancel_during_login(env):
     env.run(go())
 
 
-@then("ska jag få ett fel som säger att inloggningen misslyckades")
+@then("I should get an error saying that the login failed")
 def error_login_failed(env):
     assert env.error is not None, f"Inget fel, resultat: {env.result!r}"
     assert "Inloggningen" in str(env.error)
 
 
-@then("ska jag få ett timeoutfel")
+@then("I should get a timeout error")
 def error_timeout(env):
     assert isinstance(env.error, (asyncio.TimeoutError, TimeoutError)), repr(env.error)
     assert str(env.error), "Timeoutfelet ska ha ett begripligt meddelande"
 
 
-@then(parsers.parse("ska listningen visa {count:d} meddelanden"))
+@then(parsers.parse("the listing should show {count:d} messages"))
 def listing_shows(env, count):
     assert env.error is None, repr(env.error)
     assert env.result["total"] == count
 
 
-@given(parsers.parse('att Bridge aldrig svarar på "{command}"'))
+@given(parsers.parse('Bridge never answers "{command}"'))
 def bridge_never_answers(env, command):
     env.bridge.hang.add(command)
 
 
-@when(parsers.parse('jag flyttar meddelande {uid:d} från "{mailbox}" till "{target}"'))
+@when(parsers.parse('I move message {uid:d} from "{mailbox}" to "{target}"'))
 def move_message(env, uid, mailbox, target):
     _attempt(env, env.client.move_message(mailbox, str(uid), target))
 
 
-@when(parsers.parse('jag listar mejlen i "{mailbox}" {times:d} gånger'))
+@when(parsers.parse('I list the emails in "{mailbox}" {times:d} times'))
 def list_many_times(env, mailbox, times):
     for _ in range(times):
         _attempt(env, env.client.list_messages(mailbox))
 
 
-@then(parsers.parse("ska Bridge ha högst {count:d} öppen anslutning"))
+@then(parsers.parse("Bridge should have at most {count:d} open connection"))
 def bridge_open_connections(env, count):
     env.run(asyncio.sleep(0.05))  # låt servern märka stängda socketar
     assert env.bridge.open_connections <= count, (
@@ -185,40 +185,40 @@ def bridge_open_connections(env, count):
     )
 
 
-@given("att Bridge inte körs")
+@given("Bridge is not running")
 def bridge_not_running(env):
     env.run(env.bridge.stop())
 
 
-@when("Bridge startas om")
+@when("Bridge is restarted")
 def bridge_restarts(env):
     env.bridge.drop_connections()
     env.run(asyncio.sleep(0.05))  # låt klienten se att anslutningen stängts
 
 
-@then("ska jag få ett fel som säger att Bridge inte går att nå")
+@then("I should get an error saying that Bridge cannot be reached")
 def error_bridge_unreachable(env):
     assert isinstance(env.error, ConnectionError), repr(env.error)
     assert "Kan inte nå ProtonMail Bridge" in str(env.error)
     assert str(env.bridge.port) in str(env.error)
 
 
-@then(parsers.parse("ska anropet ha tagit under {ms:d} ms"))
+@then(parsers.parse("the call should have taken under {ms:d} ms"))
 def call_was_fast(env, ms):
     assert env.elapsed * 1000 < ms, f"tog {env.elapsed * 1000:.0f} ms"
 
 
-@given("att Bridge avvisar sökningen")
+@given("Bridge rejects the search")
 def bridge_rejects_search(env):
     env.bridge.search_reply = "BAD"
 
 
-@when(parsers.parse('jag frågar efter status för mappen "{mailbox}"'))
+@when(parsers.parse('I ask for the status of the mailbox "{mailbox}"'))
 def status_of_mailbox(env, mailbox):
     _attempt(env, env.client.get_mailbox_status(mailbox))
 
 
-@then("ska jag få ett fel som säger att sökningen misslyckades")
+@then("I should get an error saying that the search failed")
 def error_search_failed(env):
     assert env.error is not None, f"Inget fel, resultat: {env.result!r}"
     assert "Sökningen misslyckades" in str(env.error)

@@ -29,40 +29,40 @@ def run_tool(bridge, coro) -> None:
         bridge.errors.append(str(e))
 
 
-@given(parsers.parse('att mejlet med UID "{uid}" ligger i "{mailbox}"'))
+@given(parsers.parse('the email with UID "{uid}" is in "{mailbox}"'))
 def mail_in(bridge, uid, mailbox):
     bridge.add(mailbox, uid)
 
 
-@given(parsers.parse('att Bridge nekar {command} med "{text}"'))
+@given(parsers.parse('Bridge refuses {command} with "{text}"'))
 def bridge_refuses(bridge, command, text):
     bridge.refuse[command] = text
 
 
-@then("ska verktyget svara att det lyckades")
+@then("the tool should answer that it succeeded")
 def tool_succeeded(bridge):
     assert bridge.errors == []
     assert bridge.result is True
 
 
-@then(parsers.parse('ska verktyget ge ett fel som nämner "{text}"'))
+@then(parsers.parse('the tool should give an error that mentions "{text}"'))
 def tool_failed(bridge, text):
     assert len(bridge.errors) == 1, bridge.errors
     assert text in bridge.errors[0], bridge.errors[0]
 
 
-@then(parsers.parse('ska Bridge ha fått "{command}" med "{args}"'))
+@then(parsers.parse('Bridge should have received "{command}" with "{args}"'))
 def bridge_got(bridge, command, args):
     sent = [" ".join(c[1:]) for c in bridge.sent(command)]
     assert args in sent, (command, bridge.commands)
 
 
-@then(parsers.parse('ska Bridge inte ha fått "{command}"'))
+@then(parsers.parse('Bridge should not have received "{command}"'))
 def bridge_not_got(bridge, command):
     assert bridge.sent(command) == [], bridge.commands
 
 
-@then("ska Bridge inte ha fått något skrivkommando")
+@then("Bridge should not have received any write command")
 def bridge_no_writes(bridge):
     writes = {"UID MOVE", "UID COPY", "UID STORE", "UID EXPUNGE", "EXPUNGE", "CREATE", "DELETE", "RENAME"}
     assert [c for c in bridge.commands if c[0] in writes] == [], bridge.commands

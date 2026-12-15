@@ -4,7 +4,7 @@ Feature: Lista brevlådor
   för att se vilka mappar som finns tillgängliga.
 
   Scenario: Lista alla brevlådor
-    Given att jag är ansluten till IMAP-servern
-    When jag anropar list_mailboxes
-    Then ska resultatet vara en lista med brevlådor
-    And varje brevlåda ska ha ett namn
+    Given I am connected to the IMAP server
+    When I call list_mailboxes
+    Then the result should be a list of mailboxes
+    And every mailbox should have a name

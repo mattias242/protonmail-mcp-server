@@ -27,7 +27,7 @@ def _expand(text: str) -> str:
     return text.replace("<", "").replace(">", "")
 
 
-@given(parsers.parse('ett mejl med ämnet "{subject}"'), target_fixture="raw")
+@given(parsers.parse('an email with the subject "{subject}"'), target_fixture="raw")
 def mail_with_subject(mock_ctx, subject):
     encoded = Header(_expand(subject), "utf-8").encode()
     raw = (
@@ -38,26 +38,26 @@ def mail_with_subject(mock_ctx, subject):
     return raw
 
 
-@when("jag hämtar mejlet med get_email", target_fixture="result")
+@when("I fetch the email with get_email", target_fixture="result")
 def fetch(mock_ctx, raw):
     return asyncio.run(get_email(mock_ctx, uid="1", mailbox="INBOX"))
 
 
-@then(parsers.parse('ska ämnet vara "{subject}"'))
+@then(parsers.parse('the subject should be "{subject}"'))
 def subject_is(result, subject):
     assert result["subject"] == _expand(subject)
 
 
-@then("ska suspicious_content vara tom")
+@then("suspicious_content should be empty")
 def no_suspicion(result):
     assert result["suspicious_content"] == []
 
 
-@then("ska sanitized inte nämna ämnet")
+@then("sanitized should not mention the subject")
 def subject_not_sanitized(result):
     assert "subject" not in result["sanitized"]
 
 
-@then("ska suspicious_content nämna taggtecken")
+@then("suspicious_content should mention tag characters")
 def mentions_tags(result):
     assert any("taggtecken" in reason for reason in result["suspicious_content"])

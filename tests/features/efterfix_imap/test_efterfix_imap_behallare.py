@@ -8,7 +8,7 @@ from .conftest import install_bodies, run_tool
 scenarios("efterfix_imap_behallare.feature")
 
 
-@given(parsers.parse('att Bridge visar "{name}" som behållare'))
+@given(parsers.parse('Bridge shows "{name}" as a container'))
 def container(bridge, name):
     install_bodies(bridge)
     # Som Bridge: LIST visar \Noselect, men SELECT och STATUS svarar OK med 0 mejl
@@ -16,7 +16,7 @@ def container(bridge, name):
     bridge.mailboxes[name] = set()
 
 
-@when(parsers.parse('jag listar mejlen i "{mailbox}"'))
+@when(parsers.parse('I list the emails in "{mailbox}"'))
 def list_mails(mock_ctx, bridge, mailbox):
     install_bodies(bridge)
     run_tool(bridge, list_emails(mock_ctx, mailbox=mailbox))

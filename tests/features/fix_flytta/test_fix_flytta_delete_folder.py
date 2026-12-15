@@ -8,16 +8,16 @@ from .conftest import run_tool
 scenarios("fix_flytta_delete_folder.feature")
 
 
-@given(parsers.parse('att mappen "{name}" finns och är tom'))
+@given(parsers.parse('the folder "{name}" exists and is empty'))
 def empty_folder(bridge, name):
     bridge.mailboxes[name] = set()
 
 
-@when(parsers.parse('jag tar bort mappen "{name}"'))
+@when(parsers.parse('I delete the folder "{name}"'))
 def delete(mock_ctx, bridge, name):
     run_tool(bridge, delete_folder(mock_ctx, name=name))
 
 
-@when(parsers.parse('jag tar bort mappen "{name}" med force'))
+@when(parsers.parse('I delete the folder "{name}" with force'))
 def delete_force(mock_ctx, bridge, name):
     run_tool(bridge, delete_folder(mock_ctx, name=name, force=True))

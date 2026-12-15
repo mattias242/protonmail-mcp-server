@@ -49,7 +49,7 @@ def ctx(state):
 
 
 @given(parsers.parse(
-    'ett mejl med UID "{uid}" i "{folder}" med brödtext och bilagorna "{first}" och "{second}"'
+    'an email with UID "{uid}" in "{folder}" with a body and the attachments "{first}" and "{second}"'
 ))
 def message_with_files(state, uid, folder, first, second):
     parts = [text_part()]
@@ -60,7 +60,7 @@ def message_with_files(state, uid, folder, first, second):
     state["data"] = {name: FILES[name][1] for name in (first, second)}
 
 
-@given(parsers.parse('ett mejl med UID "{uid}" i "{folder}" med en bilaga som heter "{name}"'))
+@given(parsers.parse('an email with UID "{uid}" in "{folder}" with an attachment called "{name}"'))
 def message_with_evil_name(state, uid, folder, name):
     data = b"export EVIL=1"
     state["mailbox"][(folder, uid)] = raw_message(
@@ -69,7 +69,7 @@ def message_with_evil_name(state, uid, folder, name):
     state["data"] = {"zshrc": data}
 
 
-@given(parsers.parse("att gränsen för direktläsning är {limit:d} byte"))
+@given(parsers.parse("the limit for direct reading is {limit:d} bytes"))
 def inline_limit(monkeypatch, limit):
     from protonmail_mcp.config import get_settings
 
@@ -86,17 +86,17 @@ def _fetch(ctx, state, uid, folder, index, save):
         state["error"] = exc
 
 
-@when(parsers.parse('jag hämtar bilaga {index:d} ur mejlet "{uid}" i "{folder}"'))
+@when(parsers.parse('I fetch attachment {index:d} from the email "{uid}" in "{folder}"'))
 def fetch_save(ctx, state, root, index, uid, folder):
     _fetch(ctx, state, uid, folder, index, True)
 
 
-@when(parsers.parse('jag hämtar bilaga {index:d} ur mejlet "{uid}" i "{folder}" utan att spara'))
+@when(parsers.parse('I fetch attachment {index:d} from the email "{uid}" in "{folder}" without saving'))
 def fetch_inline(ctx, state, root, index, uid, folder):
     _fetch(ctx, state, uid, folder, index, False)
 
 
-@then(parsers.parse('ska filen "{name}" finnas i bilagekatalogen med bilagans innehåll'))
+@then(parsers.parse('the file "{name}" should exist in the attachment directory with the attachment\'s content'))
 def saved_file(root, state, name):
     path = root / name
     assert path.is_file()
@@ -104,7 +104,7 @@ def saved_file(root, state, name):
     assert path.read_bytes() == state["data"][original]
 
 
-@then(parsers.parse('ska svaret ange sökvägen, storleken, typen "{ctype}" och sha256'))
+@then(parsers.parse('the response should give the path, the size, the type "{ctype}" and sha256'))
 def save_result(root, state, ctype):
     result = state["result"]
     data = Path(result["path"]).read_bytes()
@@ -115,7 +115,7 @@ def save_result(root, state, ctype):
     assert result["mailbox"] == "INBOX" and result["uid"] == "42" and result["index"] == 0
 
 
-@then("ska svaret innehålla bilagan base64-kodad")
+@then("the response should contain the attachment base64-encoded")
 def inline_base64(state):
     result = state["result"]
     assert result["encoding"] == "base64"
@@ -123,24 +123,24 @@ def inline_base64(state):
     assert "path" not in result
 
 
-@then("ska inget ha sparats i bilagekatalogen")
+@then("nothing should have been saved in the attachment directory")
 def nothing_saved(root):
     assert not root.exists() or not any(root.iterdir())
 
 
-@then(parsers.parse('ska svaret innehålla texten "{text}"'))
+@then(parsers.parse('the response should contain the text "{text}"'))
 def inline_text(state, text):
     assert state["result"]["encoding"] == "text"
     assert state["result"]["content"] == text
 
 
-@then(parsers.parse('ska hämtningen avvisas med ett fel som nämner "{text}"'))
+@then(parsers.parse('the fetch should be rejected with an error that mentions "{text}"'))
 def rejected(state, text):
     assert "result" not in state
     assert text in str(state["error"])
 
 
-@then("ska inget ha skrivits utanför bilagekatalogen")
+@then("nothing should have been written outside the attachment directory")
 def nothing_outside(root):
     parent = root.parent
     assert {p for p in parent.rglob("*") if p.is_file()} == {

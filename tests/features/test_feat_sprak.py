@@ -15,17 +15,17 @@ def state():
     return {}
 
 
-@given("servern körs utan språkinställning")
+@given("the server runs without a language setting")
 def no_language(monkeypatch):
     monkeypatch.delenv("PROTONMAIL_LANGUAGE", raising=False)
 
 
-@given(parsers.parse('servern körs med språket "{language}"'))
+@given(parsers.parse('the server runs with the language "{language}"'))
 def with_language(monkeypatch, language):
     monkeypatch.setenv("PROTONMAIL_LANGUAGE", language)
 
 
-@given(parsers.parse('den svenska beskrivningen av "{name}" har ändrats sedan översättningen'))
+@given(parsers.parse('the Swedish description of "{name}" has changed since the translation'))
 def stale_translation(monkeypatch, name):
     tools = dict(i18n_en.TOOLS)
     tools[name] = tools[name]._replace(sv="000000000000")
@@ -44,64 +44,64 @@ def _list(monkeypatch, method):
     return asyncio.run(run())
 
 
-@when("klienten listar verktygen")
+@when("the client lists the tools")
 def list_tools(state, monkeypatch):
     state["tools"] = {t.name: t for t in _list(monkeypatch, "tools")}
 
 
-@when("klienten listar promptarna")
+@when("the client lists the prompts")
 def list_prompts(state, monkeypatch):
     state["prompts"] = {p.name: p for p in _list(monkeypatch, "prompts")}
 
 
-@when("klienten listar resurserna")
+@when("the client lists the resources")
 def list_resources(state, monkeypatch):
     resources, templates = _list(monkeypatch, "resources")
     state["resources"] = {str(r.uri): r for r in resources}
     state["templates"] = {t.uri_template: t for t in templates}
 
 
-@then(parsers.parse('ska verktyget "{name}" ha titeln "{title}"'))
+@then(parsers.parse('the tool "{name}" should have the title "{title}"'))
 def tool_title(state, name, title):
     assert state["tools"][name].title == title
 
 
-@then(parsers.parse('ska annoteringen för "{name}" ha titeln "{title}"'))
+@then(parsers.parse('the annotation for "{name}" should have the title "{title}"'))
 def annotation_title(state, name, title):
     assert state["tools"][name].annotations.title == title
 
 
-@then(parsers.parse('ska beskrivningen av "{name}" börja med "{text}"'))
+@then(parsers.parse('the description of "{name}" should start with "{text}"'))
 def description_starts(state, name, text):
     assert state["tools"][name].description.startswith(text)
 
 
-@then("ska inget verktyg ha bytt namn")
+@then("no tool should have been renamed")
 def names_unchanged(state):
     assert set(state["tools"]) == set(i18n_en.TOOLS)
 
 
-@then(parsers.parse('ska parametern "{param}" i "{name}" beskrivas med "{text}"'))
+@then(parsers.parse('the parameter "{param}" in "{name}" should be described with "{text}"'))
 def param_description(state, param, name, text):
     assert text in state["tools"][name].input_schema["properties"][param]["description"]
 
 
-@then(parsers.parse('ska prompten "{name}" ha titeln "{title}"'))
+@then(parsers.parse('the prompt "{name}" should have the title "{title}"'))
 def prompt_title(state, name, title):
     assert state["prompts"][name].title == title
 
 
-@then(parsers.parse('ska argumentet "{arg}" i "{name}" beskrivas med "{text}"'))
+@then(parsers.parse('the argument "{arg}" in "{name}" should be described with "{text}"'))
 def prompt_argument(state, arg, name, text):
     (argument,) = [a for a in state["prompts"][name].arguments if a.name == arg]
     assert text in argument.description
 
 
-@then(parsers.parse('ska resursen "{uri}" ha titeln "{title}"'))
+@then(parsers.parse('the resource "{uri}" should have the title "{title}"'))
 def resource_title(state, uri, title):
     assert state["resources"][uri].title == title
 
 
-@then(parsers.parse('ska resursmallen "{template}" ha titeln "{title}"'))
+@then(parsers.parse('the resource template "{template}" should have the title "{title}"'))
 def template_title(state, template, title):
     assert state["templates"][template].title == title

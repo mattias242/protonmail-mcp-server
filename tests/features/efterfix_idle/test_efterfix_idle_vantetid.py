@@ -9,17 +9,17 @@ from tests.features.efterfix_idle.conftest import eventually, run, start_watcher
 scenarios("efterfix_idle_vantetid.feature")
 
 
-@given("att Bridge nekar IDLE")
+@given("Bridge refuses IDLE")
 def idle_refused(env):
     env.fake.idle_mode = "no"
 
 
-@given("att Bridge stänger anslutningen direkt efter att IDLE börjat")
+@given("Bridge closes the connection right after IDLE has started")
 def idle_closed(env):
     env.fake.idle_mode = "close"
 
 
-@given("att Bridge nekar IDLE de två första gångerna")
+@given("Bridge refuses IDLE the first two times")
 def idle_refused_twice(env):
     env.fake.idle_mode = "no"
     env.refusals_left = 2
@@ -42,7 +42,7 @@ def _sleeper(env):
 
 
 @when(parsers.parse(
-    "bevakningen av INBOX startas med väntetiden {initial:d} sekund och taket {cap:d} sekunder"
+    "watching INBOX is started with the wait {initial:d} second and the cap {cap:d} seconds"
 ))
 def start_with_backoff(env, caplog, initial, cap):
     caplog.set_level(logging.DEBUG, logger="protonmail_mcp.imap_idle")
@@ -51,41 +51,40 @@ def start_with_backoff(env, caplog, initial, cap):
 
 
 @when(parsers.parse(
-    "bevakningen av INBOX startas med väntetiden {initial:d} sekund, taket {cap:d} sekunder "
-    "och förnyelse var {renew:f} sekund"
+    "watching INBOX is started with the wait {initial:d} second, the cap {cap:d} seconds and renewal every {renew:f} second"
 ))
 def start_with_backoff_and_renewal(env, initial, cap, renew):
     start_watcher(env, backoff_initial=float(initial), backoff_max=float(cap), renew_seconds=renew,
                   sleep=_sleeper(env))
 
 
-@when("en IDLE-omgång har gått klart")
+@when("an IDLE round has finished")
 def idle_round_done(env):
     eventually(env, lambda: env.watcher.is_watching("INBOX") and env.fake.idle_count() >= 4,
                what="en hel IDLE-omgång")
 
 
-@when("Bridge startas om")
+@when("Bridge is restarted")
 def restart(env):
     before = len(env.delays)
     run(env, env.fake.drop_all())
     eventually(env, lambda: len(env.delays) > before, what="nästa försök")
 
 
-@then(parsers.parse("ska väntetiderna mellan försöken börja med {delays} sekunder"))
+@then(parsers.parse("the waits between the attempts should start with {delays} seconds"))
 def backoff(env, delays):
     expected = [float(d) for d in delays.split(", ")]
     eventually(env, lambda: len(env.delays) >= len(expected), what="försöken")
     assert env.delays[:len(expected)] == expected
 
 
-@then("ska bevakningen aldrig ha sagt att INBOX bevakas")
+@then("the watcher should never have said that INBOX is watched")
 def never_watching(env):
     assert env.watching_samples and not any(env.watching_samples)
     assert not env.watcher.is_watching("INBOX")
 
 
-@then("ska felet bara ha loggats som varning en gång")
+@then("the error should only have been logged as a warning once")
 def warned_once(env):
     warnings = [r for r in env.caplog.records
                 if r.levelno == logging.WARNING and "Bevakningen av INBOX avbröts" in r.getMessage()]

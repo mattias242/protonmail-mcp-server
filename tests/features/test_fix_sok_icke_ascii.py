@@ -25,22 +25,22 @@ def box(mock_ctx, monkeypatch):
     return fake
 
 
-@given(parsers.parse('att INBOX har brevet med UID "{uid}" och ämnet "{subject}"'))
+@given(parsers.parse('INBOX has the email with UID "{uid}" and the subject "{subject}"'))
 def message_with_subject(box, uid, subject):
     box.add(uid, subject)
 
 
-@given(parsers.parse('att INBOX har brevet med UID "{uid}" från "{sender}"'))
+@given(parsers.parse('INBOX has the email with UID "{uid}" from "{sender}"'))
 def message_from(box, uid, sender):
     box.add(uid, "Hej", sender)
 
 
-@given(parsers.parse("att INBOX har {count:d} vanliga brev"))
+@given(parsers.parse("INBOX has {count:d} ordinary emails"))
 def ordinary(box, count):
     box.fill(count)
 
 
-@given(parsers.parse("att högst {limit:d} brev kontrolleras lokalt"))
+@given(parsers.parse("at most {limit:d} emails are checked locally"))
 def scan_limit(monkeypatch, limit):
     monkeypatch.setattr(imap_module, "_LOCAL_SCAN_LIMIT", limit)
 
@@ -50,31 +50,31 @@ def _search(mock_ctx, box, **kwargs):
     return asyncio.run(search_emails(mock_ctx, mailbox="INBOX", **kwargs))
 
 
-@when(parsers.parse('jag söker på ämnet "{term}"'), target_fixture="result")
+@when(parsers.parse('I search for the subject "{term}"'), target_fixture="result")
 def search_subject(mock_ctx, box, term):
     return _search(mock_ctx, box, subject=term)
 
 
-@when(parsers.parse('jag söker på avsändaren "{term}"'), target_fixture="result")
+@when(parsers.parse('I search for the sender "{term}"'), target_fixture="result")
 def search_from(mock_ctx, box, term):
     return _search(mock_ctx, box, from_addr=term)
 
 
-@then(parsers.parse('ska träffarna vara UID "{uid}"'))
+@then(parsers.parse('the hits should be UID "{uid}"'))
 def hits_are(result, uid):
     assert [m["uid"] for m in result["messages"]] == [uid]
 
 
-@then("ska sökningen vara fullständig")
+@then("the search should be complete")
 def complete(result):
     assert result["complete"] is True
 
 
-@then("ska sökningen inte vara fullständig")
+@then("the search should not be complete")
 def incomplete(result):
     assert result["complete"] is False
 
 
-@then("ska svaret förklara att since eller before kan begränsa sökningen")
+@then("the response should explain that since or before can narrow the search")
 def explains(result):
     assert "since" in result["note"] and "before" in result["note"]

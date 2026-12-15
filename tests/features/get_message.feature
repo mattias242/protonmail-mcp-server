@@ -4,9 +4,9 @@ Feature: Hämta ett meddelande med UID
   för att läsa innehållet i ett specifikt mail.
 
   Scenario: Hämta meddelande med giltigt UID
-    Given att jag är ansluten till IMAP-servern
-    And ett meddelande med UID "456" finns i INBOX
-    When jag anropar get_email med uid "456"
-    Then ska resultatet innehålla ämnesrad "Test subject"
-    And resultatet ska innehålla avsändare "sender@example.com"
-    And resultatet ska innehålla brödtext "Hello world!"
+    Given I am connected to the IMAP server
+    And a message with UID "456" exists in INBOX
+    When I call get_email with uid "456"
+    Then the result should contain the subject line "Test subject"
+    And the result should contain the sender "sender@example.com"
+    And the result should contain the body "Hello world!"

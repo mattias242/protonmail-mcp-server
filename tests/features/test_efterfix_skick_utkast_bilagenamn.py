@@ -19,7 +19,7 @@ def _decode(text: str) -> str:
     return re.sub(r"\[U\+([0-9A-Fa-f]{4,6})\]", lambda m: chr(int(m.group(1), 16)), text)
 
 
-@given(parsers.parse('ett utkast i Drafts med bilagan "{filename}"'), target_fixture="draft")
+@given(parsers.parse('a draft in Drafts with the attachment "{filename}"'), target_fixture="draft")
 def draft_with_attachment(filename):
     imap, bridge = make_imap()
     old = EmailMessage()
@@ -33,7 +33,7 @@ def draft_with_attachment(filename):
     return {"imap": imap, "bridge": bridge, "uid": uid, "name": name}
 
 
-@when("LLM:en ersätter utkastet med update_draft", target_fixture="result")
+@when("the LLM replaces the draft with update_draft", target_fixture="result")
 def update(draft):
     ctx = MagicMock()
     app = ctx.request_context.lifespan_context
@@ -44,12 +44,12 @@ def update(draft):
     ))
 
 
-@then(parsers.parse('ska kept_attachments vara "{names}"'))
+@then(parsers.parse('kept_attachments should be "{names}"'))
 def kept(result, names):
     assert result["kept_attachments"] == [n.strip() for n in names.split(",")]
 
 
-@then("ska bilagan i det nya utkastet ha kvar sitt ursprungliga namn")
+@then("the attachment in the new draft should keep its original name")
 def original_name_kept(draft, result):
     raw = draft["bridge"].messages("Drafts")[int(result["uid"])]["raw"]
     new = email.message_from_bytes(raw, policy=email.policy.default)

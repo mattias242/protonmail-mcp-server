@@ -6,38 +6,38 @@ Feature: Samma Proton-mejl känns igen på Protons eget mejl-id
   i stället för ett påstått lyckat resultat.
 
   Scenario: Ett annat mejl med samma Message-ID, tid och storlek i papperskorgen hindrar inte borttagningen
-    Given att mejlet "<a@x>" ligger i "INBOX" med UID "1" och i All Mail med UID "50"
-    And att ett annat mejl "tvillingen" med samma Message-ID "<a@x>", tid och storlek ligger i "Trash" med UID "9"
-    When jag tar bort UID-listan "1" i "INBOX"
-    Then ska verktyget svara att UID "1" lyckades
-    And ska mejlet "<a@x>" bara ligga i "Trash, All Mail"
-    And ska mejlet "tvillingen" bara ligga i "Trash"
+    Given the email "<a@x>" is in "INBOX" with UID "1" and in All Mail with UID "50"
+    And another email "tvillingen" with the same Message-ID "<a@x>", time and size is in "Trash" with UID "9"
+    When I delete the UID list "1" in "INBOX"
+    Then the tool should answer that UID "1" succeeded
+    And the email "<a@x>" should only be in "Trash, All Mail"
+    And the email "tvillingen" should only be in "Trash"
 
   Scenario: Samma Proton-mejl som redan ligger i papperskorgen lämnas orört
-    Given att mejlet "<a@x>" ligger i "Sent" med UID "1" och i All Mail med UID "50"
-    And att samma Proton-mejl "<a@x>" också syns i "Trash" med UID "9"
-    When jag tar bort mejlet med UID "1" i "Sent"
-    Then ska verktyget svara att det lyckades
-    And ska svaret ha en förklaring som nämner "ligger redan i papperskorgen"
-    And ska Bridge inte ha fått några skrivkommandon
+    Given the email "<a@x>" is in "Sent" with UID "1" and in All Mail with UID "50"
+    And the same Proton email "<a@x>" also shows in "Trash" with UID "9"
+    When I delete the email with UID "1" in "Sent"
+    Then the tool should answer that it succeeded
+    And the response should have an explanation that mentions "ligger redan i papperskorgen"
+    And Bridge should not have received any write commands
 
   Scenario: Utan X-Pm-Internal-Id blir flera likadana mejl i målet ett fel, inte ett lyckat svar
-    Given att Bridge inte visar X-Pm-Internal-Id
-    And att mejlet "<a@x>" ligger i "INBOX" med UID "1" och i All Mail med UID "50"
-    And att ett annat mejl "tvilling 1" med samma Message-ID "<a@x>", tid och storlek ligger i "Trash" med UID "9"
-    And att ett annat mejl "tvilling 2" med samma Message-ID "<a@x>", tid och storlek ligger i "Trash" med UID "10"
-    When jag tar bort UID-listan "1" i "INBOX"
-    Then ska inget UID ha lyckats
-    And ska verktyget ge ett fel som nämner "går inte att avgöra"
-    And ska Bridge inte ha fått några skrivkommandon
-    And ska mejlet "<a@x>" bara ligga i "INBOX, All Mail"
+    Given Bridge does not show X-Pm-Internal-Id
+    And the email "<a@x>" is in "INBOX" with UID "1" and in All Mail with UID "50"
+    And another email "tvilling 1" with the same Message-ID "<a@x>", time and size is in "Trash" with UID "9"
+    And another email "tvilling 2" with the same Message-ID "<a@x>", time and size is in "Trash" with UID "10"
+    When I delete the UID list "1" in "INBOX"
+    Then no UID should have succeeded
+    And the tool should give an error that mentions "går inte att avgöra"
+    And Bridge should not have received any write commands
+    And the email "<a@x>" should only be in "INBOX, All Mail"
 
   Scenario: Etiketten tas bort från rätt mejl när en tvilling har samma etikett
-    Given att mejlet "<a@x>" ligger i "INBOX" med UID "1"
-    And att samma Proton-mejl "<a@x>" också syns i "Labels/Kvitton" med UID "3"
-    And att ett annat mejl "tvillingen" med samma Message-ID "<a@x>", tid och storlek ligger i "INBOX" med UID "2"
-    And att mejlet "tvillingen" också syns i "Labels/Kvitton" med UID "4"
-    When jag tar bort etiketten "Kvitton" från UID "1" i "INBOX"
-    Then ska verktyget svara att det lyckades
-    And ska mejlet "<a@x>" bara ligga i "INBOX"
-    And ska mejlet "tvillingen" bara ligga i "INBOX, Labels/Kvitton"
+    Given the email "<a@x>" is in "INBOX" with UID "1"
+    And the same Proton email "<a@x>" also shows in "Labels/Kvitton" with UID "3"
+    And another email "tvillingen" with the same Message-ID "<a@x>", time and size is in "INBOX" with UID "2"
+    And the email "tvillingen" also shows in "Labels/Kvitton" with UID "4"
+    When I remove the label "Kvitton" from UID "1" in "INBOX"
+    Then the tool should answer that it succeeded
+    And the email "<a@x>" should only be in "INBOX"
+    And the email "tvillingen" should only be in "INBOX, Labels/Kvitton"

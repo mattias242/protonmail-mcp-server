@@ -6,10 +6,10 @@ Feature: Mottagaradresser med dolda tecken vägras i alla skick- och utkastväga
   ([U+XXXX] i adresserna står för det osynliga tecknet med den kodpunkten.)
 
   Scenario Outline: send_email vägrar en adress med dolda tecken
-    Given en SMTP-klient för ett konto utan begränsningar
-    When LLM:en skickar ett mejl till adressen "<adress>"
-    Then ska anropet vägras med ett fel som nämner "dolda tecken"
-    And ska inget mejl ha skickats
+    Given an SMTP client for an account without limits
+    When the LLM sends an email to the address "<adress>"
+    Then the call should be refused with an error that mentions "dolda tecken"
+    And no email should have been sent
 
     Examples:
       | adress                          |
@@ -20,31 +20,31 @@ Feature: Mottagaradresser med dolda tecken vägras i alla skick- och utkastväga
       | boss⁦@company.com          |
 
   Scenario: Svar till en Reply-To med taggtecken vägras
-    Given INBOX har ett mejl med UID "5" med svarsadressen "boss[U+E0041][U+E0042]@company.com"
-    When LLM:en svarar på UID "5" i "INBOX"
-    Then ska anropet vägras med ett fel som nämner "dolda tecken"
-    And ska inget mejl ha skickats
+    Given INBOX has an email with UID "5" with the reply address "boss[U+E0041][U+E0042]@company.com"
+    When the LLM replies to UID "5" in "INBOX"
+    Then the call should be refused with an error that mentions "dolda tecken"
+    And no email should have been sent
 
   Scenario: Svarsutkast till en Reply-To med taggtecken sparas inte
-    Given INBOX har ett mejl med UID "5" med svarsadressen "boss[U+E0041][U+E0042]@company.com"
-    When LLM:en skapar ett svarsutkast till UID "5" i "INBOX"
-    Then ska anropet vägras med ett fel som nämner "dolda tecken"
-    And ska inget utkast ha sparats
+    Given INBOX has an email with UID "5" with the reply address "boss[U+E0041][U+E0042]@company.com"
+    When the LLM creates a reply draft to UID "5" in "INBOX"
+    Then the call should be refused with an error that mentions "dolda tecken"
+    And no draft should have been saved
 
   Scenario: Vidarebefordran till en adress med bidi-styrtecken vägras
-    Given INBOX har ett mejl med UID "5" med svarsadressen "kund@exempel.se"
-    When LLM:en vidarebefordrar UID "5" i "INBOX" till adressen "b‮oss@company.com"
-    Then ska anropet vägras med ett fel som nämner "dolda tecken"
-    And ska inget mejl ha skickats
+    Given INBOX has an email with UID "5" with the reply address "kund@exempel.se"
+    When the LLM forwards UID "5" in "INBOX" to the address "b‮oss@company.com"
+    Then the call should be refused with an error that mentions "dolda tecken"
+    And no email should have been sent
 
   Scenario: Ett utkast med en dold mottagare skickas inte med send_draft
-    Given Drafts har ett utkast med UID "7" till "boss​@company.com"
-    When LLM:en skickar utkastet med UID "7"
-    Then ska anropet vägras med ett fel som nämner "dolda tecken"
-    And ska inget mejl ha skickats
+    Given Drafts has a draft with UID "7" to "boss​@company.com"
+    When the LLM sends the draft with UID "7"
+    Then the call should be refused with an error that mentions "dolda tecken"
+    And no email should have been sent
 
   Scenario: create_draft vägrar en hemlig kopia med dolda tecken
-    Given en SMTP-klient för ett konto utan begränsningar
-    When LLM:en skapar ett utkast till "anna@exempel.se" med hemlig kopia till adressen "spion[U+E0041]@ond.example"
-    Then ska anropet vägras med ett fel som nämner "dolda tecken"
-    And ska inget utkast ha sparats
+    Given an SMTP client for an account without limits
+    When the LLM creates a draft to "anna@exempel.se" with a blind copy to the address "spion[U+E0041]@ond.example"
+    Then the call should be refused with an error that mentions "dolda tecken"
+    And no draft should have been saved

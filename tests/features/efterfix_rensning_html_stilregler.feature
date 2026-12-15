@@ -4,11 +4,11 @@ Feature: Enkla regler i <style> som gömmer text tolkas
   så att en avsändare inte kan gömma instruktioner med .x{display:none}.
 
   Scenario: En klassregel med display:none gömmer elementet
-    Given ett HTML-mejl med innehållet '<style>.pre{display:none !important}</style><p>Hej</p><div class="pre">SECRET</div>'
-    When jag hämtar mejlet som text med get_email
-    Then ska brödtexten vara "Hej"
+    Given an HTML email with the content '<style>.pre{display:none !important}</style><p>Hej</p><div class="pre">SECRET</div>'
+    When I fetch the email as text with get_email
+    Then the body should be "Hej"
 
   Scenario: En regel inuti @media tolkas inte
-    Given ett HTML-mejl med innehållet '<style>@media (max-width:600px){.m{display:none}}</style><p class="m">Hej</p>'
-    When jag hämtar mejlet som text med get_email
-    Then ska brödtexten vara "Hej"
+    Given an HTML email with the content '<style>@media (max-width:600px){.m{display:none}}</style><p class="m">Hej</p>'
+    When I fetch the email as text with get_email
+    Then the body should be "Hej"

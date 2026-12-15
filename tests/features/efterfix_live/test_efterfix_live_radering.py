@@ -8,11 +8,11 @@ from .conftest import run_tool, uid_list
 scenarios("efterfix_live_radering.feature")
 
 
-@when(parsers.parse('jag raderar UID-listan "{uids}" i "{mailbox}" permanent'))
+@when(parsers.parse('I delete the UID list "{uids}" in "{mailbox}" permanently'))
 def delete_list(mock_ctx, bridge, uids, mailbox):
     run_tool(bridge, delete_email(mock_ctx, uid=uid_list(uids), mailbox=mailbox, permanent=True))
 
 
-@when(parsers.parse('jag raderar mejlet med UID "{uid}" i "{mailbox}" permanent'))
+@when(parsers.parse('I delete the email with UID "{uid}" in "{mailbox}" permanently'))
 def delete_one(mock_ctx, bridge, uid, mailbox):
     run_tool(bridge, delete_email(mock_ctx, uid=uid, mailbox=mailbox, permanent=True))

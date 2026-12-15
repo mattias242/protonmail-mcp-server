@@ -20,8 +20,7 @@ def clock(monkeypatch):
 
 
 @given(parsers.parse(
-    'ett mejl i INBOX och All Mail med UID "{uid:d}" som svarar på "{parent}" '
-    "och har {count:d} påhittade ID:n i References"
+    'an email in INBOX and All Mail with UID "{uid:d}" that replies to "{parent}" and has {count:d} made-up IDs in References'
 ))
 def message_with_junk_references(bridge, uid, parent, count):
     # Det riktiga föräldra-ID:t står sist, som i ett vanligt svar
@@ -39,7 +38,7 @@ def _client(mock_ctx):
     return mock_ctx.request_context.lifespan_context.imap._client
 
 
-@given(parsers.parse("att varje sökning i All Mail tar {seconds:d} sekunder"))
+@given(parsers.parse("every search in All Mail takes {seconds:d} seconds"))
 def slow_search(mock_ctx, bridge, clock, seconds):
     async def slow(*args, **kwargs):
         clock["now"] += seconds
@@ -49,7 +48,7 @@ def slow_search(mock_ctx, bridge, clock, seconds):
 
 
 @when(parsers.parse(
-    'jag hämtar konversationen för UID "{uid}" i INBOX medan ett annat verktygsanrop väntar på anslutningen'
+    'I fetch the conversation for UID "{uid}" in INBOX while another tool call waits for the connection'
 ))
 def fetch_thread_with_other_call(mock_ctx, bridge, outcome, uid):
     from protonmail_mcp.tools.threads import get_thread
@@ -83,36 +82,36 @@ def fetch_thread_with_other_call(mock_ctx, bridge, outcome, uid):
     outcome["result"] = asyncio.run(run())
 
 
-@then(parsers.parse("ska Bridge ha fått högst {count:d} sökningar"))
+@then(parsers.parse("Bridge should have received at most {count:d} searches"))
 def at_most_searches(bridge, count):
     assert 0 < len(bridge.search_commands) <= count, len(bridge.search_commands)
 
 
-@then(parsers.parse('ska anteckningen nämna "{text}"'))
+@then(parsers.parse('the note should mention "{text}"'))
 def note_mentions(outcome, text):
     assert text in (outcome["result"]["note"] or ""), outcome["result"]["note"]
 
 
-@then(parsers.parse('ska konversationen innehålla All Mail-UID "{uid}"'))
+@then(parsers.parse('the conversation should contain All Mail UID "{uid}"'))
 def thread_contains(outcome, uid):
     assert "error" not in outcome, outcome.get("error")
     assert uid in [m["uid"] for m in outcome["result"]["messages"]]
 
 
-@then("ska det andra anropet ha körts före konversationens andra sökning")
+@then("the second call should have run before the conversation's second search")
 def other_call_ran_between(outcome):
     events = outcome["events"]
     assert events.count("sökning") >= 2, events
     assert events.index("annat anrop") < events.index("sökning", 1), events
 
 
-@then(parsers.parse('ska konversationen bestå av UID "{uids}"'))
+@then(parsers.parse('the conversation should consist of UIDs "{uids}"'))
 def thread_has_uids(outcome, uids):
     assert "error" not in outcome, outcome.get("error")
     assert [m["uid"] for m in outcome["result"]["messages"]] == [u.strip() for u in uids.split(",")]
 
 
-@then("ska beskrivningen av get_thread hänvisa till varje mejls mailbox-fält")
+@then("the description of get_thread should point to each email's mailbox field")
 def docstring_points_to_each_mailbox():
     from protonmail_mcp.tools.threads import get_thread
 

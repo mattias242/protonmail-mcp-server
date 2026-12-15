@@ -24,27 +24,27 @@ def state(monkeypatch, tmp_path):
             "deliver_to": None, "notes": []}
 
 
-@given("en Bridge med IDLE där INBOX har mejlen 1, 2 och 3")
+@given("a Bridge with IDLE where INBOX has the emails 1, 2 and 3")
 def bridge(state):
     state["boxes"] = {"INBOX": [1, 2, 3], "Folders/Kunder": [7]}
 
 
-@given(parsers.parse('en klient som är ansluten till servern och prenumererar på "{uri}"'))
+@given(parsers.parse('a client that is connected to the server and subscribes to "{uri}"'))
 def subscribed(state, uri):
     state["subscribe"] = uri
 
 
-@given(parsers.parse('att servern även bevakar "{mailbox}"'))
+@given(parsers.parse('the server also watches "{mailbox}"'))
 def also_watch(state, mailbox):
     state["mailboxes"] += f",{mailbox}"
 
 
-@when("ett mejl kommer till INBOX")
+@when("an email arrives in INBOX")
 def mail_to_inbox(state):
     _run(state, "INBOX")
 
 
-@when(parsers.parse('ett mejl kommer till "{mailbox}"'))
+@when(parsers.parse('an email arrives in "{mailbox}"'))
 def mail_to(state, mailbox):
     _run(state, mailbox)
 
@@ -85,11 +85,11 @@ def _run(state, mailbox):
     asyncio.run(scenario())
 
 
-@then(parsers.parse('ska klienten få notisen resources/updated för "{uri}"'))
+@then(parsers.parse('the client should get the notification resources/updated for "{uri}"'))
 def got_note(state, uri):
     assert state["notes"] == [uri]
 
 
-@then("ska klienten inte få någon notis")
+@then("the client should not get any notification")
 def no_note(state):
     assert state["notes"] == []

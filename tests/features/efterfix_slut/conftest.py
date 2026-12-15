@@ -35,56 +35,56 @@ def uid_list(text: str) -> list[str]:
     return [u.strip() for u in text.split(",") if u.strip()]
 
 
-@given("att Bridge inte visar X-Pm-Internal-Id")
+@given("Bridge does not show X-Pm-Internal-Id")
 def no_internal_ids(bridge):
     bridge.internal_ids = False
 
 
-@given(parsers.parse('att mejlet "{mid}" ligger i "{mailbox}" med UID "{uid}" och i All Mail med UID "{auid}"'))
+@given(parsers.parse('the email "{mid}" is in "{mailbox}" with UID "{uid}" and in All Mail with UID "{auid}"'))
 def mail_in(bridge, mid, mailbox, uid, auid):
     bridge.put_mail(mailbox, uid, mid, all_mail_uid=auid)
 
 
-@given(parsers.parse('att mejlet "{mid}" ligger i "{mailbox}" med UID "{uid}"'))
+@given(parsers.parse('the email "{mid}" is in "{mailbox}" with UID "{uid}"'))
 def mail_in_view(bridge, mid, mailbox, uid):
     bridge.put_mail(mailbox, uid, mid)
 
 
-@given(parsers.parse('att samma Proton-mejl "{mid}" också syns i "{mailbox}" med UID "{uid}"'))
+@given(parsers.parse('the same Proton email "{mid}" also shows in "{mailbox}" with UID "{uid}"'))
 def same_mail_in(bridge, mid, mailbox, uid):
     bridge.put(mailbox, uid, mid)
 
 
 @given(parsers.parse(
-    'att ett annat mejl "{name}" med samma Message-ID "{mid}", tid och storlek ligger i "{mailbox}" med UID "{uid}"'
+    'another email "{name}" with the same Message-ID "{mid}", time and size is in "{mailbox}" with UID "{uid}"'
 ))
 def twin_in(bridge, name, mid, mailbox, uid):
     bridge.twins[name] = bridge.put_twin(mailbox, uid, mid)
 
 
-@given(parsers.parse('att mejlet "{name}" också syns i "{mailbox}" med UID "{uid}"'))
+@given(parsers.parse('the email "{name}" also shows in "{mailbox}" with UID "{uid}"'))
 def twin_also_in(bridge, name, mailbox, uid):
     bridge.put(mailbox, uid, bridge.twins.get(name, name))
 
 
-@then("ska verktyget svara att det lyckades")
+@then("the tool should answer that it succeeded")
 def tool_ok(bridge):
     assert not bridge.errors, bridge.errors
     assert bridge.result is True or (isinstance(bridge.result, dict) and not bridge.result["failed"]), bridge.result
 
 
-@then(parsers.parse('ska verktyget svara att UID "{uids}" lyckades'))
+@then(parsers.parse('the tool should answer that UID "{uids}" succeeded'))
 def bulk_ok(bridge, uids):
     assert not bridge.errors, bridge.errors
     assert bridge.result == {"ok": uid_list(uids), "failed": []}, bridge.result
 
 
-@then(parsers.parse('ska svaret ha en förklaring som nämner "{text}"'))
+@then(parsers.parse('the response should have an explanation that mentions "{text}"'))
 def has_note(bridge, text):
     assert isinstance(bridge.result, dict) and text in bridge.result.get("note", ""), bridge.result
 
 
-@then(parsers.parse('ska verktyget ge ett fel som nämner "{text}"'))
+@then(parsers.parse('the tool should give an error that mentions "{text}"'))
 def tool_error(bridge, text):
     errors = list(bridge.errors)
     if isinstance(bridge.result, dict):
@@ -92,26 +92,26 @@ def tool_error(bridge, text):
     assert any(text in e for e in errors), errors
 
 
-@then(parsers.parse('ska inget UID ha lyckats'))
+@then(parsers.parse('no UID should have succeeded'))
 def none_ok(bridge):
     assert bridge.errors or (isinstance(bridge.result, dict) and not bridge.result["ok"]), bridge.result
 
 
-@then(parsers.parse('ska mejlet "{mid}" bara ligga i "{views}"'))
+@then(parsers.parse('the email "{mid}" should only be in "{views}"'))
 def only_in(bridge, mid, views):
     assert sorted(bridge.views_of(bridge.twins.get(mid, mid))) == sorted(uid_list(views))
 
 
-@then(parsers.parse('ska mejlet "{mid}" inte finnas i någon vy, inte heller All Mail'))
+@then(parsers.parse('the email "{mid}" should not be in any view, not even All Mail'))
 def gone(bridge, mid):
     assert bridge.views_of(bridge.twins.get(mid, mid)) == []
 
 
-@then("ska Bridge inte ha fått några skrivkommandon")
+@then("Bridge should not have received any write commands")
 def no_writes(bridge):
     assert not bridge.writes(), bridge.writes()
 
 
-@then("ska Bridge aldrig ha fått EXPUNGE utan UID")
+@then("Bridge should never have received EXPUNGE without a UID")
 def no_plain_expunge(bridge):
     assert not bridge.sent("EXPUNGE")

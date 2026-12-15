@@ -5,23 +5,23 @@ Feature: MCP-kontraktet är detsamma efter byte av MCP-SDK
   enskilda verktyg märker det — och modellen bygger sina anrop på just det den ser.
 
   Scenario: Det klienten ser vid anslutning är oförändrat
-    When en MCP-klient ansluter och listar verktyg, resurser, resursmallar och promptar
-    Then ska serverInfo, instruktionerna och förmågorna vara som i facitfilen
-    And ska verktygens namn, titlar, scheman och annoteringar vara som i facitfilen
-    And ska resurserna, resursmallarna och promptarna vara som i facitfilen
+    When an MCP client connects and lists tools, resources, resource templates and prompts
+    Then serverInfo, the instructions and the capabilities should be as in the snapshot file
+    And the tools' names, titles, schemas and annotations should be as in the snapshot file
+    And the resources, resource templates and prompts should be as in the snapshot file
 
   Scenario: Felen modellen ser är oförändrade
-    When en MCP-klient gör anrop som ger fel
-    Then ska felen vara som i facitfilen
-    And ska serverns egna felmeddelanden nå klienten i sin helhet
-    And ska inget resursfel ha ett engelskt prefix från SDK:n
+    When an MCP client makes calls that give errors
+    Then the errors should be as in the snapshot file
+    And the server's own error messages should reach the client in full
+    And no resource error should have an English prefix from the SDK
 
   Scenario: Ett verktyg som policyn vägrar ger den svenska vägran
-    Given servern är skrivskyddad
-    When en MCP-klient anropar "send_email"
-    Then ska anropet ge ett fel som nämner "skrivskydd"
-    And ska felet inte börja med "Error executing tool"
+    Given the server is read-only
+    When an MCP client calls "send_email"
+    Then the call should give an error that mentions "skrivskydd"
+    And the error should not start with "Error executing tool"
 
   Scenario: Verktygsbeskrivningarna är desamma på alla Python-versioner
-    When en MCP-klient ansluter och listar verktyg, resurser, resursmallar och promptar
-    Then ska ingen verktygsbeskrivning ha docstringens indrag eller tomma rader i slutet
+    When an MCP client connects and lists tools, resources, resource templates and prompts
+    Then no tool description should have the docstring's indentation or trailing blank lines

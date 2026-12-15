@@ -24,7 +24,7 @@ def state():
     return {}
 
 
-@given("en IMAP-klient där Bridge aldrig svarar på UID-kommandon")
+@given("an IMAP client where Bridge never answers UID commands")
 def client(state):
     imap = IMAPClient(Settings(username="u@example.com", password="pw", _env_file=None))
     mock = AsyncMock()
@@ -38,7 +38,7 @@ def client(state):
     state["imap"] = imap
 
 
-@given("att klienten avbryter anropet i samma ögonblick som Bridge svarar på NOOP")
+@given("the client cancels the call at the same moment as Bridge answers NOOP")
 def cancel_at_noop(state):
     async def answer(*_args, **_kwargs):
         asyncio.get_running_loop().call_soon(state["task"].cancel)
@@ -46,7 +46,7 @@ def cancel_at_noop(state):
     state["imap"]._client.noop.side_effect = answer
 
 
-@when('jag markerar mejlet med UID "1" i "INBOX" som läst')
+@when('I mark the email with UID "1" in "INBOX" as read')
 def mark_read(state):
     imap = state["imap"]
 
@@ -66,16 +66,16 @@ def mark_read(state):
     asyncio.run(scenario())
 
 
-@then("ska anropet sluta som avbrutet inom några sekunder")
+@then("the call should end as cancelled within a few seconds")
 def ended_cancelled(state):
     assert state["outcome"] == "avbruten"
 
 
-@then("ska nästa anrop kunna ta låset direkt")
+@then("the next call should be able to take the lock at once")
 def lock_free(state):
     assert state["lock_free"]
 
 
-@then("ska markeringen aldrig ha skickats till Bridge")
+@then("the flag change should never have been sent to Bridge")
 def no_store(state):
     assert all(c.args[0] != "store" for c in state["mock"].uid.call_args_list)

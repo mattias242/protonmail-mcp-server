@@ -8,11 +8,11 @@ from .conftest import run_tool
 scenarios("fix_flytta_delete.feature")
 
 
-@when(parsers.parse('jag tar bort mejlet med UID "{uid}" i "{mailbox}"'))
+@when(parsers.parse('I delete the email with UID "{uid}" in "{mailbox}"'))
 def delete(mock_ctx, bridge, uid, mailbox):
     run_tool(bridge, delete_email(mock_ctx, uid=uid, mailbox=mailbox))
 
 
-@when(parsers.parse('jag raderar mejlet med UID "{uid}" i "{mailbox}" permanent'))
+@when(parsers.parse('I delete the email with UID "{uid}" in "{mailbox}" permanently'))
 def delete_permanently(mock_ctx, bridge, uid, mailbox):
     run_tool(bridge, delete_email(mock_ctx, uid=uid, mailbox=mailbox, permanent=True))

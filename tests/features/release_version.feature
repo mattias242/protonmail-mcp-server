@@ -4,29 +4,29 @@ Feature: Versionen anges på ett ställe och stämmer överallt
   så att jag vet vilken version jag kör och vad som ändrats i den.
 
   Scenario: Servern presenterar sig med sin egen version när en klient ansluter
-    Given versionen i pyproject.toml
-    When en MCP-klient ansluter till servern
-    Then ska serverInfo ha namnet "protonmail"
-    And ska serverInfo ha versionen ur pyproject.toml, inte MCP-bibliotekets
+    Given the version in pyproject.toml
+    When an MCP client connects to the server
+    Then serverInfo should have the name "protonmail"
+    And serverInfo should have the version from pyproject.toml, not the MCP library's
 
   Scenario: Paketet anger samma version som pyproject.toml
-    Given versionen i pyproject.toml
-    Then ska protonmail_mcp.__version__ vara versionen ur pyproject.toml
+    Given the version in pyproject.toml
+    Then protonmail_mcp.__version__ should be the version in pyproject.toml
 
   Scenario: Ändringsloggen beskriver den aktuella versionen
-    Given versionen i pyproject.toml
+    Given the version in pyproject.toml
     And CHANGELOG.md
-    Then ska det senaste versionsavsnittet i CHANGELOG.md vara versionen ur pyproject.toml
-    And ska varje versionsavsnitt ha ett datum och en länk
-    And ska versionsavsnitten stå med den nyaste först
+    Then the latest version section in CHANGELOG.md should be the version in pyproject.toml
+    And every version section should have a date and a link
+    And the version sections should be listed newest first
 
   Scenario: README hänvisar till ändringsloggen
     Given README.md
-    Then ska README.md länka till CHANGELOG.md
+    Then README.md should link to CHANGELOG.md
 
   Scenario: Installationsinstruktionerna installerar den aktuella versionen
-    Given versionen i pyproject.toml
+    Given the version in pyproject.toml
     And README.md
-    Then ska README.md ha ett installationskommando som installerar taggen för versionen ur pyproject.toml
-    And ska README.md visa hur en befintlig installation uppgraderas till den versionen
-    And ska release-notes för versionen finnas och ha samma installationskommando
+    Then README.md should have an install command that installs the tag for the version in pyproject.toml
+    And README.md should show how an existing installation is upgraded to that version
+    And the release notes for the version should exist and have the same install command

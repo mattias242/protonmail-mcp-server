@@ -4,11 +4,11 @@ Feature: Resurser, promptar och prenumerationer finns oavsett hur servern starta
   startas med kommandot protonmail-mcp eller med python -m protonmail_mcp.server.
 
   Scenario Outline: Servern har resurser, promptar och prenumerationer
-    When servern startas med <startsätt>
-    Then ska den startade servern ha resursen "mailboxes://"
-    And ska den startade servern ha resursmallarna "mailbox://{mailbox}" och "email://{mailbox}/{uid}"
-    And ska den startade servern ha promptarna "sammanfatta_olasta, triagera_inkorgen, svara_pa_mejl, rensa_nyhetsbrev"
-    And ska den startade servern annonsera prenumerationer på resurser
+    When the server is started with <startsätt>
+    Then the started server should have the resource "mailboxes://"
+    And the started server should have the resource templates "mailbox://{mailbox}" and "email://{mailbox}/{uid}"
+    And the started server should have the prompts "sammanfatta_olasta, triagera_inkorgen, svara_pa_mejl, rensa_nyhetsbrev"
+    And the started server should advertise subscriptions to resources
 
     Examples:
       | startsätt                         |

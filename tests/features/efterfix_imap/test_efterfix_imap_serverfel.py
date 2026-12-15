@@ -9,22 +9,22 @@ from .conftest import install_bodies, run_tool
 scenarios("efterfix_imap_serverfel.feature")
 
 
-@given(parsers.parse('att Bridge nekar {command} med "{text}"'))
+@given(parsers.parse('Bridge refuses {command} with "{text}"'))
 def bridge_refuses(bridge, command, text):
     install_bodies(bridge)
     bridge.refuse[command] = text
 
 
-@when("jag listar mapparna")
+@when("I list the mailboxes")
 def list_folders(mock_ctx, bridge):
     run_tool(bridge, list_mailboxes(mock_ctx))
 
 
-@when(parsers.parse('jag listar mejlen i "{mailbox}"'))
+@when(parsers.parse('I list the emails in "{mailbox}"'))
 def list_mails(mock_ctx, bridge, mailbox):
     run_tool(bridge, list_emails(mock_ctx, mailbox=mailbox))
 
 
-@then("ska felet inte påstå att mejlet saknas")
+@then("the error should not claim that the email is missing")
 def not_claimed_missing(bridge):
     assert "Inget meddelande" not in bridge.errors[0], bridge.errors[0]

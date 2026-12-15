@@ -23,7 +23,7 @@ def svar():
     return {"ctx": ctx, "app": app}
 
 
-@given(parsers.parse('att mejlet med UID "{uid}" i "{mailbox}" är från "{sender}" till "{to}"'))
+@given(parsers.parse('the email with UID "{uid}" in "{mailbox}" is from "{sender}" to "{to}"'))
 def original(svar, uid, mailbox, sender, to):
     raw = (
         # X-Pm-Origin: internal som Bridge sätter på egna mejl (efterfix-slut)
@@ -34,7 +34,7 @@ def original(svar, uid, mailbox, sender, to):
     svar["app"].imap.get_message.return_value = raw
 
 
-@when(parsers.parse('jag svarar på UID "{uid}" i "{mailbox}"'))
+@when(parsers.parse('I reply to UID "{uid}" in "{mailbox}"'))
 def reply(svar, uid, mailbox):
     with capture_smtp() as cap:
         asyncio.run(reply_to_email(svar["ctx"], uid=uid, mailbox=mailbox, body="Svar"))
@@ -42,7 +42,7 @@ def reply(svar, uid, mailbox):
     svar["recipients"] = cap.recipients
 
 
-@when(parsers.parse('jag skapar ett svarsutkast på UID "{uid}" i "{mailbox}"'))
+@when(parsers.parse('I create a reply draft to UID "{uid}" in "{mailbox}"'))
 def reply_draft(svar, uid, mailbox):
     saved = {}
 
@@ -55,17 +55,17 @@ def reply_draft(svar, uid, mailbox):
     svar["draft"] = email.message_from_bytes(saved["raw"], policy=email.policy.default)
 
 
-@then(parsers.parse('ska svaret skickas till "{addr}"'))
+@then(parsers.parse('the reply should be sent to "{addr}"'))
 def sent_to(svar, addr):
     assert [a for _, a in header_addresses(svar["sent"], "To")] == [addr]
     assert svar["recipients"] == [addr]
 
 
-@then(parsers.parse('ska svaret ha ämnet "{subject}"'))
+@then(parsers.parse('the reply should have the subject "{subject}"'))
 def subject(svar, subject):
     assert str(svar["sent"]["Subject"]) == subject
 
 
-@then(parsers.parse('ska utkastet ha mottagaren "{addr}"'))
+@then(parsers.parse('the draft should have the recipient "{addr}"'))
 def draft_to(svar, addr):
     assert [a for _, a in header_addresses(svar["draft"], "To")] == [addr]

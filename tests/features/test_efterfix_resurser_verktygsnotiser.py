@@ -41,12 +41,12 @@ def state():
     return {"imap": imap, "smtp": smtp, "subscribe": [], "received": [], "error": None}
 
 
-@given(parsers.parse('att klienten prenumererar på "{uris}"'))
+@given(parsers.parse('the client subscribes to "{uris}"'))
 def subscribes(state, uris):
     state["subscribe"] = _split(uris)
 
 
-@given(parsers.parse('att markeringen lyckas för UID "{ok}" men misslyckas för UID "{bad}"'))
+@given(parsers.parse('the flag change succeeds for UID "{ok}" but fails for UID "{bad}"'))
 def partial(monkeypatch, ok, bad):
     async def set_flags(imap, mailbox, uids, flags, add):
         return {"ok": [ok], "failed": [{"uid": bad, "error": "finns inte"}]}
@@ -54,12 +54,12 @@ def partial(monkeypatch, ok, bad):
     monkeypatch.setattr(imap_bulk, "set_flags", set_flags)
 
 
-@given("att Bridge nekar markeringen")
+@given("Bridge refuses the flag change")
 def refused(state):
     state["imap"].set_flags.side_effect = RuntimeError("Bridge nekade STORE")
 
 
-@given("att notiserna till prenumeranterna hänger")
+@given("the notifications to the subscribers hang")
 def hanging(monkeypatch, state):
     state["hang"] = anyio.Event()
 
@@ -93,42 +93,42 @@ def _call(monkeypatch, state, tool, arguments):
     asyncio.run(run())
 
 
-@when(parsers.parse('klienten anropar {tool:w} med uid "{uid}" i mappen "{mailbox}"'))
+@when(parsers.parse('the client calls {tool:w} with uid "{uid}" in the mailbox "{mailbox}"'))
 def call_uid(monkeypatch, state, tool, uid, mailbox):
     _call(monkeypatch, state, tool, {"uid": uid, "mailbox": mailbox})
 
 
-@when(parsers.parse('klienten anropar {tool:w} med uid-listan "{uids}" i mappen "{mailbox}"'))
+@when(parsers.parse('the client calls {tool:w} with the uid list "{uids}" in the mailbox "{mailbox}"'))
 def call_uids(monkeypatch, state, tool, uids, mailbox):
     _call(monkeypatch, state, tool, {"uid": _split(uids), "mailbox": mailbox})
 
 
-@when(parsers.parse('klienten anropar move_email med uid "{uid}" från "{source}" till "{target}"'))
+@when(parsers.parse('the client calls move_email with uid "{uid}" from "{source}" to "{target}"'))
 def call_move(monkeypatch, state, uid, source, target):
     _call(monkeypatch, state, "move_email", {"uid": uid, "mailbox": source, "target_mailbox": target})
 
 
-@when(parsers.parse('klienten anropar create_folder med namnet "{name}"'))
+@when(parsers.parse('the client calls create_folder with the name "{name}"'))
 def call_create(monkeypatch, state, name):
     _call(monkeypatch, state, "create_folder", {"name": name})
 
 
-@when(parsers.parse('klienten byter namn på mappen "{old}" till "{new}"'))
+@when(parsers.parse('the client renames the folder "{old}" to "{new}"'))
 def call_rename(monkeypatch, state, old, new):
     _call(monkeypatch, state, "rename_folder", {"old_name": old, "new_name": new})
 
 
-@when("klienten skickar ett mejl med send_email")
+@when("the client sends an email with send_email")
 def call_send(monkeypatch, state):
     _call(monkeypatch, state, "send_email", {"to": "anna@example.com", "subject": "Hej", "body": "Hej!"})
 
 
-@when(parsers.parse('klienten anropar list_emails i mappen "{mailbox}"'))
+@when(parsers.parse('the client calls list_emails in the mailbox "{mailbox}"'))
 def call_list(monkeypatch, state, mailbox):
     _call(monkeypatch, state, "list_emails", {"mailbox": mailbox})
 
 
-@when("klienten listar resursmallarna")
+@when("the client lists the resource templates")
 def list_templates(monkeypatch, state):
     async def run():
         async with client_session(monkeypatch) as session:
@@ -139,29 +139,29 @@ def list_templates(monkeypatch, state):
     state["descriptions"] = asyncio.run(run())
 
 
-@then(parsers.parse('ska klienten få notiser om "{uris}"'))
+@then(parsers.parse('the client should get notifications about "{uris}"'))
 def got(state, uris):
     assert state["error"] is None, state["error"]
     assert sorted(state["received"]) == sorted(_split(uris))
 
 
-@then("ska klienten inte få någon notis")
+@then("the client should not get any notification")
 def none(state):
     assert state["received"] == []
 
 
-@then("ska anropet misslyckas")
+@then("the call should fail")
 def failed(state):
     assert state["error"] is not None
 
 
-@then("ska verktygssvaret komma utan att vänta på notiserna")
+@then("the tool response should come without waiting for the notifications")
 def not_delayed(state):
     assert state["error"] is None, state["error"]
     assert state["elapsed"] < 1.0, f"svaret tog {state['elapsed']:.2f} s"
 
 
-@then(parsers.parse('ska beskrivningen av "{name}" nämna "{first}" och "{second}"'))
+@then(parsers.parse('the description of "{name}" should mention "{first}" and "{second}"'))
 def describes(state, name, first, second):
     description = state["descriptions"][name]
     assert first in description and second in description, description

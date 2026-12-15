@@ -4,12 +4,12 @@ Feature: Servern ger modellen en kort arbetsbeskrivning
   så att jag använder UID:n, utkast och radering rätt utan att gissa.
 
   Scenario: Instruktionerna skickas med när en klient ansluter
-    When en klient ansluter till servern
-    Then ska servern skicka instruktioner
+    When a client connects to the server
+    Then the server should send instructions
 
   Scenario Outline: Instruktionerna täcker de viktigaste reglerna
-    When en klient ansluter till servern
-    Then ska instruktionerna nämna "<text>"
+    When a client connects to the server
+    Then the instructions should mention "<text>"
 
     Examples:
       | text                                |

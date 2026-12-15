@@ -88,31 +88,31 @@ def queue_uids(env, mailbox="INBOX"):
     return sorted(int(m["uid"]) for m in env.watcher.recent_events(mailbox))
 
 
-@given("en Bridge med IDLE där INBOX har mejlen 1, 2 och 3")
+@given("a Bridge with IDLE where INBOX has the emails 1, 2 and 3")
 def bridge(env):
     env.fake = FakeIdleBridge()
     env.fake.add_box("INBOX", [1, 2, 3])
     env.port = run(env, env.fake.start())
 
 
-@given(parsers.parse("att bevakningen av INBOX har startat med förnyelse var {seconds:f} sekunder"))
+@given(parsers.parse("watching INBOX has started with renewal every {seconds:f} seconds"))
 def watching_with_renewal(env, seconds):
     start_watcher(env, renew_seconds=seconds)
     wait_watching(env)
 
 
-@then(parsers.parse('ska händelsekön för INBOX inom {seconds:f} sekunder innehålla UID:n "{uids}"'))
+@then(parsers.parse('the event queue for INBOX should contain the UIDs "{uids}" within {seconds:f} seconds'))
 def queue_has_within(env, seconds, uids):
     wanted = [int(u) for u in uids.split(",")]
     eventually(env, lambda: queue_uids(env) == wanted, timeout=seconds, what=f"händelsekön {wanted}")
 
 
-@given("att check_new_emails har anropats för INBOX")
+@given("check_new_emails has been called for INBOX")
 def checked_once(env):
     run(env, new_mail.check_new_emails(env.ctx, mailbox="INBOX"))
 
 
-@when("jag anropar check_new_emails för INBOX")
+@when("I call check_new_emails for INBOX")
 def check(env):
     env.error = None
     try:
@@ -121,23 +121,23 @@ def check(env):
         env.error = exc
 
 
-@when(parsers.parse("det har gått {seconds:f} sekunder"))
+@when(parsers.parse("{seconds:f} seconds have passed"))
 def time_passes(env, seconds):
     run(env, asyncio.sleep(seconds))
 
 
-@then(parsers.parse('ska svaret innehålla UID:n "{uids}"'))
+@then(parsers.parse('the response should contain the UIDs "{uids}"'))
 def has_uids(env, uids):
     assert env.error is None, env.error
     assert [m["uid"] for m in env.result["messages"]] == uids.split(","), env.result
 
 
-@then("ska svaret inte innehålla några mejl")
+@then("the response should contain no emails")
 def no_messages(env):
     assert env.error is None, env.error
     assert env.result["messages"] == [], env.result
 
 
-@then(parsers.parse('ska anteckningen nämna "{text}"'))
+@then(parsers.parse('the note should mention "{text}"'))
 def note_mentions(env, text):
     assert text in (env.result["note"] or ""), env.result

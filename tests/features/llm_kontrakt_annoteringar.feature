@@ -4,14 +4,14 @@ Feature: Verktygen talar om vad de gör med brevlådan
   så att läsverktyg kan godkännas automatiskt medan radering och skick kräver godkännande.
 
   Scenario: Alla verktyg har titel och annoteringar
-    When klienten listar verktygen
-    Then ska varje verktyg ha en titel
-    And ska varje verktyg ha annoteringar för läs-endast, destruktiv, idempotent och öppen värld
+    When the client lists the tools
+    Then every tool should have a title
+    And every tool should have annotations for read-only, destructive, idempotent and open world
 
   Scenario Outline: Läsverktyg är märkta som läs-endast
-    When klienten listar verktygen
-    Then ska <verktyg> vara läs-endast
-    And ska <verktyg> inte nå omvärlden
+    When the client lists the tools
+    Then <verktyg> should be read-only
+    And <verktyg> should not reach the outside world
 
     Examples:
       | verktyg            |
@@ -24,8 +24,8 @@ Feature: Verktygen talar om vad de gör med brevlådan
       | get_thread         |
 
   Scenario Outline: Verktyg som raderar, flyttar eller ersätter är destruktiva
-    When klienten listar verktygen
-    Then ska <verktyg> vara destruktivt
+    When the client lists the tools
+    Then <verktyg> should be destructive
 
     Examples:
       | verktyg       |
@@ -37,9 +37,9 @@ Feature: Verktygen talar om vad de gör med brevlådan
       | update_draft  |
 
   Scenario Outline: Verktyg som skickar mejl till omvärlden är märkta som öppen värld
-    When klienten listar verktygen
-    Then ska <verktyg> nå omvärlden
-    And ska <verktyg> vara destruktivt
+    When the client lists the tools
+    Then <verktyg> should reach the outside world
+    And <verktyg> should be destructive
 
     Examples:
       | verktyg        |
@@ -49,9 +49,9 @@ Feature: Verktygen talar om vad de gör med brevlådan
       | send_draft     |
 
   Scenario Outline: Att sätta samma markering igen ändrar inget
-    When klienten listar verktygen
-    Then ska <verktyg> vara idempotent
-    And ska <verktyg> inte vara destruktivt
+    When the client lists the tools
+    Then <verktyg> should be idempotent
+    And <verktyg> should not be destructive
 
     Examples:
       | verktyg           |
@@ -62,9 +62,9 @@ Feature: Verktygen talar om vad de gör med brevlådan
       | add_label         |
 
   Scenario Outline: Utkast skapas utan att något skickas eller skrivs över
-    When klienten listar verktygen
-    Then ska <verktyg> inte vara destruktivt
-    And ska <verktyg> inte nå omvärlden
+    When the client lists the tools
+    Then <verktyg> should not be destructive
+    And <verktyg> should not reach the outside world
 
     Examples:
       | verktyg              |

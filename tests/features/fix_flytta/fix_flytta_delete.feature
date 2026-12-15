@@ -4,47 +4,47 @@ Feature: Ta bort ett mejl till papperskorgen
   och att permanent radering bara sker när jag uttryckligen ber om det.
 
   Scenario: Ta bort flyttar mejlet till Trash
-    Given att mejlet med UID "42" ligger i "INBOX"
-    When jag tar bort mejlet med UID "42" i "INBOX"
-    Then ska verktyget svara att det lyckades
-    And ska Bridge ha fått "UID MOVE" med "42 "Trash""
-    And ska Bridge inte ha fått "EXPUNGE"
-    And ska Bridge inte ha fått "UID EXPUNGE"
+    Given the email with UID "42" is in "INBOX"
+    When I delete the email with UID "42" in "INBOX"
+    Then the tool should answer that it succeeded
+    And Bridge should have received "UID MOVE" with "42 "Trash""
+    And Bridge should not have received "EXPUNGE"
+    And Bridge should not have received "UID EXPUNGE"
 
   Scenario: Ta bort ett mejl som redan ligger i Trash kräver uttrycklig permanent radering
-    Given att mejlet med UID "7" ligger i "Trash"
-    When jag tar bort mejlet med UID "7" i "Trash"
-    Then ska verktyget ge ett fel som nämner "permanent=True"
-    And ska Bridge inte ha fått något skrivkommando
+    Given the email with UID "7" is in "Trash"
+    When I delete the email with UID "7" in "Trash"
+    Then the tool should give an error that mentions "permanent=True"
+    And Bridge should not have received any write command
 
   Scenario: Permanent radering i Trash tar bara bort det mejlet
-    Given att mejlet med UID "7" ligger i "Trash"
-    When jag raderar mejlet med UID "7" i "Trash" permanent
-    Then ska verktyget svara att det lyckades
-    And ska Bridge ha fått "UID STORE" med "7 +FLAGS (\Deleted)"
-    And ska Bridge ha fått "UID EXPUNGE" med "7"
-    And ska Bridge inte ha fått "EXPUNGE"
+    Given the email with UID "7" is in "Trash"
+    When I delete the email with UID "7" in "Trash" permanently
+    Then the tool should answer that it succeeded
+    And Bridge should have received "UID STORE" with "7 +FLAGS (\Deleted)"
+    And Bridge should have received "UID EXPUNGE" with "7"
+    And Bridge should not have received "EXPUNGE"
 
   Scenario: Permanent radering utanför Trash och Drafts avvisas
-    Given att mejlet med UID "42" ligger i "INBOX"
-    When jag raderar mejlet med UID "42" i "INBOX" permanent
-    Then ska verktyget ge ett fel som nämner "bara i Trash"
-    And ska Bridge inte ha fått något skrivkommando
+    Given the email with UID "42" is in "INBOX"
+    When I delete the email with UID "42" in "INBOX" permanently
+    Then the tool should give an error that mentions "bara i Trash"
+    And Bridge should not have received any write command
 
   Scenario: Ta bort i All Mail avvisas med en begriplig förklaring
-    Given att mejlet med UID "7" ligger i "All Mail"
-    When jag tar bort mejlet med UID "7" i "All Mail"
-    Then ska verktyget ge ett fel som nämner "All Mail"
-    And ska Bridge inte ha fått något skrivkommando
+    Given the email with UID "7" is in "All Mail"
+    When I delete the email with UID "7" in "All Mail"
+    Then the tool should give an error that mentions "All Mail"
+    And Bridge should not have received any write command
 
   Scenario: Ett UID som inte finns ger fel i stället för "lyckades"
-    When jag tar bort mejlet med UID "99999" i "INBOX"
-    Then ska verktyget ge ett fel som nämner "Inget meddelande med UID 99999 i INBOX"
-    And ska Bridge inte ha fått något skrivkommando
+    When I delete the email with UID "99999" in "INBOX"
+    Then the tool should give an error that mentions "Inget meddelande med UID 99999 i INBOX"
+    And Bridge should not have received any write command
 
   Scenario: Om den permanenta raderingen nekas tas borttagningsmarkeringen bort igen
-    Given att mejlet med UID "7" ligger i "Trash"
-    And att Bridge nekar EXPUNGE med "operation not allowed"
-    When jag raderar mejlet med UID "7" i "Trash" permanent
-    Then ska verktyget ge ett fel som nämner "operation not allowed"
-    And ska Bridge ha fått "UID STORE" med "7 -FLAGS (\Deleted)"
+    Given the email with UID "7" is in "Trash"
+    And Bridge refuses EXPUNGE with "operation not allowed"
+    When I delete the email with UID "7" in "Trash" permanently
+    Then the tool should give an error that mentions "operation not allowed"
+    And Bridge should have received "UID STORE" with "7 -FLAGS (\Deleted)"

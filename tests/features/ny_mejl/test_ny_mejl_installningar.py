@@ -19,32 +19,32 @@ def _settings():
     return Settings(username="u", password="p", _env_file=None)
 
 
-@given("att inga bevakningsinställningar är satta")
+@given("no watch settings are set")
 def no_settings(env):
     pass
 
 
-@given(parsers.parse('att {name} är "{value}"'))
+@given(parsers.parse('{name} is "{value}"'))
 def set_env(env, name, value):
     env.setenv(name, value.replace("\\r", "\r").replace("\\n", "\n"))
 
 
-@then("ska bevakningen vara påslagen")
+@then("watching should be switched on")
 def enabled():
     assert _settings().watch_enabled is True
 
 
-@then("ska bevakningen vara avstängd")
+@then("watching should be switched off")
 def disabled():
     assert _settings().watch_enabled is False
 
 
-@then(parsers.parse('ska de bevakade mapparna vara "{names}"'))
+@then(parsers.parse('the watched mailboxes should be "{names}"'))
 def mailboxes(names):
     assert _settings().watch_mailbox_list == names.split("|")
 
 
-@then(parsers.parse('ska inställningarna avvisas med "{text}"'))
+@then(parsers.parse('the settings should be rejected with "{text}"'))
 def rejected(text):
     with pytest.raises(ValidationError, match=text.replace("(", r"\(")):
         _settings()

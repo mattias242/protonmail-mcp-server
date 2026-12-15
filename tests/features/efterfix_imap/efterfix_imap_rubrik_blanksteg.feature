@@ -4,6 +4,6 @@ Feature: Långa blankteckenföljder i rubriker låser inte servern
   eftersom alla andra anrop väntar medan rubrikerna tolkas.
 
   Scenario: Ett ämne med 30 000 blanksteg mitt i tolkas snabbt
-    Given att mejlet med UID "7" i "INBOX" har ett ämne med 30000 blanksteg mitt i
-    When jag hämtar rubrikerna för UID "7" i "INBOX"
-    Then ska svaret komma inom 1 sekund
+    Given the email with UID "7" in "INBOX" has a subject with 30000 spaces in the middle
+    When I fetch the headers for UID "7" in "INBOX"
+    Then the response should come within 1 second

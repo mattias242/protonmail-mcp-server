@@ -5,17 +5,17 @@ Feature: UID och mappnamn med dolda tecken avvisas
   eftersom radbrytningen annars skickas rakt ut i IMAP-kommandot.
 
   Scenario: Ett UID med en avslutande radbrytning avvisas
-    Given att mejlet med UID "123" ligger i "INBOX"
-    When jag hämtar mejlet med UID "123\n" i "INBOX"
-    Then ska verktyget ge ett fel som nämner "Ogiltigt UID"
-    And ska Bridge inte ha fått något kommando
+    Given the email with UID "123" is in "INBOX"
+    When I fetch the email with UID "123\n" in "INBOX"
+    Then the tool should give an error that mentions "Ogiltigt UID"
+    And Bridge should not have received any command
 
   Scenario: Ett UID med siffror från ett annat skriftsystem avvisas
-    When jag hämtar mejlet med UID "１２３" i "INBOX"
-    Then ska verktyget ge ett fel som nämner "Ogiltigt UID"
-    And ska Bridge inte ha fått något kommando
+    When I fetch the email with UID "１２３" in "INBOX"
+    Then the tool should give an error that mentions "Ogiltigt UID"
+    And Bridge should not have received any command
 
   Scenario: Ett mappnamn med en avslutande radbrytning avvisas
-    When jag hämtar status för "INBOX\n"
-    Then ska verktyget ge ett fel som nämner "Ogiltigt mailbox-namn"
-    And ska Bridge inte ha fått något kommando
+    When I fetch the status of "INBOX\n"
+    Then the tool should give an error that mentions "Ogiltigt mailbox-namn"
+    And Bridge should not have received any command

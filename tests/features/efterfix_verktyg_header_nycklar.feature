@@ -4,8 +4,8 @@ Feature: get_email_headers använder samma nycklar som get_email
   eftersom verktygsbeskrivningen lovar de namnen och ett fel namn ger ett tomt värde.
 
   Scenario: Headers med bindestreck returneras med understreck
-    Given att brevet med UID "7" i "Archive" har Message-ID "<abc@ex.se>" och Reply-To "svar@ex.se"
-    When jag hämtar headers för brevet med UID "7" i "Archive"
-    Then ska svaret ha message_id "<abc@ex.se>"
-    And ska svaret ha reply_to "svar@ex.se"
-    And ska inga nycklar i svaret innehålla bindestreck
+    Given the email with UID "7" in "Archive" has Message-ID "<abc@ex.se>" and Reply-To "svar@ex.se"
+    When I fetch the headers for the email with UID "7" in "Archive"
+    Then the response should have message_id "<abc@ex.se>"
+    And the response should have reply_to "svar@ex.se"
+    And no keys in the response should contain hyphens

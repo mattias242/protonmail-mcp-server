@@ -5,14 +5,14 @@ Feature: En session som slutat läsa glöms efter några tidsgränser i rad
   medan andra sessioner fortsätter få sina notiser.
 
   Scenario: En hängande session glöms efter tre tidsgränser i rad
-    Given att en session som slutat läsa och en session som läser prenumererar på mappresursen för "INBOX"
-    When servern meddelar att mappresursen för "INBOX" har ändrats tills den hängande sessionen nått tre tidsgränser i rad
-    Then ska den hängande sessionens prenumerationer vara borttagna
-    And ska det loggas att sessionen glömts
-    And ska sessionen som läser fortfarande prenumerera och ha fått varje notis
+    Given a session that has stopped reading and a session that reads subscribe to the mailbox resource for "INBOX"
+    When the server reports that the mailbox resource for "INBOX" has changed until the hanging session has hit three time limits in a row
+    Then the hanging session's subscriptions should be removed
+    And it should be logged that the session was forgotten
+    And the session that reads should still subscribe and have got every notification
 
   Scenario: En enstaka tidsgräns glömmer inte sessionen
-    Given att en session prenumererar på mappresursen för "INBOX"
-    And att notisen till den hinner ta för lång tid två gånger, sedan lyckas, och sedan tar för lång tid två gånger till
-    When servern meddelar att mappresursen för "INBOX" har ändrats fem gånger
-    Then ska sessionen fortfarande prenumerera på mappresursen för "INBOX"
+    Given a session subscribes to the mailbox resource for "INBOX"
+    And the notification to it takes too long twice, then succeeds, and then takes too long twice more
+    When the server reports that the mailbox resource for "INBOX" has changed five times
+    Then the session should still subscribe to the mailbox resource for "INBOX"

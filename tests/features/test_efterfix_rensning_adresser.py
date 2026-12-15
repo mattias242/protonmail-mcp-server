@@ -28,29 +28,29 @@ def _raw(header: str) -> bytes:
     ).encode("utf-8")
 
 
-@given(parsers.parse('ett mejl med rubriken "{header}"'), target_fixture="raw")
+@given(parsers.parse('an email with the header "{header}"'), target_fixture="raw")
 def mail_with_header(mock_ctx, header):
     raw = _raw(header)
     mock_ctx.request_context.lifespan_context.imap.get_message.return_value = raw
     return raw
 
 
-@when("jag hämtar mejlet med get_email", target_fixture="result")
+@when("I fetch the email with get_email", target_fixture="result")
 def fetch(mock_ctx, raw):
     return asyncio.run(get_email(mock_ctx, uid="1", mailbox="INBOX"))
 
 
-@then(parsers.parse('ska reply_to vara "{addr}"'))
+@then(parsers.parse('reply_to should be "{addr}"'))
 def reply_to_is(result, addr):
     assert result["reply_to"] == [_expand(addr)]
 
 
-@then(parsers.parse('ska adressen i addresses vara "{addr}"'))
+@then(parsers.parse('the address in addresses should be "{addr}"'))
 def address_pair_is(result, addr):
     assert result["addresses"]["reply_to"][0][1] == addr
 
 
-@then("ska inget fält i svaret innehålla osynliga tecken")
+@then("no field in the response should contain invisible characters")
 def nothing_invisible(result):
     import json
     import unicodedata
@@ -59,17 +59,17 @@ def nothing_invisible(result):
     assert not [c for c in text if unicodedata.category(c) == "Cf" or 0xE0000 <= ord(c) <= 0xE0FFF]
 
 
-@then("ska suspicious_content nämna osynliga tecken i en adress")
+@then("suspicious_content should mention invisible characters in an address")
 def flags_address(result):
     assert any("i en adress" in r for r in result["suspicious_content"])
 
 
-@then(parsers.parse('ska headers "{name}" vara "{value}"'))
+@then(parsers.parse('headers "{name}" should be "{value}"'))
 def header_is(result, name, value):
     assert result["headers"][name] == _expand(value)
 
 
-@given(parsers.parse('en mejllista där ett mejl har rubriken "{header}"'), target_fixture="raw")
+@given(parsers.parse('an email list where one email has the header "{header}"'), target_fixture="raw")
 def listing_with_header(mock_ctx, header):
     from protonmail_mcp.imap_client import _parse_fetch_metadata
 
@@ -86,21 +86,21 @@ def listing_with_header(mock_ctx, header):
     return messages
 
 
-@when("jag listar mejlen med list_emails", target_fixture="result")
+@when("I list the emails with list_emails", target_fixture="result")
 def list_them(mock_ctx, raw):
     return asyncio.run(list_emails(mock_ctx, mailbox="INBOX"))
 
 
-@then(parsers.parse('ska from i listan vara "{value}"'))
+@then(parsers.parse('from in the list should be "{value}"'))
 def listed_from(result, value):
     assert result["messages"][0]["from"] == _expand(value)
 
 
-@then("ska raden i listan ha suspicious_content som nämner osynliga tecken i en adress")
+@then("the row in the list should have suspicious_content that mentions invisible characters in an address")
 def listed_flag(result):
     assert any("i en adress" in r for r in result["messages"][0]["suspicious_content"])
 
 
-@then("ska raden i listan sakna suspicious_content")
+@then("the row in the list should lack suspicious_content")
 def listed_no_flag(result):
     assert "suspicious_content" not in result["messages"][0]

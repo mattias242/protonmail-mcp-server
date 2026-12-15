@@ -5,9 +5,9 @@ Feature: INBOX är samma resurs oavsett skiftläge
   och resursen går att läsa med alla stavningarna.
 
   Scenario Outline: En prenumeration på inkorgen med annat skiftläge får notisen
-    Given att klienten prenumererar på resursen "<uri>"
-    When bevakaren meddelar nya mejl i "INBOX"
-    Then ska klienten få en notis om att "<uri>" har ändrats
+    Given the client subscribes to the resource "<uri>"
+    When the watcher reports new emails in "INBOX"
+    Then the client should get a notification that "<uri>" has changed
 
     Examples:
       | uri             |
@@ -16,11 +16,11 @@ Feature: INBOX är samma resurs oavsett skiftläge
       | mailbox://INBOX |
 
   Scenario: Ett mejl i inkorgen är samma resurs oavsett skiftläge
-    Given att klienten prenumererar på resursen "email://inbox/42"
-    When servern meddelar att resursen "email://INBOX/42" har ändrats
-    Then ska klienten få en notis om att "email://inbox/42" har ändrats
+    Given the client subscribes to the resource "email://inbox/42"
+    When the server reports that the resource "email://INBOX/42" has changed
+    Then the client should get a notification that "email://inbox/42" has changed
 
   Scenario: Andra mappnamn jämförs fortfarande exakt
-    Given att klienten prenumererar på resursen "mailbox://archive"
-    When servern meddelar att resursen "mailbox://Archive" har ändrats
-    Then ska klienten inte få någon notis
+    Given the client subscribes to the resource "mailbox://archive"
+    When the server reports that the resource "mailbox://Archive" has changed
+    Then the client should not get any notification

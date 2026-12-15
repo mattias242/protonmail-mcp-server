@@ -37,7 +37,7 @@ def _respond(imap, seqnums, lines):
     imap._client.fetch = AsyncMock(return_value=SimpleNamespace(result="OK", lines=lines))
 
 
-@given(parsers.parse('att en sökning i INBOX träffar brev 1 och 2 med UID "{uid1}" och "{uid2}"'),
+@given(parsers.parse('a search in INBOX matches emails 1 and 2 with UID "{uid1}" and "{uid2}"'),
        target_fixture="lines")
 def two_hits(imap, uid1, uid2):
     lines = _message(1, uid1, "Ett") + _message(2, uid2, "Två")
@@ -45,17 +45,17 @@ def two_hits(imap, uid1, uid2):
     return lines
 
 
-@given(parsers.parse('servern skickar en oombedd flaggändring för UID "{uid}" mitt i svaret'))
+@given(parsers.parse('the server sends an unsolicited flag change for UID "{uid}" in the middle of the response'))
 def unsolicited(imap, lines, uid):
     lines[3:3] = [f"1 FETCH (UID {uid} FLAGS (\\Seen))".encode()]
 
 
-@given(parsers.parse('servern skickar brevet med UID "{uid}" en gång till'))
+@given(parsers.parse('the server sends the email with UID "{uid}" once more'))
 def duplicate(imap, lines, uid):
     lines += _message(1, uid, "Ett")
 
 
-@given(parsers.parse('att servern lägger UID efter header-datat för brevet med UID "{uid}"'))
+@given(parsers.parse('the server puts UID after the header data for the email with UID "{uid}"'))
 def uid_after_literal(imap, uid):
     _respond(imap, ["6718"], [
         b"6718 FETCH (FLAGS () BODY[HEADER.FIELDS (DATE FROM SUBJECT)] {13}",
@@ -64,18 +64,18 @@ def uid_after_literal(imap, uid):
     ])
 
 
-@when("jag söker efter olästa brev", target_fixture="hits")
+@when("I search for unread emails", target_fixture="hits")
 def search_unseen(imap):
     result = asyncio.run(imap.search_messages("INBOX", unseen=True))
     return result["messages"] if isinstance(result, dict) else result
 
 
-@then(parsers.parse('ska träffarna ha UID {uids}'))
+@then(parsers.parse('the hits should have UID {uids}'))
 def hits_have_uids(hits, uids):
     expected = [u.strip().strip('"') for u in uids.replace(" och ", ",").split(",")]
     assert [h["uid"] for h in hits] == expected
 
 
-@then(parsers.parse('ska träffen ha ämnet "{subject}"'))
+@then(parsers.parse('the hit should have the subject "{subject}"'))
 def hit_subject(hits, subject):
     assert hits[0]["subject"] == subject

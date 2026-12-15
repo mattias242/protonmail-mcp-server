@@ -4,9 +4,9 @@ Feature: Samma slags parameter beter sig likadant i alla verktyg
   så att ett anrop inte avvisas med ett engelskt valideringsfel i ett verktyg när det fungerar i ett annat.
 
   Scenario Outline: Ett UID som JSON-tal fungerar i alla verktyg som tar ett UID
-    Given att det inte finns något mejl med UID 70
-    When jag anropar <verktyg> med UID 70 som tal
-    Then ska UID:t ha tagits emot som "70"
+    Given there is no email with UID 70
+    When I call <verktyg> with UID 70 as a number
+    Then the UID should have been received as "70"
 
     Examples:
       | verktyg              |
@@ -24,8 +24,8 @@ Feature: Samma slags parameter beter sig likadant i alla verktyg
       | flag_email           |
 
   Scenario Outline: En ensam bilaga kan anges som sträng
-    When jag anropar <verktyg> med bilagan "rapport.pdf" som sträng
-    Then ska bilagorna ["rapport.pdf"] ha lästs in
+    When I call <verktyg> with the attachment "rapport.pdf" as a string
+    Then the attachments ["rapport.pdf"] should have been read in
 
     Examples:
       | verktyg        |
@@ -34,8 +34,8 @@ Feature: Samma slags parameter beter sig likadant i alla verktyg
       | forward_email  |
 
   Scenario Outline: Tal och sanningsvärden som sträng tas emot överallt
-    When jag anropar <verktyg> med <parameter> satt till strängen "<värde>"
-    Then ska anropet inte avvisas av valideringen
+    When I call <verktyg> with <parameter> set to the string "<värde>"
+    Then the call should not be rejected by the validation
 
     Examples:
       | verktyg       | parameter    | värde |

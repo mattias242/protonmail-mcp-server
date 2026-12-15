@@ -4,10 +4,10 @@ Feature: Svara på e-post
   så att det hamnar rätt och hänger ihop med konversationen hos mottagaren.
 
   Scenario Outline: Lokaliserade svarsprefix ger ett enda "Re: "
-    Given mitt konto är "me@proton.me"
-    And ett mejl med UID "10" från "anna@example.se" med ämnet "<ämne>"
-    When jag svarar på mejlet med UID "10" med texten "Tack!"
-    Then ska svarets ämne vara "<svarsämne>"
+    Given my account is "me@proton.me"
+    And an email with UID "10" from "anna@example.se" with the subject "<ämne>"
+    When I reply to the email with UID "10" with the text "Tack!"
+    Then the reply's subject should be "<svarsämne>"
 
     Examples:
       | ämne                  | svarsämne    |
@@ -22,8 +22,8 @@ Feature: Svara på e-post
       | =?utf-8?q?SV=3A_m=C3=B6te?= | Re: möte |
 
   Scenario: Trådkedjan behålls även när References har annat skiftläge
-    Given mitt konto är "me@proton.me"
-    And ett mejl med UID "20" med följande headers:
+    Given my account is "me@proton.me"
+    And an email with UID "20" with the following headers:
       """
       From: anna@example.se
       To: me@proton.me
@@ -31,13 +31,13 @@ Feature: Svara på e-post
       Message-ID: <m3@example.se>
       references: <m1@example.se> <m2@example.se>
       """
-    When jag svarar på mejlet med UID "20" med texten "Tack!"
-    Then ska svarets In-Reply-To vara "<m3@example.se>"
-    And ska svarets References vara "<m1@example.se> <m2@example.se> <m3@example.se>"
+    When I reply to the email with UID "20" with the text "Tack!"
+    Then the reply's In-Reply-To should be "<m3@example.se>"
+    And the reply's References should be "<m1@example.se> <m2@example.se> <m3@example.se>"
 
   Scenario: Utan References används In-Reply-To som tidigare led i kedjan
-    Given mitt konto är "me@proton.me"
-    And ett mejl med UID "21" med följande headers:
+    Given my account is "me@proton.me"
+    And an email with UID "21" with the following headers:
       """
       From: anna@example.se
       To: me@proton.me
@@ -45,12 +45,12 @@ Feature: Svara på e-post
       Message-ID: <m2@example.se>
       In-Reply-To: <m1@example.se>
       """
-    When jag svarar på mejlet med UID "21" med texten "Tack!"
-    Then ska svarets References vara "<m1@example.se> <m2@example.se>"
+    When I reply to the email with UID "21" with the text "Tack!"
+    Then the reply's References should be "<m1@example.se> <m2@example.se>"
 
   Scenario: Svaret går till Reply-To när den finns
-    Given mitt konto är "me@proton.me"
-    And ett mejl med UID "30" med följande headers:
+    Given my account is "me@proton.me"
+    And an email with UID "30" with the following headers:
       """
       From: Utskick <noreply@lista.example.se>
       Reply-To: Diskussion <diskussion@lista.example.se>
@@ -58,13 +58,13 @@ Feature: Svara på e-post
       Subject: Fråga till listan
       Message-ID: <q@lista.example.se>
       """
-    When jag svarar på mejlet med UID "30" med texten "Tack!"
-    Then ska svaret gå till "diskussion@lista.example.se"
-    And ska svaret inte ha någon kopia
+    When I reply to the email with UID "30" with the text "Tack!"
+    Then the reply should go to "diskussion@lista.example.se"
+    And the reply should have no copy
 
   Scenario: Svara alla tar med To och Cc utom mitt eget konto och utan dubbletter
-    Given mitt konto är "me@proton.me"
-    And ett mejl med UID "31" med följande headers:
+    Given my account is "me@proton.me"
+    And an email with UID "31" with the following headers:
       """
       From: Anna <anna@example.se>
       To: me@proton.me, Bo <bo@example.se>
@@ -72,27 +72,27 @@ Feature: Svara på e-post
       Subject: Planering
       Message-ID: <p@example.se>
       """
-    When jag svarar alla på mejlet med UID "31" med texten "Låter bra"
-    Then ska svaret gå till "anna@example.se, bo@example.se"
-    And ska svaret ha kopia till "cia@example.se"
-    And SMTP-mottagarna ska vara "anna@example.se, bo@example.se, cia@example.se"
+    When I reply all to the email with UID "31" with the text "Låter bra"
+    Then the reply should go to "anna@example.se, bo@example.se"
+    And the reply should have a copy to "cia@example.se"
+    And the SMTP recipients should be "anna@example.se, bo@example.se, cia@example.se"
 
   Scenario: Avsändare med kodat komma i namnet går att svara på
-    Given mitt konto är "me@proton.me"
-    And ett mejl med UID "32" med följande headers:
+    Given my account is "me@proton.me"
+    And an email with UID "32" with the following headers:
       """
       From: =?utf-8?q?Svensson=2C_=C3=85sa?= <asa@example.se>
       To: me@proton.me
       Subject: Rapport
       Message-ID: <r@example.se>
       """
-    When jag svarar på mejlet med UID "32" med texten "Tack!"
-    Then ska svaret gå till "asa@example.se"
-    And ska mottagaren "asa@example.se" heta "Svensson, Åsa" i svaret
+    When I reply to the email with UID "32" with the text "Tack!"
+    Then the reply should go to "asa@example.se"
+    And the recipient "asa@example.se" should be called "Svensson, Åsa" in the reply
 
   Scenario: Svar på ett eget skickat mejl går till originalets mottagare
-    Given mitt konto är "me@proton.me"
-    And ett mejl med UID "40" i mappen "Sent" med följande headers:
+    Given my account is "me@proton.me"
+    And an email with UID "40" in the mailbox "Sent" with the following headers:
       """
       From: Me <me@proton.me>
       To: Bo <bo@example.se>
@@ -101,13 +101,13 @@ Feature: Svara på e-post
       Subject: Offert
       Message-ID: <o@proton.me>
       """
-    When jag svarar på mejlet med UID "40" i mappen "Sent" med texten "Påminnelse"
-    Then ska svaret gå till "bo@example.se"
-    And ska svaret inte ha någon kopia
+    When I reply to the email with UID "40" in the mailbox "Sent" with the text "Påminnelse"
+    Then the reply should go to "bo@example.se"
+    And the reply should have no copy
 
   Scenario: Svara alla på ett eget skickat mejl tar med originalets kopia
-    Given mitt konto är "me@proton.me"
-    And ett mejl med UID "41" i mappen "Sent" med följande headers:
+    Given my account is "me@proton.me"
+    And an email with UID "41" in the mailbox "Sent" with the following headers:
       """
       From: me@proton.me
       To: bo@example.se
@@ -115,13 +115,13 @@ Feature: Svara på e-post
       Subject: Offert
       Message-ID: <o2@proton.me>
       """
-    When jag svarar alla på mejlet med UID "41" i mappen "Sent" med texten "Påminnelse"
-    Then ska svaret gå till "bo@example.se"
-    And ska svaret ha kopia till "cia@example.se"
+    When I reply all to the email with UID "41" in the mailbox "Sent" with the text "Påminnelse"
+    Then the reply should go to "bo@example.se"
+    And the reply should have a copy to "cia@example.se"
 
   Scenario: Svaret citerar originalet
-    Given mitt konto är "me@proton.me"
-    And ett mejl med UID "50" med följande innehåll:
+    Given my account is "me@proton.me"
+    And an email with UID "50" with the following content:
       """
       From: Anna Ek <anna@example.se>
       To: me@proton.me
@@ -132,36 +132,36 @@ Feature: Svara på e-post
       Hej!
       Ses vi imorgon?
       """
-    When jag svarar på mejlet med UID "50" med texten "Ja, gärna."
-    Then ska svarets brödtext börja med "Ja, gärna."
-    And ska svarets brödtext innehålla "Den 2026-10-12 09:30 skrev Anna Ek:"
-    And ska svarets brödtext innehålla "> Hej!"
-    And ska svarets brödtext innehålla "> Ses vi imorgon?"
+    When I reply to the email with UID "50" with the text "Ja, gärna."
+    Then the reply's body should start with "Ja, gärna."
+    And the reply's body should contain "Den 2026-10-12 09:30 skrev Anna Ek:"
+    And the reply's body should contain "> Hej!"
+    And the reply's body should contain "> Ses vi imorgon?"
 
   Scenario: Svar med egen kopia och hemlig kopia
-    Given mitt konto är "me@proton.me"
-    And ett mejl med UID "51" från "anna@example.se" med ämnet "Avtal"
-    When jag svarar på mejlet med UID "51" med kopia till "chef@example.se" och hemlig kopia till "arkiv@example.se"
-    Then ska svaret gå till "anna@example.se"
-    And ska svaret ha kopia till "chef@example.se"
-    And SMTP-mottagarna ska vara "anna@example.se, chef@example.se, arkiv@example.se"
-    And ska svaret sakna headern "Bcc"
+    Given my account is "me@proton.me"
+    And an email with UID "51" from "anna@example.se" with the subject "Avtal"
+    When I reply to the email with UID "51" with a copy to "chef@example.se" and a blind copy to "arkiv@example.se"
+    Then the reply should go to "anna@example.se"
+    And the reply should have a copy to "chef@example.se"
+    And the SMTP recipients should be "anna@example.se, chef@example.se, arkiv@example.se"
+    And the reply should lack the header "Bcc"
 
   Scenario: Svara alla skickar inte till en adress som bara står i en kommentar
-    Given mitt konto är "me@proton.me"
-    And ett mejl med UID "33" med följande headers:
+    Given my account is "me@proton.me"
+    And an email with UID "33" with the following headers:
       """
       From: anna@example.se
       To: me@proton.me, "=?utf-8?q?Bo=0A?=" <bo@example.se> (<dold@evil.example>)
       Subject: Hemligt
       Message-ID: <h@example.se>
       """
-    When jag svarar alla på mejlet med UID "33" med texten "Ok"
-    Then SMTP-mottagarna ska vara "anna@example.se, bo@example.se"
+    When I reply all to the email with UID "33" with the text "Ok"
+    Then the SMTP recipients should be "anna@example.se, bo@example.se"
 
   Scenario: Reply-To som bara pekar på mitt eget konto ignoreras
-    Given mitt konto är "me@proton.me"
-    And ett mejl med UID "34" med följande headers:
+    Given my account is "me@proton.me"
+    And an email with UID "34" with the following headers:
       """
       From: anna@example.se
       Reply-To: me@proton.me
@@ -169,5 +169,5 @@ Feature: Svara på e-post
       Subject: Fråga
       Message-ID: <f@example.se>
       """
-    When jag svarar på mejlet med UID "34" med texten "Svar"
-    Then ska svaret gå till "anna@example.se"
+    When I reply to the email with UID "34" with the text "Svar"
+    Then the reply should go to "anna@example.se"

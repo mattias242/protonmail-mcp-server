@@ -4,35 +4,35 @@ Feature: Skapa utkast i stället för att skicka direkt
   så att jag kan granska det i Proton innan något skickas.
 
   Background:
-    Given mitt konto är "me@proton.me"
+    Given my account is "me@proton.me"
 
   Scenario: Ett nytt utkast hamnar i Drafts och skickas inte
-    When jag skapar ett utkast till "Åsa Öberg <asa@example.se>" med ämnet "Offert" och texten "Hej Åsa"
-    Then ska Drafts innehålla 1 utkast
-    And utkastet ska ha flaggorna "\Draft \Seen"
-    And utkastets header "To" ska innehålla "Åsa Öberg" med adressen "asa@example.se"
-    And utkastets ämne ska vara "Offert"
-    And utkastets text ska innehålla "Hej Åsa"
-    And inget mejl ska ha skickats
-    And svaret ska ange mappen "Drafts", utkastets UID och dess Message-ID
+    When I create a draft to "Åsa Öberg <asa@example.se>" with the subject "Offert" and the text "Hej Åsa"
+    Then Drafts should contain 1 drafts
+    And the draft should have the flags "\Draft \Seen"
+    And the draft's header "To" should contain "Åsa Öberg" with the address "asa@example.se"
+    And the draft's subject should be "Offert"
+    And the draft's text should contain "Hej Åsa"
+    And no email should have been sent
+    And the response should give the mailbox "Drafts", the draft's UID and its Message-ID
 
   Scenario: Hemlig kopia sparas i utkastet så att den syns vid granskningen
-    When jag skapar ett utkast till "bob@example.com" med hemlig kopia till "hemlig@example.se"
-    Then utkastets header "Bcc" ska innehålla "" med adressen "hemlig@example.se"
-    And inget mejl ska ha skickats
+    When I create a draft to "bob@example.com" with a blind copy to "hemlig@example.se"
+    Then the draft's header "Bcc" should contain "" with the address "hemlig@example.se"
+    And no email should have been sent
 
   Scenario: UID:t hittas via Message-ID när Bridge inte svarar med APPENDUID
-    Given att Bridge inte svarar med APPENDUID
-    When jag skapar ett utkast till "Åsa Öberg <asa@example.se>" med ämnet "Offert" och texten "Hej Åsa"
-    Then svaret ska ange mappen "Drafts", utkastets UID och dess Message-ID
+    Given Bridge does not answer with APPENDUID
+    When I create a draft to "Åsa Öberg <asa@example.se>" with the subject "Offert" and the text "Hej Åsa"
+    Then the response should give the mailbox "Drafts", the draft's UID and its Message-ID
 
   Scenario: En ogiltig adress ger fel och inget utkast skapas
-    When jag skapar ett utkast till "inte-en-adress" med ämnet "Offert" och texten "Hej"
-    Then ska anropet misslyckas med meddelandet "Ogiltig e-postadress"
-    And ska Drafts innehålla 0 utkast
+    When I create a draft to "inte-en-adress" with the subject "Offert" and the text "Hej"
+    Then the call should fail with the message "Ogiltig e-postadress"
+    And Drafts should contain 0 drafts
 
   Scenario: Bridge vägrar spara utkastet
-    Given att Bridge svarar NO på "APPEND"
-    When jag skapar ett utkast till "asa@example.se" med ämnet "Offert" och texten "Hej"
-    Then ska anropet misslyckas med meddelandet "Sparandet av utkastet i Drafts misslyckades"
-    And ska Drafts innehålla 0 utkast
+    Given Bridge answers NO to "APPEND"
+    When I create a draft to "asa@example.se" with the subject "Offert" and the text "Hej"
+    Then the call should fail with the message "Sparandet av utkastet i Drafts misslyckades"
+    And Drafts should contain 0 drafts

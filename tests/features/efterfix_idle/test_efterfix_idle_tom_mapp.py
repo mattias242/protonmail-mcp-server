@@ -9,30 +9,30 @@ from tests.features.efterfix_idle.conftest import eventually, run, start_watcher
 scenarios("efterfix_idle_tom_mapp.feature")
 
 
-@given(parsers.parse('att Bridge har den tomma mappen "{empty}" och mappen "{other}" med mejlet {uid:d}'))
+@given(parsers.parse('Bridge has the empty mailbox "{empty}" and the mailbox "{other}" with the email {uid:d}'))
 def boxes(env, empty, other, uid):
     env.fake.add_box(empty, [])
     env.fake.add_box(other, [uid])
 
 
-@given("att servern bara bevakar INBOX")
+@given("the server only watches INBOX")
 def watch_inbox(env):
     start_watcher(env, mailboxes="INBOX")
     wait_watching(env)
 
 
-@given(parsers.parse('att servern bevakar "{mailbox}"'))
+@given(parsers.parse('the server watches "{mailbox}"'))
 def watch_box(env, mailbox):
     start_watcher(env, mailboxes=mailbox)
     wait_watching(env, mailbox)
 
 
-@given(parsers.parse('att check_new_emails har anropats för "{mailbox}"'))
+@given(parsers.parse('check_new_emails has been called for "{mailbox}"'))
 def checked(env, mailbox):
     run(env, new_mail.check_new_emails(env.ctx, mailbox=mailbox))
 
 
-@when(parsers.parse('jag anropar check_new_emails för "{mailbox}"'))
+@when(parsers.parse('I call check_new_emails for "{mailbox}"'))
 def check(env, mailbox):
     env.error = None
     try:
@@ -41,7 +41,7 @@ def check(env, mailbox):
         env.error = exc
 
 
-@when(parsers.parse('jag väntar på nya mejl i "{mailbox}" i högst {timeout:d} sekunder'))
+@when(parsers.parse('I wait for new emails in "{mailbox}" for at most {timeout:d} seconds'))
 def wait(env, mailbox, timeout):
     env.monkeypatch.setattr(new_mail, "POLL_INTERVAL", 0.2)
     begin = time.monotonic()
@@ -52,7 +52,7 @@ def wait(env, mailbox, timeout):
     env.elapsed = time.monotonic() - begin
 
 
-@when(parsers.parse('ett mejl kommer till "{mailbox}" och flyttas bort innan bevakningen hinner söka'))
+@when(parsers.parse('an email arrives in "{mailbox}" and is moved away before the watcher has time to search'))
 def deliver_and_vanish(env, mailbox):
     searches = len([1 for _, line in env.fake.commands if "UID SEARCH" in line.upper()])
     uid = env.fake.deliver(mailbox, subject="Filtreras bort")
@@ -61,43 +61,43 @@ def deliver_and_vanish(env, mailbox):
                > searches, what="bevakningens sökning")
 
 
-@when(parsers.parse('ett mejl med ämnet "{subject}" kommer till "{mailbox}"'))
+@when(parsers.parse('an email with the subject "{subject}" arrives in "{mailbox}"'))
 def deliver(env, subject, mailbox):
     env.fake.deliver(mailbox, subject=subject)
 
 
-@when(parsers.parse('mejlet {uid:d} flyttas bort ur "{mailbox}"'))
+@when(parsers.parse('email {uid:d} is moved out of "{mailbox}"'))
 def vanish(env, uid, mailbox):
     env.fake.remove(mailbox, uid)
 
 
-@when("Bridge startas om")
+@when("Bridge is restarted")
 def restart(env):
     env.connections_before_restart = env.fake.connections_total
     run(env, env.fake.drop_all())
 
 
-@then("ska väntan ha gått ut utan fel")
+@then("the wait should have timed out without an error")
 def timed_out(env):
     assert env.error is None, env.error
     assert env.result["timed_out"] is True
     assert env.result["messages"] == []
 
 
-@then(parsers.parse('ska bevakningen fortfarande bevaka "{mailbox}" utan fel'))
+@then(parsers.parse('the watcher should still watch "{mailbox}" without errors'))
 def still_watching(env, mailbox):
     run(env, __import__("asyncio").sleep(0.3))
     assert env.watcher.status(mailbox)["last_error"] is None
     assert env.watcher.is_watching(mailbox)
 
 
-@then(parsers.parse('ska händelsekön för "{mailbox}" innehålla mejlet med ämnet "{subject}"'))
+@then(parsers.parse('the event queue for "{mailbox}" should contain the email with the subject "{subject}"'))
 def queue_has(env, mailbox, subject):
     eventually(env, lambda: subject in [m["subject"] for m in env.watcher.recent_events(mailbox)],
                timeout=2, what=f"mejlet {subject!r} i kön")
 
 
-@then(parsers.parse('ska bevakningen ha återanslutit till "{mailbox}" utan fel'))
+@then(parsers.parse('the watcher should have reconnected to "{mailbox}" without errors'))
 def reconnected(env, mailbox):
     eventually(env, lambda: env.fake.connections_total > env.connections_before_restart
                and env.watcher.is_watching(mailbox), timeout=4, what="återanslutningen")

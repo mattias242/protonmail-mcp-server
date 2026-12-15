@@ -52,7 +52,7 @@ def _call(state, tool, args):
         imap_drafts.append_draft = original
 
 
-@given(parsers.parse('INBOX har ett mejl med UID "{uid}" med svarsadressen "{reply_to}"'))
+@given(parsers.parse('INBOX has an email with UID "{uid}" with the reply address "{reply_to}"'))
 def original_with_reply_to(state, uid, reply_to):
     raw = _raw({
         "From": "kund@exempel.se", "Reply-To": _decode(reply_to), "To": "me@proton.me",
@@ -61,44 +61,44 @@ def original_with_reply_to(state, uid, reply_to):
     state["app_setup"].append(lambda app: setattr(app.imap, "get_message", AsyncMock(return_value=raw)))
 
 
-@given(parsers.parse('Drafts har ett utkast med UID "{uid}" till "{to}"'))
+@given(parsers.parse('Drafts has a draft with UID "{uid}" to "{to}"'))
 def draft_to(state, uid, to):
     raw = _raw({"From": "me@proton.me", "To": _decode(to), "Subject": "Hej", "Message-ID": "<d@proton.me>"})
     state["app_setup"].append(lambda app: setattr(app.imap, "get_message", AsyncMock(return_value=raw)))
 
 
-@when(parsers.parse('LLM:en skickar ett mejl till adressen "{to}"'))
+@when(parsers.parse('the LLM sends an email to the address "{to}"'))
 def llm_sends(state, to):
     _call(state, "send_email", {"to": _decode(to), "subject": "Hej", "body": "Hej"})
 
 
-@when(parsers.parse('LLM:en svarar på UID "{uid}" i "{mailbox}"'))
+@when(parsers.parse('the LLM replies to UID "{uid}" in "{mailbox}"'))
 def llm_replies(state, uid, mailbox):
     _call(state, "reply_to_email", {"uid": uid, "mailbox": mailbox, "body": "Tack"})
 
 
-@when(parsers.parse('LLM:en skapar ett svarsutkast till UID "{uid}" i "{mailbox}"'))
+@when(parsers.parse('the LLM creates a reply draft to UID "{uid}" in "{mailbox}"'))
 def llm_reply_draft(state, uid, mailbox):
     _call(state, "create_reply_draft", {"uid": uid, "mailbox": mailbox, "body": "Tack"})
 
 
-@when(parsers.parse('LLM:en vidarebefordrar UID "{uid}" i "{mailbox}" till adressen "{to}"'))
+@when(parsers.parse('the LLM forwards UID "{uid}" in "{mailbox}" to the address "{to}"'))
 def llm_forwards(state, uid, mailbox, to):
     _call(state, "forward_email", {"uid": uid, "mailbox": mailbox, "to": _decode(to)})
 
 
-@when(parsers.parse('LLM:en skickar utkastet med UID "{uid}"'))
+@when(parsers.parse('the LLM sends the draft with UID "{uid}"'))
 def llm_sends_draft(state, uid):
     _call(state, "send_draft", {"uid": uid, "mailbox": "Drafts"})
 
 
 @when(parsers.parse(
-    'LLM:en skapar ett utkast till "{to}" med hemlig kopia till adressen "{bcc}"'
+    'the LLM creates a draft to "{to}" with a blind copy to the address "{bcc}"'
 ))
 def llm_creates_draft(state, to, bcc):
     _call(state, "create_draft", {"to": to, "bcc": _decode(bcc), "subject": "Hej", "body": "Hej"})
 
 
-@then("ska inget utkast ha sparats")
+@then("no draft should have been saved")
 def no_draft(state):
     assert state["appends"] == []

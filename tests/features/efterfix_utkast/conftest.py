@@ -87,7 +87,7 @@ def latest_draft(bridge):
 # --- Given -------------------------------------------------------------------
 
 
-@given(parsers.parse('mitt konto är "{account}"'), target_fixture="ctx")
+@given(parsers.parse('my account is "{account}"'), target_fixture="ctx")
 def account_ctx(account, bridge_pair, captured):
     ctx = MagicMock()
     app = ctx.request_context.lifespan_context
@@ -96,14 +96,14 @@ def account_ctx(account, bridge_pair, captured):
     return ctx
 
 
-@given(parsers.parse('att Bridge svarar NO på "{command}"'))
+@given(parsers.parse('Bridge answers NO to "{command}"'))
 def bridge_refuses(bridge, command):
     bridge.refuse[command] = "operation failed"
 
 
 @given(
     parsers.parse(
-        'ett mejl i INBOX från "{sender}" med ämnet "{subject}" och bilagan "{filename}"'
+        'an email in INBOX from "{sender}" with the subject "{subject}" and the attachment "{filename}"'
     ),
     target_fixture="original",
 )
@@ -120,7 +120,7 @@ def original_with_attachment(bridge, sender, subject, filename):
 
 
 @given(
-    parsers.parse('ett utkast från Proton med det interna id:t "{internal_id}" till "{to}"'),
+    parsers.parse('a draft from Proton with the internal id "{internal_id}" to "{to}"'),
     target_fixture="draft",
 )
 def proton_draft_to(bridge, internal_id, to):
@@ -140,7 +140,7 @@ def proton_draft_to(bridge, internal_id, to):
     }
 
 
-@given(parsers.parse('att SMTP-servern vägrar "{addr}"'))
+@given(parsers.parse('the SMTP server refuses "{addr}"'))
 def smtp_refuses(captured, addr):
     captured.refused[addr] = (550, "no such user")
 
@@ -148,32 +148,32 @@ def smtp_refuses(captured, addr):
 # --- Then --------------------------------------------------------------------
 
 
-@then(parsers.parse("ska Drafts innehålla {count:d} utkast"))
+@then(parsers.parse("Drafts should contain {count:d} drafts"))
 def drafts_count(bridge, count):
     assert len(bridge.messages("Drafts")) == count
 
 
-@then(parsers.parse('utkastets text ska innehålla "{text}"'))
+@then(parsers.parse('the draft\'s text should contain "{text}"'))
 def draft_text(bridge, text):
     assert text in latest_draft(bridge).get_body(("plain",)).get_content()
 
 
-@then(parsers.parse('ska anropet misslyckas med meddelandet "{text}"'))
+@then(parsers.parse('the call should fail with the message "{text}"'))
 def call_failed(outcome, text):
     assert "error" in outcome, f"inget fel: {outcome.get('result')!r}"
     assert text in str(outcome["error"])
 
 
-@then("inget UID STORE eller UID EXPUNGE ska ha skickats")
+@then("no UID STORE or UID EXPUNGE should have been sent")
 def no_store_or_expunge(bridge):
     assert not {"UID STORE", "UID EXPUNGE", "EXPUNGE"} & set(bridge.names())
 
 
-@when("jag skickar utkastet")
+@when("I send the draft")
 def send_the_draft(ctx, outcome, draft):
     run(outcome, send_draft(ctx, uid=draft["uid"], mailbox="Drafts"))
 
 
-@then("inget mejl ska ha skickats")
+@then("no email should have been sent")
 def nothing_sent(captured):
     assert captured.sent == []

@@ -43,26 +43,26 @@ def eventually(env, predicate, timeout=5.0):
     run(env, wait())
 
 
-@given("att Bridge inte går att nå")
+@given("Bridge cannot be reached")
 def unreachable(env):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         env.port = s.getsockname()[1]
 
 
-@given("en Bridge med IDLE där INBOX har mejlen 1, 2 och 3")
+@given("a Bridge with IDLE where INBOX has the emails 1, 2 and 3")
 def bridge(env):
     env.fake = FakeIdleBridge()
     env.fake.add_box("INBOX", [1, 2, 3])
     env.port = run(env, env.fake.start())
 
 
-@given("att PROTONMAIL_WATCH_ENABLED är false")
+@given("PROTONMAIL_WATCH_ENABLED is false")
 def disabled(env):
     env.overrides["watch_enabled"] = False
 
 
-@when("servern startar")
+@when("the server starts")
 def server_starts(env):
     settings = Settings(username="u", password="p", imap_port=env.port, imap_timeout=2,
                         attachment_dir=env.tmp / "bilagor", _env_file=None, **env.overrides)
@@ -77,47 +77,47 @@ def server_starts(env):
     run(env, enter())
 
 
-@when("servern stängs")
+@when("the server is closed")
 def server_stops(env):
     env.tasks = list(env.app.watcher._tasks.values())
     cm, env.cm = env.cm, None
     run(env, cm.__aexit__(None, None, None))
 
 
-@then("ska uppstarten ha gått på under en halv sekund")
+@then("the start-up should have taken under half a second")
 def fast(env):
     assert env.elapsed < 0.5
 
 
-@then("ska sessionen ha en bevakning av INBOX som inte är ansluten")
+@then("the session should have a watcher of INBOX that is not connected")
 def watcher_not_connected(env):
     assert env.app.watcher.mailboxes == ["INBOX"]
     assert env.app.watcher.is_watching("INBOX") is False
 
 
-@then("ska bevakningen av INBOX ansluta")
+@then("the watcher of INBOX should connect")
 def connects(env):
     eventually(env, lambda: env.app.watcher.is_watching("INBOX"))
 
 
-@then("ska inga bevakningsuppgifter vara kvar")
+@then("no watcher tasks should remain")
 def no_tasks(env):
     assert env.tasks and all(t.done() for t in env.tasks)
     assert not [t for t in asyncio.all_tasks(env.loop) if "protonmail-watch" in t.get_name()]
 
 
-@then("ska Bridge inte ha några öppna anslutningar")
+@then("Bridge should have no open connections")
 def closed(env):
     eventually(env, lambda: env.fake.open_connections == 0)
 
 
-@then("ska sessionen ha en bevakning som är avstängd")
+@then("the session should have a watcher that is switched off")
 def watcher_disabled(env):
     assert env.app.watcher.enabled is False
     assert env.app.watcher._tasks == {}
 
 
-@then("ska Bridge inte ha fått någon anslutning")
+@then("Bridge should not have received any connection")
 def no_connection(env):
     run(env, asyncio.sleep(0.1))
     assert env.fake.connections_total == 0

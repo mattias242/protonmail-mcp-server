@@ -4,11 +4,11 @@ Feature: Integrationstester körs bara när man ber om dem
   eftersom test_smtp.py skickar ett riktigt mejl när .env finns.
 
   Scenario: pytest utan filter samlar inte in integrationstester
-    When jag samlar in testerna med "pytest"
-    Then ska inget insamlat test ligga i tests/integration
-    And ska enhetstester ha samlats in
+    When I collect the tests with "pytest"
+    Then no collected test should be in tests/integration
+    And unit tests should have been collected
 
   Scenario: pytest -m integration samlar in integrationstesterna
-    When jag samlar in testerna med "pytest -m integration"
-    Then ska tests/integration/test_smtp.py ha samlats in
-    And ska inget insamlat test ligga utanför tests/integration
+    When I collect the tests with "pytest -m integration"
+    Then tests/integration/test_smtp.py should have been collected
+    And no collected test should be outside tests/integration

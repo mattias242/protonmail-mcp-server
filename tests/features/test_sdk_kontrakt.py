@@ -15,63 +15,63 @@ def state():
     return {}
 
 
-@when("en MCP-klient ansluter och listar verktyg, resurser, resursmallar och promptar")
+@when("an MCP client connects and lists tools, resources, resource templates and prompts")
 def connect_and_list(monkeypatch, state):
     state["listing"] = asyncio.run(kontrakt.listing(monkeypatch))
 
 
-@then("ska serverInfo, instruktionerna och förmågorna vara som i facitfilen")
+@then("serverInfo, the instructions and the capabilities should be as in the snapshot file")
 def server_matches(state):
     kontrakt.check("server", state["listing"]["server"])
 
 
-@then("ska verktygens namn, titlar, scheman och annoteringar vara som i facitfilen")
+@then("the tools' names, titles, schemas and annotations should be as in the snapshot file")
 def tools_match(state):
     assert len(state["listing"]["tools"]) == 29
     kontrakt.check("tools", state["listing"]["tools"])
 
 
-@then("ska resurserna, resursmallarna och promptarna vara som i facitfilen")
+@then("the resources, resource templates and prompts should be as in the snapshot file")
 def resources_match(state):
     for section in ("resources", "resourceTemplates", "prompts"):
         kontrakt.check(section, state["listing"][section])
 
 
-@when("en MCP-klient gör anrop som ger fel")
+@when("an MCP client makes calls that give errors")
 def make_errors(monkeypatch, state):
     state["errors"] = asyncio.run(kontrakt.errors(monkeypatch))
 
 
-@then("ska felen vara som i facitfilen")
+@then("the errors should be as in the snapshot file")
 def errors_match(state):
     kontrakt.check("errors", state["errors"])
 
 
-@then("ska serverns egna felmeddelanden nå klienten i sin helhet")
+@then("the server's own error messages should reach the client in full")
 def own_errors_intact(state):
     for key, phrase in kontrakt.OWN_ERRORS.items():
         assert phrase in kontrakt.error_text(state["errors"][key]), key
 
 
-@then("ska inget resursfel ha ett engelskt prefix från SDK:n")
+@then("no resource error should have an English prefix from the SDK")
 def no_sdk_prefix(state):
     for key, result in state["errors"].items():
         if key.startswith("resurs_"):
             assert not kontrakt.error_text(result).startswith(kontrakt.SDK_PREFIXES), key
 
 
-@given("servern är skrivskyddad")
+@given("the server is read-only")
 def read_only(state):
     state["read_only"] = True
 
 
-@when(parsers.parse('en MCP-klient anropar "{tool}"'))
+@when(parsers.parse('an MCP client calls "{tool}"'))
 def call_tool(monkeypatch, state, tool):
     args = {"to": "anna@exempel.se", "subject": "Hej", "body": "Hej Anna"}
     state["result"] = asyncio.run(kontrakt.policy_refusal(monkeypatch, tool, args))
 
 
-@then(parsers.parse('ska anropet ge ett fel som nämner "{text}"'))
+@then(parsers.parse('the call should give an error that mentions "{text}"'))
 def refused(state, text):
     result = state["result"]
     message = result.get("text") or result.get("mcp_error", "")
@@ -79,13 +79,13 @@ def refused(state, text):
     assert text in message, message
 
 
-@then(parsers.parse('ska felet inte börja med "{prefix}"'))
+@then(parsers.parse('the error should not start with "{prefix}"'))
 def no_prefix(state, prefix):
     result = state["result"]
     assert not (result.get("text") or result.get("mcp_error", "")).startswith(prefix)
 
 
-@then("ska ingen verktygsbeskrivning ha docstringens indrag eller tomma rader i slutet")
+@then("no tool description should have the docstring's indentation or trailing blank lines")
 def descriptions_are_clean(state):
     # Python 3.13+ tar bort docstringens indrag vid kompileringen, 3.12 gör det inte;
     # modellen ska få samma text oavsett vilken Python servern körs med

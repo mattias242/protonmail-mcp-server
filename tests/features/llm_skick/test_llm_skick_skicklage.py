@@ -6,7 +6,7 @@ from pytest_bdd import given, parsers, scenarios, then
 scenarios("llm_skick_skicklage.feature")
 
 
-@given(parsers.parse('Bridge sparar utkast i Drafts med UID "{uid}"'))
+@given(parsers.parse('Bridge saves drafts in Drafts with UID "{uid}"'))
 def bridge_saves_drafts(state, monkeypatch, uid):
     from protonmail_mcp import imap_drafts
 
@@ -27,18 +27,18 @@ def bridge_saves_drafts(state, monkeypatch, uid):
     state["app_setup"].append(setup)
 
 
-@then(parsers.parse('ska felet hänvisa till "{a}", "{b}" och "{c}"'))
+@then(parsers.parse('the error should point to "{a}", "{b}" and "{c}"'))
 def error_mentions(state, a, b, c):
     text = str(state["error"])
     for name in (a, b, c):
         assert name in text
 
 
-@then("ska utkastet ha sparats i Drafts")
+@then("the draft should have been saved in Drafts")
 def draft_saved(state):
     assert len(state["saved_drafts"]) == 1
 
 
-@then("ska anropet inte ha vägrats av skickläget")
+@then("the call should not have been refused by the send mode")
 def not_refused_by_send_mode(state):
     assert "PROTONMAIL_SEND_MODE" not in str(state["error"] or "")

@@ -4,11 +4,11 @@ Feature: Skickläge (PROTONMAIL_SEND_MODE)
   så att inget mejl går iväg utan att jag själv har granskat och skickat det.
 
   Scenario Outline: I läget draft_only vägras allt som skickar, med hänvisning till utkasten
-    Given servern körs med inställningen "send_mode" satt till "draft_only"
-    When LLM:en anropar verktyget "<verktyg>"
-    Then ska anropet vägras med ett fel som nämner "PROTONMAIL_SEND_MODE=draft_only"
-    And ska felet hänvisa till "create_draft", "create_reply_draft" och "create_forward_draft"
-    And ska Bridge inte ha kontaktats
+    Given the server runs with the setting "send_mode" set to "draft_only"
+    When the LLM calls the tool "<verktyg>"
+    Then the call should be refused with an error that mentions "PROTONMAIL_SEND_MODE=draft_only"
+    And the error should point to "create_draft", "create_reply_draft" and "create_forward_draft"
+    And Bridge should not have been contacted
 
     Examples:
       | verktyg        |
@@ -18,23 +18,23 @@ Feature: Skickläge (PROTONMAIL_SEND_MODE)
       | send_draft     |
 
   Scenario: I läget draft_only får LLM:en skapa utkast
-    Given servern körs med inställningen "send_mode" satt till "draft_only"
-    And Bridge sparar utkast i Drafts med UID "12"
-    When LLM:en anropar verktyget "create_draft"
-    Then ska verktyget svara utan fel
-    And ska utkastet ha sparats i Drafts
+    Given the server runs with the setting "send_mode" set to "draft_only"
+    And Bridge saves drafts in Drafts with UID "12"
+    When the LLM calls the tool "create_draft"
+    Then the tool should answer without an error
+    And the draft should have been saved in Drafts
 
   Scenario: I läget draft_only vägrar SMTP-klienten även om ett verktyg skulle glömmas
-    Given en SMTP-klient för ett konto med inställningen "send_mode" satt till "draft_only"
-    When koden direkt i SMTP-klienten skickar ett mejl till "anna@exempel.se"
-    Then ska anropet vägras med ett fel som nämner "PROTONMAIL_SEND_MODE=draft_only"
-    And ska Bridge inte ha kontaktats
+    Given an SMTP client for an account with the setting "send_mode" set to "draft_only"
+    When the code directly in the SMTP client sends an email to "anna@exempel.se"
+    Then the call should be refused with an error that mentions "PROTONMAIL_SEND_MODE=draft_only"
+    And Bridge should not have been contacted
 
   Scenario Outline: I läget disabled vägras både skick och utkast
-    Given servern körs med inställningen "send_mode" satt till "disabled"
-    When LLM:en anropar verktyget "<verktyg>"
-    Then ska anropet vägras med ett fel som nämner "PROTONMAIL_SEND_MODE=disabled"
-    And ska Bridge inte ha kontaktats
+    Given the server runs with the setting "send_mode" set to "disabled"
+    When the LLM calls the tool "<verktyg>"
+    Then the call should be refused with an error that mentions "PROTONMAIL_SEND_MODE=disabled"
+    And Bridge should not have been contacted
 
     Examples:
       | verktyg              |
@@ -46,11 +46,11 @@ Feature: Skickläge (PROTONMAIL_SEND_MODE)
       | update_draft         |
 
   Scenario: I läget disabled fungerar flytt och märkning som vanligt
-    Given servern körs med inställningen "send_mode" satt till "disabled"
-    When LLM:en anropar verktyget "move_email"
-    Then ska anropet inte ha vägrats av skickläget
+    Given the server runs with the setting "send_mode" set to "disabled"
+    When the LLM calls the tool "move_email"
+    Then the call should not have been refused by the send mode
 
   Scenario: Standardläget skickar som förut
-    Given en SMTP-klient för ett konto utan begränsningar
-    When koden direkt i SMTP-klienten skickar ett mejl till "anna@exempel.se"
-    Then ska mejlet ha skickats till "anna@exempel.se"
+    Given an SMTP client for an account without limits
+    When the code directly in the SMTP client sends an email to "anna@exempel.se"
+    Then the email should have been sent to "anna@exempel.se"

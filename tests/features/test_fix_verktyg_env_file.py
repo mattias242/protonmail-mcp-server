@@ -22,7 +22,7 @@ def clean_env(monkeypatch):
 
 
 @given(
-    parsers.parse('en projektkatalog vars .env har användarnamnet "{username}"'),
+    parsers.parse('a project directory whose .env has the user name "{username}"'),
     target_fixture="project_root",
 )
 def project_with_env(tmp_path, username):
@@ -36,14 +36,14 @@ def project_with_env(tmp_path, username):
     return root
 
 
-@given("att arbetskatalogen är en annan katalog utan .env")
+@given("the working directory is another directory without .env")
 def other_cwd(tmp_path, monkeypatch):
     cwd = tmp_path / "annanstans"
     cwd.mkdir()
     monkeypatch.chdir(cwd)
 
 
-@given(parsers.parse('att arbetskatalogen har en .env med användarnamnet "{username}"'))
+@given(parsers.parse('the working directory has a .env with the user name "{username}"'))
 def cwd_with_env(tmp_path, monkeypatch, username):
     cwd = tmp_path / "annanstans"
     cwd.mkdir()
@@ -51,7 +51,7 @@ def cwd_with_env(tmp_path, monkeypatch, username):
     monkeypatch.chdir(cwd)
 
 
-@when("inställningarna laddas", target_fixture="settings")
+@when("the settings are loaded", target_fixture="settings")
 def load_settings(project_root):
     path = project_root / "src" / "protonmail_mcp" / "config.py"
     spec = importlib.util.spec_from_file_location("fix_verktyg_config_copy", path)
@@ -60,6 +60,6 @@ def load_settings(project_root):
     return module.Settings()
 
 
-@then(parsers.parse('ska användarnamnet vara "{username}"'))
+@then(parsers.parse('the user name should be "{username}"'))
 def username_is(settings, username):
     assert settings.username == username

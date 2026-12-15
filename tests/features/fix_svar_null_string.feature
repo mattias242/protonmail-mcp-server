@@ -4,11 +4,11 @@ Feature: Strängen "null" som HTML-text
   så att innehållet inte tyst försvinner.
 
   Scenario: send_email med HTML-texten "null"
-    Given en MCP-klient med attrapp för SMTP
-    When jag anropar verktyget send_email med HTML-texten "null"
-    Then ska SMTP-klienten få HTML-texten "null"
+    Given an MCP client with a stand-in for SMTP
+    When I call the tool send_email with the HTML text "null"
+    Then the SMTP client should get the HTML text "null"
 
   Scenario: reply_to_email med HTML-texten "null"
-    Given en MCP-klient med attrapp för SMTP
-    When jag anropar verktyget reply_to_email med HTML-texten "null"
-    Then ska SMTP-klientens HTML-text börja med "null"
+    Given an MCP client with a stand-in for SMTP
+    When I call the tool reply_to_email with the HTML text "null"
+    Then the SMTP client's HTML text should start with "null"

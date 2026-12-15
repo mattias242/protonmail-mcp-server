@@ -5,20 +5,20 @@ Feature: Ett mejl räknas som mitt eget bara om det bevisligen skickats från ko
   som förfalskaren skrev i To.
 
   Scenario: Ett förfalskat mejl "från mig" till en lookalike-adress
-    Given mitt konto är "me@proton.me"
-    And att mejlet med UID "3" i "INBOX" är från "me@proton.me" till "ekonomi@pr0ton-me.com" och märkt "X-Pm-Origin: external"
-    When jag svarar på UID "3" i "INBOX"
-    Then ska svaret inte skickas till "ekonomi@pr0ton-me.com"
-    And ska svaret skickas till "me@proton.me"
+    Given my account is "me@proton.me"
+    And the email with UID "3" in "INBOX" is from "me@proton.me" to "ekonomi@pr0ton-me.com" and marked "X-Pm-Origin: external"
+    When I reply to UID "3" in "INBOX"
+    Then the reply should not be sent to "ekonomi@pr0ton-me.com"
+    And the reply should be sent to "me@proton.me"
 
   Scenario: Ett eget skickat mejl går till sin mottagare
-    Given mitt konto är "me@proton.me"
-    And att mejlet med UID "3" i "Sent" är från "me@proton.me" till "anna@example.com" och märkt "X-Pm-Origin: internal"
-    When jag svarar på UID "3" i "Sent"
-    Then ska svaret skickas till "anna@example.com"
+    Given my account is "me@proton.me"
+    And the email with UID "3" in "Sent" is from "me@proton.me" to "anna@example.com" and marked "X-Pm-Origin: internal"
+    When I reply to UID "3" in "Sent"
+    Then the reply should be sent to "anna@example.com"
 
   Scenario: Ett eget mejl utan märkning som finns i Sent går till sin mottagare
-    Given mitt konto är "me@proton.me"
-    And att mejlet med UID "3" i "INBOX" är från "me@proton.me" till "anna@example.com" och samma Proton-mejl finns i Sent
-    When jag svarar på UID "3" i "INBOX"
-    Then ska svaret skickas till "anna@example.com"
+    Given my account is "me@proton.me"
+    And the email with UID "3" in "INBOX" is from "me@proton.me" to "anna@example.com" and the same Proton email is in Sent
+    When I reply to UID "3" in "INBOX"
+    Then the reply should be sent to "anna@example.com"

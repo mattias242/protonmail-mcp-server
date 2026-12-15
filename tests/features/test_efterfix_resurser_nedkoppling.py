@@ -36,12 +36,12 @@ def state(monkeypatch):
     return {"uris": [], "sent": sent}
 
 
-@given(parsers.parse('att en riktig klientsession prenumererar på "{first}" och "{second}"'))
+@given(parsers.parse('a real client session subscribes to "{first}" and "{second}"'))
 def subscribes(state, first, second):
     state["uris"] = [first, second]
 
 
-@when("klienten kopplar ner")
+@when("the client disconnects")
 def disconnects(monkeypatch, state):
     async def run():
         async with client_session(monkeypatch, message_handler=Collector()) as session:
@@ -55,13 +55,13 @@ def disconnects(monkeypatch, state):
     asyncio.run(run())
 
 
-@then("ska ingen session finnas kvar i prenumerationsregistret")
+@then("no session should remain in the subscription registry")
 def registry_empty(state):
     assert len(state["during"]) == 1, "prenumerationen registrerades inte"
     assert state["after"] == [], "sessionen glömdes inte när den stängdes (fäster kroken på _exit_stack?)"
     assert state["hooked_after"] == set()
 
 
-@then("ska ingen notis ha skickats")
+@then("no notification should have been sent")
 def nothing_sent(state):
     assert state["sent"] == []

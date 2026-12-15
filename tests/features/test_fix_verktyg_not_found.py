@@ -12,7 +12,7 @@ from protonmail_mcp.tools import messages  # noqa: F401 — registrerar verktyge
 scenarios("fix_verktyg_not_found.feature")
 
 
-@given(parsers.parse('att mappen "{mailbox}" inte har något brev med UID "{uid}"'))
+@given(parsers.parse('the mailbox "{mailbox}" has no email with UID "{uid}"'))
 def no_such_message(mock_ctx, mailbox, uid):
     imap = mock_ctx.request_context.lifespan_context.imap
     imap.get_message.return_value = None
@@ -20,7 +20,7 @@ def no_such_message(mock_ctx, mailbox, uid):
 
 
 @when(
-    parsers.parse('jag anropar {tool_name} med uid "{uid}" i mappen "{mailbox}"'),
+    parsers.parse('I call {tool_name} with uid "{uid}" in the mailbox "{mailbox}"'),
     target_fixture="outcome",
 )
 def call_tool(mock_ctx, tool_name, uid, mailbox):
@@ -32,7 +32,7 @@ def call_tool(mock_ctx, tool_name, uid, mailbox):
         return {"result": None, "error": e}
 
 
-@then(parsers.parse('ska anropet misslyckas med meddelandet "{message}"'))
+@then(parsers.parse('the call should fail with the message "{message}"'))
 def fails_with(outcome, message):
     assert outcome["error"] is not None, f"förväntade fel, fick {outcome['result']!r}"
     assert message in str(outcome["error"])

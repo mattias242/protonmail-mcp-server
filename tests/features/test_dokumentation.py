@@ -14,7 +14,7 @@ def context():
     return {}
 
 
-@given("README.md och den registrerade servern")
+@given("README.md and the registered server")
 def readme_and_server(context):
     context["readme"] = docs.README.read_text(encoding="utf-8")
     context["tools"] = asyncio.run(docs.registered_tools())
@@ -22,7 +22,7 @@ def readme_and_server(context):
     context["prompts"] = asyncio.run(docs.registered_prompts())
 
 
-@given("CLAUDE.md och källkoden")
+@given("CLAUDE.md and the source code")
 def claude_md_and_source(context):
     context["claude_md"] = docs.CLAUDE_MD.read_text(encoding="utf-8")
 
@@ -34,13 +34,13 @@ def _diff(documented, actual) -> str:
     )
 
 
-@then("ska verktygstabellerna i README.md innehålla exakt serverns verktyg")
+@then("the tool tables in README.md should contain exactly the server's tools")
 def tools_match(context):
     documented = docs.documented_tools(context["readme"])
     assert set(documented) == set(context["tools"]), _diff(documented, context["tools"])
 
 
-@then("ska effektkolumnen för varje verktyg stämma med verktygets annoteringar")
+@then("the effect column for every tool should match the tool's annotations")
 def effects_match(context):
     documented = docs.documented_tools(context["readme"])
     wrong = {
@@ -51,14 +51,14 @@ def effects_match(context):
     assert not wrong, f"fel effekt (README, annoteringar): {wrong}"
 
 
-@then("ska inställningstabellen i README.md innehålla exakt inställningarna i config.py")
+@then("the settings table in README.md should contain exactly the settings in config.py")
 def settings_match(context):
     documented = docs.documented_settings(context["readme"])
     expected = docs.expected_settings()
     assert set(documented) == set(expected), _diff(documented, expected)
 
 
-@then("ska varje inställnings standardvärde stämma med config.py")
+@then("every setting's default should match config.py")
 def defaults_match(context):
     documented = docs.documented_settings(context["readme"])
     wrong = {
@@ -69,19 +69,19 @@ def defaults_match(context):
     assert not wrong, f"fel standardvärde (README, config.py): {wrong}"
 
 
-@then("ska resurstabellen i README.md innehålla exakt serverns resurser och resursmallar")
+@then("the resource table in README.md should contain exactly the server's resources and resource templates")
 def resources_match(context):
     documented = docs.documented_names(context["readme"], docs.RESOURCES_SECTION)
     assert documented == context["resources"], _diff(documented, context["resources"])
 
 
-@then("ska prompttabellen i README.md innehålla exakt serverns promptar")
+@then("the prompt table in README.md should contain exactly the server's prompts")
 def prompts_match(context):
     documented = docs.documented_names(context["readme"], docs.PROMPTS_SECTION)
     assert documented == context["prompts"], _diff(documented, context["prompts"])
 
 
-@then("ska modulkartan i CLAUDE.md innehålla exakt modulerna i src/protonmail_mcp")
+@then("the module map in CLAUDE.md should contain exactly the modules in src/protonmail_mcp")
 def modules_match(context):
     documented = docs.documented_modules(context["claude_md"])
     actual = docs.source_modules()

@@ -16,7 +16,7 @@ def _decode(text: str) -> str:
 
 
 @given(
-    parsers.parse('ett mejl med textbilagan "{filename}" med innehållet "{content}"'),
+    parsers.parse('an email with the text attachment "{filename}" with the content "{content}"'),
     target_fixture="raw",
 )
 def mail_with_text_attachment(attachment_env, filename, content):  # noqa: F811
@@ -28,7 +28,7 @@ def mail_with_text_attachment(attachment_env, filename, content):  # noqa: F811
     )))
 
 
-@when(parsers.parse("LLM:en läser bilaga {index:d} direkt"), target_fixture="result")
+@when(parsers.parse("the LLM reads attachment {index:d} directly"), target_fixture="result")
 def read_attachment(raw, index):
     ctx = MagicMock()
     ctx.request_context.lifespan_context.imap = AsyncMock()
@@ -36,27 +36,27 @@ def read_attachment(raw, index):
     return asyncio.run(get_attachment(ctx, uid="1", mailbox="INBOX", index=index, save=False))
 
 
-@then(parsers.parse('ska innehållet vara "{text}"'))
+@then(parsers.parse('the content should be "{text}"'))
 def content_is(result, text):
     assert result["encoding"] == "text"
     assert result["content"] == text
 
 
-@then("ska svaret ha untrusted_content_notice")
+@then("the response should have untrusted_content_notice")
 def has_notice(result):
     assert "opålitligt" in result["untrusted_content_notice"]
 
 
-@then(parsers.parse("ska sanitized ange att {count:d} tecken togs bort ur innehållet"))
+@then(parsers.parse("sanitized should say that {count:d} characters were removed from the content"))
 def sanitized_count(result, count):
     assert result["sanitized"] == {"content": count}
 
 
-@then("ska sanitized vara tom")
+@then("sanitized should be empty")
 def sanitized_empty(result):
     assert result["sanitized"] == {}
 
 
-@then(parsers.parse('ska filnamnet i svaret vara "{name}"'))
+@then(parsers.parse('the file name in the response should be "{name}"'))
 def filename_is(result, name):
     assert result["filename"] == name

@@ -4,11 +4,11 @@ Feature: Tydligt fel när ett brev inte finns
   i stället för ett tomt svar som ser ut som att ingenting hände.
 
   Scenario: Hämta ett brev med ett UID som inte finns
-    Given att mappen "Archive" inte har något brev med UID "999"
-    When jag anropar get_email med uid "999" i mappen "Archive"
-    Then ska anropet misslyckas med meddelandet "Inget meddelande med UID 999 i Archive"
+    Given the mailbox "Archive" has no email with UID "999"
+    When I call get_email with uid "999" in the mailbox "Archive"
+    Then the call should fail with the message "Inget meddelande med UID 999 i Archive"
 
   Scenario: Hämta headers för ett UID som inte finns
-    Given att mappen "INBOX" inte har något brev med UID "999"
-    When jag anropar get_email_headers med uid "999" i mappen "INBOX"
-    Then ska anropet misslyckas med meddelandet "Inget meddelande med UID 999 i INBOX"
+    Given the mailbox "INBOX" has no email with UID "999"
+    When I call get_email_headers with uid "999" in the mailbox "INBOX"
+    Then the call should fail with the message "Inget meddelande med UID 999 i INBOX"

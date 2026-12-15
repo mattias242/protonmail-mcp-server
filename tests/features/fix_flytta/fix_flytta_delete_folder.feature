@@ -4,24 +4,24 @@ Feature: Ta bort en mapp eller etikett
   eftersom Bridge tar bort den ändå och en etikett då försvinner från alla mejl.
 
   Scenario: En tom mapp tas bort
-    Given att mappen "Folders/Gammalt" finns och är tom
-    When jag tar bort mappen "Folders/Gammalt"
-    Then ska verktyget svara att det lyckades
-    And ska Bridge ha fått "DELETE" med "Folders/Gammalt"
+    Given the folder "Folders/Gammalt" exists and is empty
+    When I delete the folder "Folders/Gammalt"
+    Then the tool should answer that it succeeded
+    And Bridge should have received "DELETE" with "Folders/Gammalt"
 
   Scenario: En mapp med mejl tas inte bort
-    Given att mejlet med UID "3" ligger i "Folders/Projekt"
-    When jag tar bort mappen "Folders/Projekt"
-    Then ska verktyget ge ett fel som nämner "inte tom"
-    And ska Bridge inte ha fått något skrivkommando
+    Given the email with UID "3" is in "Folders/Projekt"
+    When I delete the folder "Folders/Projekt"
+    Then the tool should give an error that mentions "inte tom"
+    And Bridge should not have received any write command
 
   Scenario: En etikett med mejl tas bort när jag uttryckligen ber om det
-    Given att mejlet med UID "3" ligger i "Labels/Kvitton"
-    When jag tar bort mappen "Labels/Kvitton" med force
-    Then ska verktyget svara att det lyckades
-    And ska Bridge ha fått "DELETE" med "Labels/Kvitton"
+    Given the email with UID "3" is in "Labels/Kvitton"
+    When I delete the folder "Labels/Kvitton" with force
+    Then the tool should answer that it succeeded
+    And Bridge should have received "DELETE" with "Labels/Kvitton"
 
   Scenario: En mapp som inte finns ger ett tydligt fel
-    When jag tar bort mappen "Folders/Finns-inte"
-    Then ska verktyget ge ett fel som nämner "Folders/Finns-inte"
-    And ska Bridge inte ha fått något skrivkommando
+    When I delete the folder "Folders/Finns-inte"
+    Then the tool should give an error that mentions "Folders/Finns-inte"
+    And Bridge should not have received any write command

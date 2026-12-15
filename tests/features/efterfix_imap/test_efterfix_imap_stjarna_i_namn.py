@@ -31,18 +31,18 @@ def tcp():
     loop.close()
 
 
-@given(parsers.parse('en riktig anslutning till en Bridge med mapparna "{a}", "{b}" och "{c}"'))
+@given(parsers.parse('a real connection to a Bridge with the mailboxes "{a}", "{b}" and "{c}"'))
 def bridge_with(tcp, a, b, c):
     for name in (a, b, c):
         tcp.fake.add_mailbox(name, ["Ett brev"])
 
 
-@when("jag listar mapparna över anslutningen", target_fixture="names")
+@when("I list the mailboxes over the connection", target_fixture="names")
 def list_folders(tcp):
     return [m["name"] for m in tcp.run(tcp.client.list_mailboxes())]
 
 
-@when("jag listar mejlen i varje listad mapp över anslutningen")
+@when("I list the emails in every listed mailbox over the connection")
 def list_each(tcp):
     for m in tcp.run(tcp.client.list_mailboxes()):
         try:
@@ -51,16 +51,16 @@ def list_each(tcp):
             tcp.errors.append(str(e))
 
 
-@then(parsers.parse('ska mapparna "{a}", "{b}" och "{c}" listas'))
+@then(parsers.parse('the mailboxes "{a}", "{b}" and "{c}" should be listed'))
 def listed(names, a, b, c):
     assert sorted(names) == sorted([a, b, c])
 
 
-@then(parsers.parse('ska ingen mapp heta "{name}"'))
+@then(parsers.parse('no mailbox should be called "{name}"'))
 def not_listed(names, name):
     assert name not in names
 
 
-@then("ska varje mapp gå att öppna")
+@then("every mailbox should be openable")
 def all_open(tcp):
     assert tcp.errors == []

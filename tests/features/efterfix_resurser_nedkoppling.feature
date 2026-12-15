@@ -5,7 +5,7 @@ Feature: En session som kopplar ner glöms direkt
   eftersom en server som körs länge annars samlar på sig döda sessioner.
 
   Scenario: Registret är tomt innan någon notis har skickats
-    Given att en riktig klientsession prenumererar på "mailbox://INBOX" och "email://INBOX/42"
-    When klienten kopplar ner
-    Then ska ingen session finnas kvar i prenumerationsregistret
-    And ska ingen notis ha skickats
+    Given a real client session subscribes to "mailbox://INBOX" and "email://INBOX/42"
+    When the client disconnects
+    Then no session should remain in the subscription registry
+    And no notification should have been sent

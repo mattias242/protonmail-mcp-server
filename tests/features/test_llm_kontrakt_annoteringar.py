@@ -19,7 +19,7 @@ def listed(monkeypatch):
     return run
 
 
-@when("klienten listar verktygen", target_fixture="tools")
+@when("the client lists the tools", target_fixture="tools")
 def list_tools(listed):
     return {t.name: t for t in asyncio.run(listed())}
 
@@ -29,14 +29,14 @@ def _hint(tools, name, hint):
     return sdk.wire(tools[name].annotations).get(hint)
 
 
-@then("ska varje verktyg ha en titel")
+@then("every tool should have a title")
 def every_tool_has_title(tools):
     for tool in tools.values():
         assert tool.title, tool.name
         assert tool.annotations is not None and tool.annotations.title == tool.title, tool.name
 
 
-@then("ska varje verktyg ha annoteringar för läs-endast, destruktiv, idempotent och öppen värld")
+@then("every tool should have annotations for read-only, destructive, idempotent and open world")
 def every_tool_has_hints(tools):
     for tool in tools.values():
         ann = sdk.wire(tool.annotations)
@@ -45,34 +45,34 @@ def every_tool_has_hints(tools):
             assert isinstance(hint, bool), tool.name
 
 
-@then(parsers.parse("ska {name:w} vara läs-endast"))
+@then(parsers.parse("{name:w} should be read-only"))
 def read_only(tools, name):
     assert _hint(tools, name, "readOnlyHint") is True
     assert _hint(tools, name, "destructiveHint") is False
 
 
-@then(parsers.parse("ska {name:w} inte nå omvärlden"))
+@then(parsers.parse("{name:w} should not reach the outside world"))
 def closed_world(tools, name):
     assert _hint(tools, name, "openWorldHint") is False
 
 
-@then(parsers.parse("ska {name:w} nå omvärlden"))
+@then(parsers.parse("{name:w} should reach the outside world"))
 def open_world(tools, name):
     assert _hint(tools, name, "openWorldHint") is True
 
 
-@then(parsers.parse("ska {name:w} inte vara destruktivt"))
+@then(parsers.parse("{name:w} should not be destructive"))
 def not_destructive(tools, name):
     assert _hint(tools, name, "readOnlyHint") is False
     assert _hint(tools, name, "destructiveHint") is False
 
 
-@then(parsers.parse("ska {name:w} vara destruktivt"))
+@then(parsers.parse("{name:w} should be destructive"))
 def destructive(tools, name):
     assert _hint(tools, name, "readOnlyHint") is False
     assert _hint(tools, name, "destructiveHint") is True
 
 
-@then(parsers.parse("ska {name:w} vara idempotent"))
+@then(parsers.parse("{name:w} should be idempotent"))
 def idempotent(tools, name):
     assert _hint(tools, name, "idempotentHint") is True

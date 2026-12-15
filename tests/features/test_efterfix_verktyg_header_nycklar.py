@@ -9,7 +9,7 @@ scenarios("efterfix_verktyg_header_nycklar.feature")
 
 
 @given(parsers.parse(
-    'att brevet med UID "{uid}" i "{mailbox}" har Message-ID "{msgid}" och Reply-To "{reply_to}"'
+    'the email with UID "{uid}" in "{mailbox}" has Message-ID "{msgid}" and Reply-To "{reply_to}"'
 ))
 def message_with_headers(mock_ctx, uid, mailbox, msgid, reply_to):
     # Samma form som IMAPClient._parse_headers ger: gemener, bindestreck kvar
@@ -21,17 +21,17 @@ def message_with_headers(mock_ctx, uid, mailbox, msgid, reply_to):
     }
 
 
-@when(parsers.parse('jag hämtar headers för brevet med UID "{uid}" i "{mailbox}"'),
+@when(parsers.parse('I fetch the headers for the email with UID "{uid}" in "{mailbox}"'),
       target_fixture="result")
 def fetch_headers(mock_ctx, uid, mailbox):
     return asyncio.run(get_email_headers(mock_ctx, uid=uid, mailbox=mailbox))
 
 
-@then(parsers.parse('ska svaret ha {key} "{value}"'))
+@then(parsers.parse('the response should have {key} "{value}"'))
 def has_key(result, key, value):
     assert result.get(key) == value
 
 
-@then("ska inga nycklar i svaret innehålla bindestreck")
+@then("no keys in the response should contain hyphens")
 def no_dashes(result):
     assert not [k for k in result if "-" in k]

@@ -4,8 +4,8 @@ Feature: Radera ett meddelande
   för att rensa min brevlåda. Borttaget hamnar i papperskorgen (Trash).
 
   Scenario: Radera meddelande med giltigt UID
-    Given att jag är ansluten till IMAP-servern
-    And meddelande med UID "99" finns i INBOX
-    When jag anropar delete_email med uid "99"
-    Then ska borttagningen ha lyckats
-    And IMAP-klienten ska ha anropat delete_message med UID "99" utan permanent radering
+    Given I am connected to the IMAP server
+    And message with UID "99" exists in INBOX
+    When I call delete_email with uid "99"
+    Then the deletion should have succeeded
+    And the IMAP client should have called delete_message with UID "99" without permanent deletion

@@ -4,27 +4,27 @@ Feature: Bilagekatalogen är lika svår att kapa på Linux som på macOS
   så att en fil inte kan bytas ut och en symlänk inte kan smita igenom bara för att filsystemet eller användaren är en annan.
 
   Background:
-    Given en bilagekatalog med filen "offert.pdf"
+    Given an attachment directory with the file "offert.pdf"
 
   Scenario: En fil som byts mot en ny fil med samma inodnummer skickas inte
-    Given att "offert.pdf" efter kontrollen byts mot en ny fil som återanvänder inodnumret
-    When jag försöker skicka "offert.pdf" som bilaga
-    Then ska sändningen avvisas med ett fel som nämner "ändrades"
+    Given "offert.pdf" is swapped after the check for a new file that reuses the inode number
+    When I try to send "offert.pdf" as an attachment
+    Then the send should be rejected with an error that mentions "ändrades"
 
   Scenario: Som root räknas ingen symlänk som systemets egen
-    Given att servern körs som root
-    And att bilagekatalogen nås via symlänken "via" som ägs av root
-    When jag försöker skicka "offert.pdf" som bilaga
-    Then ska sändningen avvisas med ett fel som nämner "symlänk"
+    Given the server runs as root
+    And the attachment directory is reached via the symlink "via" owned by root
+    When I try to send "offert.pdf" as an attachment
+    Then the send should be rejected with an error that mentions "symlänk"
 
   Scenario: En root-ägd symlänk i en katalog som andra kan skriva i avvisas
-    Given att bilagekatalogen nås via symlänken "delad/via" som ägs av root
-    And att katalogen "delad" har rättigheterna 777
-    When jag försöker skicka "offert.pdf" som bilaga
-    Then ska sändningen avvisas med ett fel som nämner "symlänk"
+    Given the attachment directory is reached via the symlink "delad/via" owned by root
+    And the directory "delad" has mode 777
+    When I try to send "offert.pdf" as an attachment
+    Then the send should be rejected with an error that mentions "symlänk"
 
   Scenario: Systemets egna symlänkar, som /var på macOS, fungerar fortfarande
-    Given att servern inte körs som root
-    And att bilagekatalogen nås via symlänken "system/via" som ägs av root
-    When jag försöker skicka "offert.pdf" som bilaga
-    Then ska en bilaga med namnet "offert.pdf" ha byggts
+    Given the server does not run as root
+    And the attachment directory is reached via the symlink "system/via" owned by root
+    When I try to send "offert.pdf" as an attachment
+    Then an attachment with the name "offert.pdf" should have been built

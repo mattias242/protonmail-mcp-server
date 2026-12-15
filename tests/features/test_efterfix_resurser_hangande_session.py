@@ -40,12 +40,12 @@ class _Scripted:
         self.sent.append(str(uri))
 
 
-@given(parsers.parse('att en session som slutat läsa och en session som läser prenumererar på mappresursen för "{mailbox}"'))
+@given(parsers.parse('a session that has stopped reading and a session that reads subscribe to the mailbox resource for "{mailbox}"'))
 def slow_and_fast(state, mailbox):
     state["mailbox"] = mailbox
 
 
-@when(parsers.parse('servern meddelar att mappresursen för "{mailbox}" har ändrats tills den hängande sessionen nått tre tidsgränser i rad'))
+@when(parsers.parse('the server reports that the mailbox resource for "{mailbox}" has changed until the hanging session has hit three time limits in a row'))
 def notify_until_forgotten(monkeypatch, state, caplog, mailbox):
     uri = resources.mailbox_uri(mailbox)
     fast = Collector()
@@ -74,18 +74,18 @@ def notify_until_forgotten(monkeypatch, state, caplog, mailbox):
     state["log"] = caplog.text
 
 
-@given(parsers.parse('att en session prenumererar på mappresursen för "{mailbox}"'))
+@given(parsers.parse('a session subscribes to the mailbox resource for "{mailbox}"'))
 def one_session(state, mailbox):
     state["mailbox"] = mailbox
 
 
-@given("att notisen till den hinner ta för lång tid två gånger, sedan lyckas, och sedan tar för lång tid två gånger till")
+@given("the notification to it takes too long twice, then succeeds, and then takes too long twice more")
 def scripted(state):
     state["session"] = _Scripted([True, True, False, True, True])
     subscriptions.registry.subscribe(state["session"], resources.mailbox_uri(state["mailbox"]))
 
 
-@when(parsers.parse('servern meddelar att mappresursen för "{mailbox}" har ändrats fem gånger'))
+@when(parsers.parse('the server reports that the mailbox resource for "{mailbox}" has changed five times'))
 def notify_five(mailbox):
     async def run():
         for _ in range(5):
@@ -94,23 +94,23 @@ def notify_five(mailbox):
     asyncio.run(run())
 
 
-@then("ska den hängande sessionens prenumerationer vara borttagna")
+@then("the hanging session's subscriptions should be removed")
 def slow_forgotten(state):
     assert state["slow"] not in state["left"], f"glömdes inte efter {state['sent']} notiser"
     assert len(state["left"]) == 1
 
 
-@then("ska det loggas att sessionen glömts")
+@then("it should be logged that the session was forgotten")
 def logged(state):
     assert "gånger i rad" in state["log"] and "tas bort" in state["log"], state["log"]
 
 
-@then("ska sessionen som läser fortfarande prenumerera och ha fått varje notis")
+@then("the session that reads should still subscribe and have got every notification")
 def fast_ok(state):
     assert state["fast_received"] == [resources.mailbox_uri(state["mailbox"])] * state["sent"]
 
 
-@then(parsers.parse('ska sessionen fortfarande prenumerera på mappresursen för "{mailbox}"'))
+@then(parsers.parse('the session should still subscribe to the mailbox resource for "{mailbox}"'))
 def still_subscribed(state, mailbox):
     assert subscriptions.registry.subscribers(resources.mailbox_uri(mailbox)) == [
         (state["session"], resources.mailbox_uri(mailbox))

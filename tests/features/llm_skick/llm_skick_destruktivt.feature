@@ -5,11 +5,11 @@ Feature: Spärr mot destruktiva ändringar (PROTONMAIL_ALLOW_DESTRUCTIVE)
   så att ett mejl med dolda instruktioner inte kan få den att förstöra min brevlåda.
 
   Scenario Outline: Med spärren vägras varje destruktivt verktyg innan Bridge kontaktas
-    Given servern körs med inställningen "allow_destructive" satt till "false"
-    When LLM:en anropar verktyget "<verktyg>"
-    Then ska anropet vägras med ett fel som nämner "PROTONMAIL_ALLOW_DESTRUCTIVE=false"
-    And ska felet nämna "<verktyg>"
-    And ska Bridge inte ha kontaktats
+    Given the server runs with the setting "allow_destructive" set to "false"
+    When the LLM calls the tool "<verktyg>"
+    Then the call should be refused with an error that mentions "PROTONMAIL_ALLOW_DESTRUCTIVE=false"
+    And the error should mention "<verktyg>"
+    And Bridge should not have been contacted
 
     Examples:
       | verktyg       |
@@ -21,21 +21,21 @@ Feature: Spärr mot destruktiva ändringar (PROTONMAIL_ALLOW_DESTRUCTIVE)
       | update_draft  |
 
   Scenario: Med spärren vägras även permanent radering ur Trash
-    Given servern körs med inställningen "allow_destructive" satt till "false"
-    When LLM:en raderar UID "5" i "Trash" permanent
-    Then ska anropet vägras med ett fel som nämner "PROTONMAIL_ALLOW_DESTRUCTIVE=false"
-    And ska Bridge inte ha kontaktats
+    Given the server runs with the setting "allow_destructive" set to "false"
+    When the LLM deletes UID "5" in "Trash" permanently
+    Then the call should be refused with an error that mentions "PROTONMAIL_ALLOW_DESTRUCTIVE=false"
+    And Bridge should not have been contacted
 
   Scenario: Felet säger vad LLM:en kan göra i stället
-    Given servern körs med inställningen "allow_destructive" satt till "false"
-    When LLM:en anropar verktyget "update_draft"
-    Then ska felet nämna "create_draft"
-    And ska felet nämna "Inget har ändrats"
+    Given the server runs with the setting "allow_destructive" set to "false"
+    When the LLM calls the tool "update_draft"
+    Then the error should mention "create_draft"
+    And the error should mention "Inget har ändrats"
 
   Scenario Outline: Med spärren fungerar skrivningar som inte förstör något
-    Given servern körs med inställningen "allow_destructive" satt till "false"
-    When LLM:en anropar verktyget "<verktyg>"
-    Then ska anropet inte ha vägrats av spärren mot destruktiva ändringar
+    Given the server runs with the setting "allow_destructive" set to "false"
+    When the LLM calls the tool "<verktyg>"
+    Then the call should not have been refused by the guard against destructive changes
 
     Examples:
       | verktyg         |
@@ -46,20 +46,20 @@ Feature: Spärr mot destruktiva ändringar (PROTONMAIL_ALLOW_DESTRUCTIVE)
       | send_email      |
 
   Scenario: Med spärren och draft_only får LLM:en läsa och skriva utkast men inte skicka
-    Given servern körs med inställningen "allow_destructive" satt till "false"
-    And inställningen "send_mode" är satt till "draft_only"
-    And Bridge sparar nya utkast i Drafts med UID "12"
-    When LLM:en anropar verktyget "create_draft"
-    Then ska verktyget svara utan fel
-    And ska ett nytt utkast ha sparats i Drafts
+    Given the server runs with the setting "allow_destructive" set to "false"
+    And the setting "send_mode" is set to "draft_only"
+    And Bridge saves new drafts in Drafts with UID "12"
+    When the LLM calls the tool "create_draft"
+    Then the tool should answer without an error
+    And a new draft should have been saved in Drafts
 
   Scenario: Spärren gäller även om ett verktyg skulle glömma den
-    Given en IMAP-klient för ett konto med inställningen "allow_destructive" satt till "false"
-    When koden direkt i IMAP-klienten flyttar UID "5" i "INBOX" till "Archive"
-    Then ska anropet vägras med ett fel som nämner "PROTONMAIL_ALLOW_DESTRUCTIVE=false"
-    And ska Bridge inte ha kontaktats
+    Given an IMAP client for an account with the setting "allow_destructive" set to "false"
+    When the code directly in the IMAP client moves UID "5" in "INBOX" to "Archive"
+    Then the call should be refused with an error that mentions "PROTONMAIL_ALLOW_DESTRUCTIVE=false"
+    And Bridge should not have been contacted
 
   Scenario: Utan inställningen flyttar och raderar servern som förut
-    Given servern körs utan begränsningar
-    When LLM:en anropar verktyget "move_email"
-    Then ska anropet inte ha vägrats av spärren mot destruktiva ändringar
+    Given the server runs without limits
+    When the LLM calls the tool "move_email"
+    Then the call should not have been refused by the guard against destructive changes
