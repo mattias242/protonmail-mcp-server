@@ -7,7 +7,7 @@ from . import _get_app, READ_ONLY, tool
 from ._types import Mailbox, OptionalStr
 from .messages import _with_mailbox
 
-# Storleksgräns i byte; None = inget villkor
+# Size limit in bytes; None = no condition
 _Size = Annotated[int | None, Field(ge=0)]
 
 
@@ -91,7 +91,7 @@ async def search_emails(
             sökvärde, mappen finns inte, eller Bridge avvisade sökningen.
     """
     app = _get_app(ctx)
-    # Nya filter skickas bara när de är satta
+    # New filters are only sent when they are set
     extra = {
         name: value
         for name, value in {

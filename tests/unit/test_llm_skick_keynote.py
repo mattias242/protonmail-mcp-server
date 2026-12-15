@@ -1,4 +1,4 @@
-"""Spärren för *.key släpper igenom Keynote-presentationer (zip), inget annat."""
+"""The block on *.key lets Keynote presentations (zip) through, nothing else."""
 import pytest
 
 from protonmail_mcp.attachments import AttachmentStore, load_for_sending

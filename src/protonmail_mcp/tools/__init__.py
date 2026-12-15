@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 def _get_app(ctx: Context) -> AppContext:
-    """Hämta AppContext från MCP Context."""
+    """Get the AppContext from the MCP Context."""
     return ctx.request_context.lifespan_context
 
 
@@ -28,26 +28,26 @@ def tool(
     idempotent: bool,
     open_world: bool,
 ) -> Callable[[F], F]:
-    """Registrera ett verktyg på servern med titel och annoteringar.
+    """Register a tool on the server with a title and annotations.
 
-    Alla verktyg registreras härigenom. Klassningen måste anges uttryckligen
-    (inga standardvärden), så att ett nytt verktyg inte blir felmärkt av
-    misstag — MCP:s egna standardvärden är destructiveHint=True och
-    openWorldHint=True. tests/unit/test_llm_kontrakt_annoteringar.py har
-    tabellen över hur varje verktyg är klassat.
+    Every tool is registered through here. The classification must be given
+    explicitly (no defaults), so that a new tool is not mislabelled by
+    mistake — MCP's own defaults are destructiveHint=True and
+    openWorldHint=True. tests/unit/test_llm_kontrakt_annoteringar.py has
+    the table of how every tool is classified.
 
-    - read_only: ändrar ingenting (varken brevlåda eller filer)
-    - destructive: kan radera, flytta, ersätta eller ta bort något, eller
-      gör något som inte kan ångras (skick)
-    - idempotent: samma anrop igen ändrar inget mer
-    - open_world: når omvärlden (skickar mejl till andra)
+    - read_only: changes nothing (neither mailbox nor files)
+    - destructive: can delete, move, replace or remove something, or does
+      something that cannot be undone (sending)
+    - idempotent: the same call again changes nothing more
+    - open_world: reaches the outside world (sends email to others)
 
-    Servern får funktionen omsluten av with_error_messages (tools/_errors.py):
-    undantag blir begripliga fel på svenska i stället för interna texter och
-    stackspår. Verktyg som inte är read_only omsluts också av notify_after,
-    som efter ett lyckat anrop meddelar prenumeranterna på de resurser som
-    ändrades (subscriptions.TOOL_CHANGES). Funktionen själv returneras oförändrad, så att den kan
-    anropas direkt i tester.
+    The server gets the function wrapped in with_error_messages (tools/_errors.py):
+    exceptions become understandable errors instead of internal texts and
+    stack traces. Tools that are not read_only are also wrapped in notify_after,
+    which after a successful call notifies the subscribers of the resources
+    that changed (subscriptions.TOOL_CHANGES). The function itself is returned
+    unchanged, so that it can be called directly in tests.
     """
     annotations = ToolAnnotations(
         title=title,
@@ -61,8 +61,8 @@ def tool(
         wrapped = with_error_messages(fn, fn.__name__, open_world=open_world)
         if not read_only:
             wrapped = notify_after(wrapped, fn.__name__)
-        # Samma beskrivning på alla Python-versioner: 3.13+ tar bort docstringens
-        # indrag vid kompileringen, 3.12 gör det inte
+        # The same description on every Python version: 3.13+ removes the docstring's
+        # indentation at compile time, 3.12 does not
         description = inspect.cleandoc(fn.__doc__ or "")
         mcp.tool(name=fn.__name__, title=title, description=description, annotations=annotations)(wrapped)
         return fn
@@ -71,13 +71,13 @@ def tool(
 
 
 def notify_after(fn: Callable[..., Any], tool_name: str) -> Callable[..., Any]:
-    """Efter-anrop-krok: notiser till prenumeranter när verktyget lyckats.
+    """After-call hook: notifications to subscribers when the tool succeeded.
 
-    Notiserna skickas i bakgrunden (subscriptions.notify_soon), så att
-    verktygssvaret aldrig väntar på en långsam session. Ett fel i kroken
-    loggas och påverkar aldrig verktygets svar; ett fel i verktyget släpps
-    igenom orört och ger ingen notis. Signatur och docstring behålls
-    (functools.wraps), så att SDK:n bygger samma schema.
+    The notifications are sent in the background (subscriptions.notify_soon), so
+    that the tool response never waits for a slow session. An error in the hook
+    is logged and never affects the tool's response; an error in the tool is
+    passed through untouched and gives no notification. Signature and docstring
+    are kept (functools.wraps), so that the SDK builds the same schema.
     """
 
     @functools.wraps(fn)
@@ -87,7 +87,7 @@ def notify_after(fn: Callable[..., Any], tool_name: str) -> Callable[..., Any]:
             from .. import subscriptions
 
             subscriptions.notify_after_tool(tool_name, fn, args, kwargs, result)
-        except Exception as exc:  # noqa: BLE001 — notisen får aldrig fälla verktyget
+        except Exception as exc:  # noqa: BLE001 — the notification must never fail the tool
             logger.warning("Notiser efter %s kunde inte schemaläggas: %s", tool_name, exc)
         return result
 

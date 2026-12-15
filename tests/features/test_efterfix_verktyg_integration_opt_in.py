@@ -1,7 +1,7 @@
-"""BDD: integrationstester kräver -m integration (efterfix-verktyg).
+"""BDD: integration tests require -m integration (efterfix-verktyg).
 
-Testerna kör bara pytest --collect-only i en underprocess; inget test i
-tests/integration körs och Bridge kontaktas aldrig.
+The tests only run pytest --collect-only in a subprocess; no test in
+tests/integration runs and Bridge is never contacted.
 """
 import shlex
 import subprocess
@@ -24,29 +24,29 @@ def _collect(extra: list[str]) -> list[str]:
     return [line for line in proc.stdout.splitlines() if "::" in line]
 
 
-@when(parsers.parse('jag samlar in testerna med "{command}"'), target_fixture="collected")
+@when(parsers.parse('I collect the tests with "{command}"'), target_fixture="collected")
 def collect(command):
     args = shlex.split(command)
     assert args[0] == "pytest"
     return _collect(args[1:])
 
 
-@then("ska inget insamlat test ligga i tests/integration")
+@then("no collected test should be in tests/integration")
 def none_integration(collected):
     assert not [t for t in collected if t.startswith("tests/integration/")]
 
 
-@then("ska enhetstester ha samlats in")
+@then("unit tests should have been collected")
 def has_unit(collected):
     assert any(t.startswith("tests/unit/") for t in collected)
 
 
-@then("ska tests/integration/test_smtp.py ha samlats in")
+@then("tests/integration/test_smtp.py should have been collected")
 def has_smtp(collected):
     assert any(t.startswith("tests/integration/test_smtp.py::") for t in collected)
 
 
-@then("ska inget insamlat test ligga utanför tests/integration")
+@then("no collected test should be outside tests/integration")
 def only_integration(collected):
     assert collected
     assert all(t.startswith("tests/integration/") for t in collected)

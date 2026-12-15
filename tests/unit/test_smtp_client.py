@@ -310,8 +310,8 @@ async def test_recipient_addresses_not_logged(settings: Settings, mock_smtp, cap
             bcc="secret@example.com",
         )
 
-    # Granskningsloggen (protonmail_mcp.audit) har adresserna avsiktligt;
-    # SMTP-klientens vanliga logg får inte ha dem
+    # The audit log (protonmail_mcp.audit) has the addresses deliberately;
+    # the SMTP client's ordinary log must not have them
     log_text = "\n".join(r.getMessage() for r in caplog.records if r.name == "protonmail_mcp.smtp_client")
     assert "alice@example.com" not in log_text
     assert "charlie@example.com" not in log_text
@@ -326,7 +326,7 @@ async def test_recipient_addresses_not_logged(settings: Settings, mock_smtp, cap
 
 
 async def test_send_email_smtp_exception(settings: Settings, mock_smtp):
-    """SMTPException vid send_message ska bubbla upp."""
+    """An SMTPException in send_message is to bubble up."""
     smtp_cls, smtp_instance = mock_smtp
     smtp_instance.send_message = AsyncMock(
         side_effect=aiosmtplib.SMTPException("Server rejected")
@@ -342,7 +342,7 @@ async def test_send_email_smtp_exception(settings: Settings, mock_smtp):
 
 
 async def test_send_email_login_failure(settings: Settings, mock_smtp):
-    """SMTPAuthenticationError vid login ska bubbla upp."""
+    """An SMTPAuthenticationError in login is to bubble up."""
     smtp_cls, smtp_instance = mock_smtp
     smtp_instance.login = AsyncMock(
         side_effect=aiosmtplib.SMTPAuthenticationError(535, "Authentication failed")
@@ -358,7 +358,7 @@ async def test_send_email_login_failure(settings: Settings, mock_smtp):
 
 
 def test_build_message_empty_to_list():
-    """_build_message med tom to_list sätter ingen To-header (tom är ogiltig)."""
+    """_build_message with an empty to_list sets no To header (an empty one is invalid)."""
     msg = _build_message(
         from_addr="sender@test.com",
         to_list=[],
@@ -374,7 +374,7 @@ def test_build_message_empty_to_list():
 
 
 async def test_send_email_rejects_crlf_in_subject(settings: Settings, mock_smtp):
-    """Subject med \\n ska ge ValueError."""
+    """A subject with \\n is to give a ValueError."""
     smtp_cls, smtp_instance = mock_smtp
     client = SMTPClient(settings)
 
@@ -387,7 +387,7 @@ async def test_send_email_rejects_crlf_in_subject(settings: Settings, mock_smtp)
 
 
 async def test_send_email_rejects_crlf_in_to(settings: Settings, mock_smtp):
-    """To-adress med \\r\\n ska ge ValueError."""
+    """A To address with \\r\\n is to give a ValueError."""
     smtp_cls, smtp_instance = mock_smtp
     client = SMTPClient(settings)
 
@@ -400,7 +400,7 @@ async def test_send_email_rejects_crlf_in_to(settings: Settings, mock_smtp):
 
 
 async def test_send_email_rejects_invalid_email(settings: Settings, mock_smtp):
-    """Ogiltig e-postadress ska ge ValueError."""
+    """An invalid email address is to give a ValueError."""
     smtp_cls, smtp_instance = mock_smtp
     client = SMTPClient(settings)
 
@@ -413,7 +413,7 @@ async def test_send_email_rejects_invalid_email(settings: Settings, mock_smtp):
 
 
 async def test_validate_subject_too_long(settings: Settings, mock_smtp):
-    """Ett orimligt långt ämne (över sanitetsgränsen) ska ge ValueError."""
+    """An unreasonably long subject (over the sanity limit) is to give a ValueError."""
     smtp_cls, smtp_instance = mock_smtp
     client = SMTPClient(settings)
 
@@ -443,7 +443,7 @@ def test_ssl_cert_none_when_verify_ssl_false():
 
 def test_ssl_cert_required_when_ca_cert_provided(tmp_path):
     """verify_ssl=True + smtp_ca_cert → CERT_REQUIRED + load_verify_locations anropad."""
-    # Skapa en dummy CA-fil (behöver inte vara giltig för att testa att den laddas)
+    # Create a dummy CA file (it does not need to be valid to test that it is loaded)
     ca_file = tmp_path / "bridge.pem"
     ca_file.write_text("dummy")
 

@@ -1,4 +1,4 @@
-"""Enhetstester för de nya filtren i search_messages/search_emails (feat-sok)."""
+"""Unit tests for the new filters in search_messages/search_emails (feat-sok)."""
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -27,21 +27,21 @@ def _uids(result):
 
 
 # ---------------------------------------------------------------------------
-# Sökkriterier för TEXT/BODY
+# Search criteria for TEXT/BODY
 # ---------------------------------------------------------------------------
 class TestTextSearchCriteria:
     def test_ascii_term_is_sent_as_is(self):
         assert _text_search_criteria("TEXT", "offert", "text") == ['TEXT', '"offert"']
 
     def test_non_ascii_term_also_searches_quoted_printable(self):
-        # Bridge söker i den okodade brödtexten, där "ö" står som =C3=B6
+        # Bridge searches the undecoded body, where "ö" is written =C3=B6
         command = " ".join(_text_search_criteria("BODY", "behöver", "body"))
         assert 'BODY "beh=C3=B6ver"' in command
         assert 'BODY "behöver"' in command
         assert command.startswith("OR ")
 
     def test_capitalised_variant_of_non_ascii_letter(self):
-        # Bridge viker bara ASCII: Ö (=C3=96) och ö (=C3=B6) är olika byte
+        # Bridge folds only ASCII: Ö (=C3=96) and ö (=C3=B6) are different bytes
         command = " ".join(_text_search_criteria("TEXT", "örebro", "text"))
         assert '"=C3=96rebro"' in command
         assert '"=C3=B6rebro"' in command
@@ -52,7 +52,7 @@ class TestTextSearchCriteria:
         assert criteria.count("OR") == keys - 1
 
     def test_decomposed_input_is_normalised(self):
-        # macOS skriver ofta "ö" som o + kombinerande trema
+        # macOS often writes "ö" as o + a combining diaeresis
         command = " ".join(_text_search_criteria("TEXT", "möte", "text"))
         assert '"m=C3=B6te"' in command
 

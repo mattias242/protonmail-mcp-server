@@ -1,4 +1,4 @@
-"""Enhetstester: lyssnarna körs som egna uppgifter som stop() städar (R4-3)."""
+"""Unit tests: the listeners run as tasks of their own that stop() cleans up (R4-3)."""
 import asyncio
 import logging
 

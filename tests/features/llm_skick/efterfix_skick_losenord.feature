@@ -1,12 +1,12 @@
-Feature: Bridge-lösenordet maskeras i fel även i omskriven eller kapad form
-  Som användare som låter en LLM läsa felmeddelandena
-  vill jag att Bridge-lösenordet aldrig syns i ett fel
-  även om det står URL-kodat, med hopslagna blanksteg eller kapat.
+Feature: The Bridge password is masked in errors even in a rewritten or truncated form
+  As a user who lets an LLM read the error messages
+  I want the Bridge password never to show in an error
+  even if it appears URL-encoded, with collapsed spaces or truncated.
 
-  Scenario Outline: Lösenordet maskeras i felet till modellen
-    Given Bridge-lösenordet är "<lösenord>"
-    When ett verktyg får ett anslutningsfel vars text innehåller lösenordet <form>
-    Then ska felet till modellen inte innehålla någon del av lösenordet
+  Scenario Outline: The password is masked in the error to the model
+    Given the Bridge password is "<lösenord>"
+    When a tool gets a connection error whose text contains the password <form>
+    Then the error to the model should not contain any part of the password
 
     Examples:
       | lösenord                  | form                                 |

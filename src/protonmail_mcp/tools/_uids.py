@@ -6,8 +6,8 @@ from ..imap_bulk import MAX_UIDS
 
 
 def _number_to_str(value: Any) -> Any:
-    # Klienter skickar ibland UID:n som tal (42 eller [1, 5]); valideringen av
-    # själva värdet görs sedan i imap_client/imap_bulk med svenska felmeddelanden
+    # Clients sometimes send UIDs as numbers (42 or [1, 5]); the value itself is
+    # then validated in imap_client/imap_bulk with Swedish error messages
     if isinstance(value, int) and not isinstance(value, bool):
         return str(value)
     return value
@@ -15,9 +15,9 @@ def _number_to_str(value: Any) -> Any:
 
 Uid = Annotated[str, BeforeValidator(_number_to_str)]
 
-# Ett UID som sträng, eller en lista med 1–100 UID:n ur samma mapp.
-# Annotationen är inte `str`, så SDK:n json-tolkar en sträng som ser ut som
-# en lista ('["1", "5"]') — det är avsiktligt; "42" förblir strängen "42".
+# One UID as a string, or a list of 1–100 UIDs from the same mailbox.
+# The annotation is not `str`, so the SDK JSON-parses a string that looks like
+# a list ('["1", "5"]') — that is intended; "42" stays the string "42".
 UidArg = Annotated[
     Uid | Annotated[list[Uid], Field(min_length=1, max_length=MAX_UIDS)],
     BeforeValidator(_number_to_str),

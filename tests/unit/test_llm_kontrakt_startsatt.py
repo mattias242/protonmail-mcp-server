@@ -1,4 +1,4 @@
-"""Enhetstester: python -m protonmail_mcp.server registrerar alla verktyg (llm-kontrakt)."""
+"""Unit tests: python -m protonmail_mcp.server registers all tools (llm-kontrakt)."""
 import runpy
 import warnings
 

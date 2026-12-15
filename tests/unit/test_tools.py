@@ -1,4 +1,4 @@
-"""Unit-tester för MCP tool-funktioner i tools/."""
+"""Unit tests for the MCP tool functions in tools/."""
 import pytest
 from unittest.mock import MagicMock, AsyncMock
 
@@ -18,7 +18,7 @@ from protonmail_mcp.tools.folders import create_folder, delete_folder, rename_fo
 
 @pytest.fixture
 def mock_ctx():
-    """Skapa en mock Context med AppContext (imap + smtp)."""
+    """Create a mock Context with an AppContext (imap + smtp)."""
     ctx = MagicMock()
     ctx.request_context.lifespan_context.imap = AsyncMock()
     ctx.request_context.lifespan_context.smtp = AsyncMock()
@@ -241,7 +241,7 @@ class TestGetEmailHeaders:
         mock_ctx.request_context.lifespan_context.imap.get_message_headers.assert_called_once_with(
             "INBOX", "42"
         )
-        # efterfix-rensning (F2): get_email_headers har samma märkning som get_email
+        # efterfix-rensning (F2): get_email_headers has the same marking as get_email
         assert result.pop("untrusted_content_notice")
         assert result.pop("sanitized") == {}
         assert result.pop("suspicious_content") == []

@@ -48,4 +48,4 @@ def test_tone_with_control_characters_is_refused():
 def test_reply_prompt_reads_without_marking_read():
     text = _text(prompts.svara_pa_mejl(uid="7", mailbox="INBOX"))
     assert "get_email" in text
-    assert "send_draft" in text  # nämns som det som INTE ska göras
+    assert "send_draft" in text  # mentioned as what is NOT to be done

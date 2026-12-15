@@ -1,4 +1,4 @@
-"""BDD-steg för efterfix_utkast_skicka_mottagare.feature (send_draft och dolda mottagare)."""
+"""BDD steps for efterfix_utkast_skicka_mottagare.feature (send_draft and hidden recipients)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then
@@ -14,8 +14,7 @@ def _header(name: str, value: str) -> str:
 
 @given(
     parsers.re(
-        r'ett utkast i Drafts till "(?P<to>(?:[^"\\]|\\.)*)" med kopia "(?P<cc>(?:[^"\\]|\\.)*)" '
-        r'och hemlig kopia "(?P<bcc>(?:[^"\\]|\\.)*)"'
+        r'a draft in Drafts to "(?P<to>(?:[^"\\]|\\.)*)" with a copy "(?P<cc>(?:[^"\\]|\\.)*)" and a blind copy "(?P<bcc>(?:[^"\\]|\\.)*)"'
     ),
     target_fixture="draft",
 )
@@ -32,27 +31,27 @@ def raw_draft(bridge, to, cc, bcc):
     return {"uid": bridge.add("Drafts", raw, ("\\Draft", "\\Seen")), "raw": raw}
 
 
-@given(parsers.parse('att utkastet har en extra rubrik "{line}"'))
+@given(parsers.parse('the draft has an extra header "{line}"'))
 def extra_header(bridge, draft, line):
     entry = bridge.messages("Drafts")[int(draft["uid"])]
     head, _, body = entry["raw"].partition(b"\r\n\r\n")
     entry["raw"] = head + b"\r\n" + line.encode() + b"\r\n\r\n" + body
 
 
-@then(parsers.parse('SMTP-mottagarna ska vara "{recipients}"'))
+@then(parsers.parse('the SMTP recipients should be "{recipients}"'))
 def smtp_recipients(captured, recipients):
     assert captured.recipients == [r.strip() for r in recipients.split(",")]
 
 
-@then(parsers.parse('svaret ska ange mottagarna to "{to}", cc "{cc}" och bcc "{bcc}"'))
+@then(parsers.parse('the response should give the recipients to "{to}", cc "{cc}" and bcc "{bcc}"'))
 def result_recipients(outcome, to, cc, bcc):
     assert "error" not in outcome, outcome.get("error")
     assert outcome["result"]["recipients"] == {"to": [to], "cc": [cc], "bcc": [bcc]}
 
 
-@then("get_email på utkastet ska ha visat samma mottagare som skickades")
+@then("get_email on the draft should have shown the same recipients that were sent to")
 def shown_equals_sent(ctx, bridge, draft, outcome):
-    # Utkastet är borta ur Drafts efter skicket; granska samma råtext igen
+    # The draft is gone from Drafts after the send; review the same raw text again
     uid = bridge.add("INBOX", draft["raw"])
     shown = asyncio.run(get_email(ctx, uid=uid, mailbox="INBOX"))["addresses"]
     assert {k: [a for _, a in shown[k]] for k in ("to", "cc", "bcc")} == outcome["result"]["recipients"]

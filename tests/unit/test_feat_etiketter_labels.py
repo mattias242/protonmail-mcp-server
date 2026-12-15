@@ -1,4 +1,4 @@
-"""imap_labels: add_label, remove_label och stjärnmärkning mot en låtsas-Bridge med etikettsemantik."""
+"""imap_labels: add_label, remove_label and starring against a fake Bridge with label semantics."""
 import pytest
 
 from protonmail_mcp import imap_labels
@@ -137,13 +137,13 @@ class TestRemoveLabel:
         searches = bridge.sent("SEARCH")
         assert len(searches) == 1
         assert 'HEADER Message-ID "<a@x>"' in searches[0][1]
-        # Sökningen görs i etikettens vy
+        # The search is done in the label's view
         selects = [c[1] for c in bridge.commands if c[0] == "SELECT"]
         assert selects[-1] == "Labels/K"
 
     async def test_substring_match_is_not_enough(self, imap_and_bridge):
-        # Bridge matchar HEADER som delsträng: "<a@x>" finns inte i "<ba@x>",
-        # men "a@x" gör det — exakt jämförelse krävs ändå
+        # Bridge matches HEADER as a substring: "<a@x>" is not in "<ba@x>",
+        # but "a@x" is — an exact comparison is still required
         imap, bridge = imap_and_bridge
         bridge.add_label("Labels/K")
         bridge.put("INBOX", "42", "a@x")
@@ -154,13 +154,13 @@ class TestRemoveLabel:
         assert bridge.writes() == []
 
     async def test_same_message_id_but_other_message_is_not_touched(self, imap_and_bridge):
-        # T.ex. ett mejl till sig själv: kopian i Sent och den i INBOX är två
-        # mejl med samma Message-ID men olika tid eller storlek
+        # E.g. an email to yourself: the copy in Sent and the one in INBOX are two
+        # emails with the same Message-ID but a different time or size
         imap, bridge = imap_and_bridge
         bridge.add_label("Labels/K")
         bridge.messages["<a@x>"] = {"date": "01-Jan-2025 10:00:00 +0000", "size": 100, "flags": set()}
         bridge.views["INBOX"]["42"] = "<a@x>"
-        # Etikettens mejl är ett annat med samma Message-ID
+        # The label's email is another one with the same Message-ID
         bridge.messages["<a@x>#2"] = {"date": "02-Jan-2025 10:00:00 +0000", "size": 200, "flags": set()}
         bridge.views["Labels/K"]["7"] = "<a@x>#2"
         orig = bridge._fetch_lines

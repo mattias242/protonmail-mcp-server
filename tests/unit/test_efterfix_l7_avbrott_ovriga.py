@@ -1,9 +1,9 @@
-"""Avbrott tappas inte heller i utkasten och bevakningen (bpo-42130 på Python 3.10/3.11).
+"""Cancellations are not lost in the drafts and the watcher either (bpo-42130 on Python 3.10/3.11).
 
-Samma mönster som test_efterfix_l7_avbrott.py: attrappen schemalägger
-avbrottet med call_soon i samma ögonblick som det den väntar på blir klart,
-så att ordningen blir densamma varje gång, utan väntetider. Med
-asyncio.wait_for på 3.10/3.11 sväljs avbrottet och uppgiften kör vidare.
+The same pattern as test_efterfix_l7_avbrott.py: the fake schedules the
+cancellation with call_soon at the same moment as what it waits for completes,
+so that the order is the same every time, without waiting. With
+asyncio.wait_for on 3.10/3.11 the cancellation is swallowed and the task carries on.
 """
 import asyncio
 from types import SimpleNamespace
@@ -46,7 +46,7 @@ async def test_draft_append_cancel_at_answer_reaches_the_caller():
     mock.select.return_value = OK
     mock.protocol = MagicMock()
     mock.protocol.state = "SELECTED"
-    mock.search.side_effect = _hang  # sökningen efter Message-ID (inget APPENDUID)
+    mock.search.side_effect = _hang  # the search for the Message-ID (no APPENDUID)
     imap._client = mock
     imap.uid_timeout = imap.timeout = 4 * LIMIT
     holder = {}
@@ -69,9 +69,9 @@ async def test_wait_for_messages_cancel_at_wakeup_reaches_the_caller():
     state = w._state("INBOX")
     state.floor, state.watermark, state.uidvalidity = 0, 0, 1
     task = asyncio.ensure_future(w.wait_for_messages("INBOX", 0, 1, 60))
-    for _ in range(5):  # låt uppgiften börja vänta (inga tider, bara schemaläggning)
+    for _ in range(5):  # let the task start waiting (no times, only scheduling)
         await asyncio.sleep(0)
-    w._wake(state)  # väcker utan nya mejl: utan avbrott väntar den vidare
+    w._wake(state)  # wakes without new emails: without a cancellation it keeps waiting
     asyncio.get_running_loop().call_soon(task.cancel)
     assert await _outcome(task) == "avbruten"
 
@@ -90,7 +90,7 @@ async def test_idle_start_cancel_at_answer_reaches_the_caller():
 
     async def idle_start(timeout):
         asyncio.get_running_loop().call_soon(holder["task"].cancel)
-        return asyncio.get_running_loop().create_future()  # IDLE pågår
+        return asyncio.get_running_loop().create_future()  # IDLE in progress
 
     client.idle_start.side_effect = idle_start
     imap = SimpleNamespace(timeout=4 * LIMIT)

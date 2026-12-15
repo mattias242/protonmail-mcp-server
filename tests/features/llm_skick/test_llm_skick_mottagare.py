@@ -1,4 +1,4 @@
-"""BDD-steg för llm_skick_mottagare.feature (gemensamma steg i conftest.py)."""
+"""BDD steps for llm_skick_mottagare.feature (shared steps in conftest.py)."""
 from email.message import EmailMessage
 from unittest.mock import AsyncMock
 
@@ -21,12 +21,12 @@ def _send_directly(state, **kwargs):
         _run(state, lambda: smtp.send_email(subject="Hej", body="Hej", **kwargs))
 
 
-@when(parsers.parse('koden direkt i SMTP-klienten skickar ett mejl till "{to}" med kopia till "{cc}"'))
+@when(parsers.parse('the code directly in the SMTP client sends an email to "{to}" with a copy to "{cc}"'))
 def send_with_cc(state, to, cc):
     _send_directly(state, to=to, cc=cc)
 
 
-@when(parsers.parse('koden direkt i SMTP-klienten skickar ett mejl till "{to}" med hemlig kopia till "{bcc}"'))
+@when(parsers.parse('the code directly in the SMTP client sends an email to "{to}" with a blind copy to "{bcc}"'))
 def send_with_bcc(state, to, bcc):
     _send_directly(state, to=to, bcc=bcc)
 
@@ -43,7 +43,7 @@ def _message(uid_from: str, to: str, bcc: str | None = None, subject: str = "Hej
     return msg.as_bytes()
 
 
-@given(parsers.parse('Drafts har utkastet med UID "{uid}" till "{to}" och hemlig kopia till "{bcc}"'))
+@given(parsers.parse('Drafts has the draft with UID "{uid}" to "{to}" and a blind copy to "{bcc}"'))
 def draft_in_drafts(state, uid, to, bcc):
     raw = _message("me@proton.me", to, bcc)
 
@@ -52,7 +52,7 @@ def draft_in_drafts(state, uid, to, bcc):
     state["app_setup"].append(setup)
 
 
-@given(parsers.parse('INBOX har ett mejl med UID "{uid}" från "{sender}"'))
+@given(parsers.parse('INBOX has an email with UID "{uid}" from "{sender}"'))
 def message_in_inbox(state, uid, sender):
     raw = _message(sender, "me@proton.me")
 
@@ -61,7 +61,7 @@ def message_in_inbox(state, uid, sender):
     state["app_setup"].append(setup)
 
 
-@when(parsers.parse('LLM:en vidarebefordrar UID "{uid}" i "{mailbox}" till "{to}"'))
+@when(parsers.parse('the LLM forwards UID "{uid}" in "{mailbox}" to "{to}"'))
 def llm_forwards(state, uid, mailbox, to):
     settings = _settings(state)
     app = make_app(settings, state["spy"])
@@ -72,18 +72,18 @@ def llm_forwards(state, uid, mailbox, to):
         _run(state, lambda: call_tool("forward_email", {"uid": uid, "mailbox": mailbox, "to": to}, app, settings))
 
 
-@then(parsers.parse('ska felet inte nämna "{address}" som otillåten'))
+@then(parsers.parse('the error should not mention "{address}" as not allowed'))
 def error_does_not_list(state, address):
     assert address not in str(state["error"])
 
 
-@when(parsers.parse('inställningen "{key}" läses som "{value}"'), target_fixture="validation")
+@when(parsers.parse('the setting "{key}" is read as "{value}"'), target_fixture="validation")
 def read_setting(key, value):
     with pytest.raises(ValidationError) as exc:
         make_settings(**{key: value})
     return exc.value
 
 
-@then(parsers.parse('ska inställningen underkännas med ett fel som nämner "{text}"'))
+@then(parsers.parse('the setting should be rejected with an error that mentions "{text}"'))
 def setting_rejected(validation, text):
     assert text in str(validation)

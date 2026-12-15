@@ -1,11 +1,11 @@
-Feature: Söka olästa mail
-  Som en MCP-klient
-  vill jag kunna söka efter olästa mail
-  för att snabbt hitta meddelanden jag inte har läst.
+Feature: Search unread email
+  As an MCP client
+  I want to be able to search for unread email
+  to quickly find messages I have not read.
 
-  Scenario: Söka olästa mail i INBOX
-    Given att jag är ansluten till IMAP-servern
-    And INBOX innehåller olästa meddelanden med UID "101" och "102"
-    When jag anropar search_emails med unseen=true
-    Then ska resultatet vara en lista med UID:n
-    And listan ska innehålla "101" och "102"
+  Scenario: Search unread email in INBOX
+    Given I am connected to the IMAP server
+    And INBOX contains unread messages with UID "101" and "102"
+    When I call search_emails with unseen=true
+    Then the result should be a list of UIDs
+    And the list should contain "101" and "102"

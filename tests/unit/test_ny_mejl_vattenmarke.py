@@ -1,4 +1,4 @@
-"""Enhetstester: vattenmärket kan inte förgiftas (ny-mejl, säkerhetsgranskning)."""
+"""Unit tests: the high-water mark cannot be poisoned (ny-mejl, security review)."""
 import asyncio
 from types import SimpleNamespace
 
@@ -69,7 +69,7 @@ async def test_since_uid_never_writes_the_mark(bridge, enabled):
 
 @pytest.mark.parametrize("enabled", [True, False])
 async def test_poisoned_mark_is_pulled_back_with_a_note(bridge, enabled):
-    """Ett märke förbi det senaste mejlet (t.ex. från en äldre version) dras tillbaka."""
+    """A mark past the latest email (e.g. from an older version) is pulled back."""
     app = await _app(bridge.port, enabled)
     try:
         for _ in range(200):

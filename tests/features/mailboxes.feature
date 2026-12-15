@@ -1,10 +1,10 @@
-Feature: Lista brevlådor
-  Som en MCP-klient
-  vill jag lista alla mappar i brevlådan
-  för att se vilka mappar som finns tillgängliga.
+Feature: List mailboxes
+  As an MCP client
+  I want to list all folders in the mailbox
+  to see which folders are available.
 
-  Scenario: Lista alla brevlådor
-    Given att jag är ansluten till IMAP-servern
-    When jag anropar list_mailboxes
-    Then ska resultatet vara en lista med brevlådor
-    And varje brevlåda ska ha ett namn
+  Scenario: List all mailboxes
+    Given I am connected to the IMAP server
+    When I call list_mailboxes
+    Then the result should be a list of mailboxes
+    And every mailbox should have a name

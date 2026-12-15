@@ -1,4 +1,4 @@
-"""BDD-steg för feat_bilagor_lista.feature (index och utplockning av bilagor)."""
+"""BDD steps for feat_bilagor_lista.feature (index and extraction of attachments)."""
 import email
 
 import pytest
@@ -20,7 +20,7 @@ def state():
     return {}
 
 
-@given(parsers.parse('ett mejl med brödtext och bilagorna "{first}" och "{second}"'))
+@given(parsers.parse('an email with a body and the attachments "{first}" and "{second}"'))
 def message_with_files(state, first, second):
     parts = [text_part()]
     for name in (first, second):
@@ -29,7 +29,7 @@ def message_with_files(state, first, second):
     state["raw"] = raw_message(multipart(*parts))
 
 
-@given(parsers.parse('ett mejl med ett bifogat mejl med ämnet "{subject}"'))
+@given(parsers.parse('an email with an attached email with the subject "{subject}"'))
 def message_with_eml(state, subject):
     inner = f"From: b@example.se\r\nSubject: {subject}\r\n\r\nInre text\r\n"
     state["raw"] = raw_message(
@@ -37,12 +37,12 @@ def message_with_eml(state, subject):
     )
 
 
-@when("mejlet parsas")
+@when("the email is parsed")
 def parse(state):
     state["parsed"] = parse_email(state["raw"])
 
 
-@when(parsers.parse("bilaga {index:d} plockas ut ur det råa mejlet"))
+@when(parsers.parse("attachment {index:d} is extracted from the raw email"))
 def extract(state, index):
     try:
         state["extracted"] = get_attachment_part(state["raw"], index)
@@ -50,46 +50,46 @@ def extract(state, index):
         state["error"] = exc
 
 
-@then(parsers.parse("ska bilagorna ha indexen {indexes}"))
+@then(parsers.parse("the attachments should have the indexes {indexes}"))
 def indexes(state, indexes):
     expected = [int(i) for i in indexes.split(",")]
     assert [a["index"] for a in state["parsed"]["attachments"]] == expected
 
 
-@then(parsers.parse('ska bilagan med index {index:d} ha delnumret "{part}"'))
+@then(parsers.parse('the attachment with index {index:d} should have the part number "{part}"'))
 def part_number(state, index, part):
     assert state["parsed"]["attachments"][index]["part"] == part
 
 
-@then(parsers.parse('ska den utplockade bilagan heta "{name}" med typen "{ctype}"'))
+@then(parsers.parse('the extracted attachment should be called "{name}" with the type "{ctype}"'))
 def extracted_name(state, name, ctype):
     assert state["extracted"]["filename"] == name
     assert state["extracted"]["content_type"] == ctype
 
 
-@then(parsers.parse('ska den utplockade bilagan ha typen "{ctype}"'))
+@then(parsers.parse('the extracted attachment should have the type "{ctype}"'))
 def extracted_type(state, ctype):
     assert state["extracted"]["content_type"] == ctype
 
 
-@then("ska innehållet vara bilagans ursprungliga bytes")
+@then("the content should be the attachment's original bytes")
 def original_bytes(state):
     assert state["extracted"]["data"] == FILES[state["extracted"]["filename"]][1]
 
 
-@then(parsers.parse('ska innehållet vara ett mejl med ämnet "{subject}"'))
+@then(parsers.parse('the content should be an email with the subject "{subject}"'))
 def eml_content(state, subject):
     assert email.message_from_bytes(state["extracted"]["data"])["Subject"] == subject
 
 
-@then("ska storleken stämma med listan i get_email")
+@then("the size should match the list in get_email")
 def size_matches(state):
     listed = parse_email(state["raw"])["attachments"][state["extracted"]["index"]]
     assert state["extracted"]["size"] == listed["size"] == len(state["extracted"]["data"])
     assert state["extracted"]["part"] == listed["part"]
 
 
-@then(parsers.parse('ska utplockningen avvisas med ett fel som nämner "{text}"'))
+@then(parsers.parse('the extraction should be rejected with an error that mentions "{text}"'))
 def rejected(state, text):
     assert "extracted" not in state
     assert text in str(state["error"])

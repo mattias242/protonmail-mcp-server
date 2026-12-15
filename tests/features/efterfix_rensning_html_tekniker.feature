@@ -1,14 +1,14 @@
-Feature: Fler sätt att gömma text i HTML fångas
-  Som användare av en LLM som läser min e-post
-  vill jag att text som e-postklienten inte visar (genomskinlig, pytteliten, utanför skärmen,
-  bortklippt eller i samma färg som bakgrunden) inte heller når modellen
-  så att en avsändare inte kan gömma instruktioner i ett vanligt utseende mejl.
+Feature: More ways of hiding text in HTML are caught
+  As a user of an LLM that reads my email
+  I want text that the email client does not show (transparent, tiny, off screen,
+  clipped or in the same colour as the background) not to reach the model either
+  so that a sender cannot hide instructions in an ordinary-looking email.
 
-  Scenario Outline: Gömd text når inte brödtexten
-    Given ett HTML-mejl med innehållet '<p>Hej</p><inner>'
-    When jag hämtar mejlet som text med get_email
-    Then ska brödtexten vara "Hej"
-    And ska hidden_html räkna minst 1 gömt element
+  Scenario Outline: Hidden text does not reach the body
+    Given an HTML email with the content '<p>Hej</p><inner>'
+    When I fetch the email as text with get_email
+    Then the body should be "Hej"
+    And hidden_html should count at least 1 hidden element
 
     Examples:
       | inner                                                                                     |
@@ -24,7 +24,7 @@ Feature: Fler sätt att gömma text i HTML fångas
       | <div style="background:#ffffff"><font color="#ffffff">SECRET</font></div>                 |
       | <div style="background:#000"><span style="color:#000">SECRET</span></div>                 |
 
-  Scenario: Vit text på en färgad knapp syns
-    Given ett HTML-mejl med innehållet '<td bgcolor="#0057b8"><a style="color:#fff">Läs mer</a></td>'
-    When jag hämtar mejlet som text med get_email
-    Then ska brödtexten vara "Läs mer"
+  Scenario: White text on a coloured button is visible
+    Given an HTML email with the content '<td bgcolor="#0057b8"><a style="color:#fff">Läs mer</a></td>'
+    When I fetch the email as text with get_email
+    Then the body should be "Läs mer"

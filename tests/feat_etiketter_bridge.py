@@ -1,17 +1,17 @@
-"""En låtsas-Bridge med Protons etikettsemantik (feat-etiketter).
+"""A fake Bridge with Proton's label semantics (feat-etiketter).
 
-Den riktiga IMAPClient används; bara aioimaplib-anslutningen byts ut. Varje
-mejl finns en gång (nyckel = Message-ID) och kan synas i flera vyer — en mapp
-plus valfritt antal etiketter — med ett eget UID per vy, som hos Bridge:
+The real IMAPClient is used; only the aioimaplib connection is replaced. Every
+email exists once (key = Message-ID) and can show in several views — one folder
+plus any number of labels — with a UID of its own per view, as in Bridge:
 
-- UID COPY till Labels/… lägger till etiketten; mejlet ligger kvar i källan.
-- UID MOVE till en mapp flyttar; från en etikett tas etiketten bort.
-- UID EXPUNGE i en etikett tar bara bort etiketten.
-- \\Deleted gäller per vy, \\Seen och \\Flagged för mejlet i alla vyer.
-- SEARCH HEADER Message-ID är en delsträngsmatchning, som hos Bridge.
+- UID COPY to Labels/… adds the label; the email stays in the source.
+- UID MOVE to a folder moves; from a label the label is removed.
+- UID EXPUNGE in a label only removes the label.
+- \\Deleted applies per view, \\Seen and \\Flagged to the email in every view.
+- SEARCH HEADER Message-ID is a substring match, as in Bridge.
 
-Alla kommandon loggas, så att testerna kan kontrollera både vad som skickades
-och vad som aldrig fick skickas (t.ex. EXPUNGE utan UID).
+All commands are logged, so that the tests can check both what was sent
+and what must never be sent (e.g. EXPUNGE without a UID).
 """
 from __future__ import annotations
 
@@ -43,8 +43,8 @@ def _is_label(name: str) -> bool:
 
 class LabelBridge:
     SYSTEM = ("INBOX", "Drafts", "Sent", "Starred", "Archive", "Spam", "Trash", "All Mail")
-    # Bridge sätter X-Pm-Internal-Id (Protons mejl-id) på alla mejl. Av som
-    # standard här, så att äldre tester prövar reservvägen utan rubriken.
+    # Bridge sets X-Pm-Internal-Id (Proton's message id) on every email. Off by
+    # default here, so that older tests exercise the fallback without the header.
     internal_ids = False
 
     def __init__(self) -> None:
@@ -52,7 +52,7 @@ class LabelBridge:
         self.views: dict[str, dict[str, str]] = {name: {} for name in self.SYSTEM}
         self.next_uid: dict[str, int] = {}
         self.messages: dict[str, dict] = {}  # Message-ID → {"date", "size", "flags"}
-        self.deleted: set[tuple[str, str]] = set()  # (vy, uid) med \Deleted
+        self.deleted: set[tuple[str, str]] = set()  # (view, uid) with \Deleted
         self.selected: str | None = None
         self.commands: list[tuple] = []
         self.refuse: dict[str, str] = {}
@@ -71,13 +71,13 @@ class LabelBridge:
         client.protocol.state = "SELECTED"
         self.client = client
 
-    # --- hjälpare för testerna -------------------------------------------
+    # --- helpers for the tests -------------------------------------------
     def add_label(self, label: str) -> None:
         self.views.setdefault(label, {})
 
     def put(self, view: str, uid: str, message_id: str | None = None,
             date: str = "25-Mar-2025 13:31:04 +0000", size: int = 1000) -> str:
-        """Lägger mejlet i vyn med givet UID. Utan Message-ID får det ett unikt."""
+        """Puts the email in the view with the given UID. Without a Message-ID it gets a unique one."""
         message_id = message_id or f"<auto-{view}-{uid}@test>"
         self.messages.setdefault(message_id, {"date": date, "size": size, "flags": set()})
         self.views.setdefault(view, {})[uid] = message_id
@@ -85,11 +85,11 @@ class LabelBridge:
         return message_id
 
     def internal_id(self, key: str) -> str:
-        """Protons mejl-id för mejlet: samma i alla vyer, olika för olika mejl."""
+        """Proton's message id for the email: the same in every view, different for different emails."""
         return "pm" + hashlib.sha1(key.encode()).hexdigest()
 
     def shown_message_id(self, key: str) -> str:
-        """Message-ID-rubriken som FETCH visar för mejlet med nyckeln key."""
+        """The Message-ID header that FETCH shows for the email with the key key."""
         return key
 
     def views_of(self, message_id: str) -> list[str]:
@@ -237,7 +237,7 @@ class LabelBridge:
             for u in present:
                 mid = self.views[view][u]
                 if not _is_label(target):
-                    # Mappar är exklusiva: mejlet lämnar sin förra mapp
+                    # Folders are exclusive: the email leaves its previous folder
                     for other in list(self.views):
                         if not _is_label(other) and other != "All Mail":
                             for ou, omid in list(self.views[other].items()):

@@ -1,4 +1,4 @@
-"""F12: tvåsiffriga och tresiffriga år, okänd zon, "+02" och skottsekund."""
+"""F12: two- and three-digit years, an unknown zone, "+02" and a leap second."""
 import time
 
 import pytest

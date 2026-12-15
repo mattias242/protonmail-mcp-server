@@ -1,14 +1,14 @@
-Feature: Strängen "null" som HTML-text
-  Som en MCP-klient
-  vill jag att en HTML-text som råkar vara "null" skickas som text
-  så att innehållet inte tyst försvinner.
+Feature: The string "null" as HTML text
+  As an MCP client
+  I want an HTML text that happens to be "null" to be sent as text
+  so that the content does not silently disappear.
 
-  Scenario: send_email med HTML-texten "null"
-    Given en MCP-klient med attrapp för SMTP
-    When jag anropar verktyget send_email med HTML-texten "null"
-    Then ska SMTP-klienten få HTML-texten "null"
+  Scenario: send_email with the HTML text "null"
+    Given an MCP client with a stand-in for SMTP
+    When I call the tool send_email with the HTML text "null"
+    Then the SMTP client should get the HTML text "null"
 
-  Scenario: reply_to_email med HTML-texten "null"
-    Given en MCP-klient med attrapp för SMTP
-    When jag anropar verktyget reply_to_email med HTML-texten "null"
-    Then ska SMTP-klientens HTML-text börja med "null"
+  Scenario: reply_to_email with the HTML text "null"
+    Given an MCP client with a stand-in for SMTP
+    When I call the tool reply_to_email with the HTML text "null"
+    Then the SMTP client's HTML text should start with "null"

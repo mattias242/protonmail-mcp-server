@@ -1,4 +1,4 @@
-"""BDD-steg för efterfix_skick_losenord.feature."""
+"""BDD steps for efterfix_skick_losenord.feature."""
 from types import SimpleNamespace
 from urllib.parse import quote
 
@@ -16,25 +16,25 @@ def pw_state():
     return {}
 
 
-@given(parsers.parse('Bridge-lösenordet är "{password}"'))
+@given(parsers.parse('the Bridge password is "{password}"'))
 def bridge_password(monkeypatch, pw_state, password):
     pw_state["password"] = password
     monkeypatch.setattr(config, "get_settings", lambda: SimpleNamespace(password=password))
 
 
-@when(parsers.parse("ett verktyg får ett anslutningsfel vars text innehåller lösenordet {form}"))
+@when(parsers.parse("a tool gets a connection error whose text contains the password {form}"))
 def connection_error(pw_state, form):
     pw = pw_state["password"]
     if form == "URL-kodat":
         text = f"login failed for imaps://me:{quote(pw, safe='')}@127.0.0.1"
     elif form == "med hopslagna blanksteg":
-        text = f"login failed: {pw}"  # _detail slår ihop blankstegen
+        text = f"login failed: {pw}"  # _detail collapses the spaces
     else:
         text = "x" * (_errors._MAX_DETAIL_CHARS - 12) + " " + pw  # kapas efter "hemligt-los"
     pw_state["message"] = _errors.describe_error(ConnectionError(text), tool_name="list_emails", open_world=False)
 
 
-@then("ska felet till modellen inte innehålla någon del av lösenordet")
+@then("the error to the model should not contain any part of the password")
 def no_password(pw_state):
     message = pw_state["message"]
     assert "hemligt" not in message

@@ -1,10 +1,10 @@
-"""Kroken på SDK:ns riktiga anslutning (efterfix-resurser, R4-4).
+"""The hook on the SDK's real connection (efterfix-resurser, R4-4).
 
-subscriptions.SubscriptionRegistry glömmer en session när anslutningen stängs,
-via anslutningens exit-stack (Connection.exit_stack), som den når genom
-ServerSession._connection, privat API i mcp. Testerna här använder en riktig
-ServerSession i minnet, så att de faller om mcp byter namn på attributen eller
-slutar stänga exit-stacken.
+subscriptions.SubscriptionRegistry forgets a session when the connection closes,
+via the connection's exit stack (Connection.exit_stack), which it reaches through
+ServerSession._connection, a private API in mcp. The tests here use a real
+ServerSession in memory, so that they fail if mcp renames the attributes or
+stops closing the exit stack.
 """
 import asyncio
 from contextlib import AsyncExitStack
@@ -49,7 +49,7 @@ def test_real_session_has_a_connection_with_an_exit_stack(monkeypatch):
 
 
 def test_requests_on_one_connection_are_one_session(monkeypatch):
-    """SDK:n ger varje meddelande ett nytt sessionsobjekt; registret ska ändå se en session."""
+    """The SDK gives every message a new session object; the registry must still see one session."""
     assert len(_subscribe_then_disconnect(monkeypatch, subscriptions_count=3)["sessions"]) == 1
 
 
@@ -60,7 +60,7 @@ def test_hook_is_attached_to_a_real_session(monkeypatch):
 def test_real_session_is_forgotten_on_disconnect_without_any_notification(monkeypatch):
     sent = []
 
-    async def no_send(session, uri):  # en notis skulle också städa — den får inte behövas
+    async def no_send(session, uri):  # a notification would also clean up — it must not be needed
         sent.append(uri)
 
     monkeypatch.setattr(subscriptions, "_send", no_send)
@@ -69,6 +69,6 @@ def test_real_session_is_forgotten_on_disconnect_without_any_notification(monkey
 
 
 def test_fails_when_the_hook_does_not_attach(monkeypatch):
-    """Kontroll av testet: utan kroken blir sessionen kvar (så testet ovan skyddar något)."""
+    """A check of the test: without the hook the session stays (so the test above protects something)."""
     monkeypatch.setattr(subscriptions.SubscriptionRegistry, "_forget_on_exit", lambda self, s: None)
     assert len(_subscribe_then_disconnect(monkeypatch)["after"]) == 1

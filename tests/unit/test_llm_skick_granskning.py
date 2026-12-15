@@ -1,4 +1,4 @@
-"""Granskningsloggen (audit.py): fält, innehållsskydd och filskrivning."""
+"""The audit log (audit.py): fields, content protection and file writing."""
 import json
 import logging
 import os
@@ -32,7 +32,7 @@ def test_record_has_fixed_and_given_fields(records):
     assert entry["action"] == "send"
     assert entry["result"] == "ok"
     assert entry["tool"] is None
-    assert entry["recipients"] == {"count": 1}  # adresserna bara i granskningsfilen
+    assert entry["recipients"] == {"count": 1}  # the addresses only in the audit file
     assert entry["message_id"] == "<m@x>"
     assert entry["ts"].endswith("+00:00")
 
@@ -161,7 +161,7 @@ def test_symlink_is_never_followed(tmp_path, records):
     target.write_text("orörd")
     link = tmp_path / "audit.jsonl"
     link.symlink_to(target)
-    audit.record(make_settings(audit_log=str(link)), "send", result="ok")  # kastar inte
+    audit.record(make_settings(audit_log=str(link)), "send", result="ok")  # does not raise
     assert target.read_text() == "orörd"
     assert any(r.levelno == logging.WARNING for r in records.records)
 
@@ -186,7 +186,7 @@ def test_fifo_does_not_hang(tmp_path, records):
 def test_missing_directory_only_warns(tmp_path, records):
     audit.record(make_settings(audit_log=str(tmp_path / "saknas" / "audit.jsonl")), "send", result="ok")
     assert any(r.levelno == logging.WARNING for r in records.records)
-    assert _entries(records)  # stderr-raden kommer ändå
+    assert _entries(records)  # the stderr line comes anyway
 
 
 def test_audit_log_defaults_to_none():

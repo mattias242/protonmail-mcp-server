@@ -1,4 +1,4 @@
-"""Enhetstester: API-nyckelskyddet och inställningarna för HTTP-läget (http_server.py)."""
+"""Unit tests: the API key protection and the settings for HTTP mode (http_server.py)."""
 import asyncio
 import logging
 
@@ -98,8 +98,8 @@ def test_http_port_defaults_to_8765_and_is_validated(monkeypatch):
 
 
 def test_unknown_command_line_arguments_are_ignored_as_before(monkeypatch):
-    """Före --http ignorerades alla argument; en klientkonfiguration med extra
-    argument ska fortfarande starta stdio-servern."""
+    """Before --http all arguments were ignored; a client configuration with extra
+    arguments is still to start the stdio server."""
     from protonmail_mcp import server
     from tests import sdk_support as sdk
 

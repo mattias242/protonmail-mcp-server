@@ -1,4 +1,4 @@
-"""BDD: mejl som kommer under bevakningens sökning, hämtning eller förnyelse (G4I-1)."""
+"""BDD: emails that arrive during the watcher's search, fetch or renewal (G4I-1)."""
 from pytest_bdd import scenarios, when
 
 scenarios("efterfix_idle_kapplopning.feature")
@@ -12,16 +12,16 @@ def _deliver_during(env, command):
     env.fake.deliver("INBOX", subject="Först")
 
 
-@when("ett mejl kommer till INBOX och ett till kommer medan bevakningen hämtar det första")
+@when("an email arrives in INBOX and another arrives while the watcher fetches the first")
 def during_fetch(env):
     _deliver_during(env, "UID FETCH")
 
 
-@when("ett mejl kommer till INBOX och ett till kommer medan bevakningen söker efter det första")
+@when("an email arrives in INBOX and another arrives while the watcher searches for the first")
 def during_search(env):
     _deliver_during(env, "UID SEARCH")
 
 
-@when("ett mejl kommer till INBOX precis när IDLE förnyas")
+@when("an email arrives in INBOX just as IDLE is renewed")
 def at_renewal(env):
     env.fake.during("DONE", lambda: env.fake.deliver("INBOX", subject="Vid förnyelsen"))

@@ -1,4 +1,4 @@
-"""IMAPClient.delete_message: flytt till Trash som standard, permanent radering bara uttryckligen."""
+"""IMAPClient.delete_message: a move to Trash by default, permanent deletion only explicitly."""
 from types import SimpleNamespace
 
 import pytest

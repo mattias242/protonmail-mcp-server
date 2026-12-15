@@ -1,14 +1,14 @@
-Feature: Strängen "null" är ett sökord, inte ett utelämnat filter
-  Som en MCP-klient
-  vill jag att search_emails söker på exakt den text jag skickar
-  så att ett ämne som "null" inte tyst blir en sökning utan ämnesfilter.
+Feature: The string "null" is a search term, not an omitted filter
+  As an MCP client
+  I want search_emails to search for exactly the text I send
+  so that a subject like "null" does not silently become a search without a subject filter.
 
-  Scenario: Sökning på ämnet "null" skickar ordet vidare som filter
-    Given att jag är ansluten till brevlådan
-    When jag söker i INBOX med subject "null"
-    Then ska IMAP-sökningen få subject "null"
+  Scenario: A search on the subject "null" passes the word on as a filter
+    Given I am connected to the mailbox
+    When I search in INBOX with subject "null"
+    Then the IMAP search should get subject "null"
 
-  Scenario: Ett uttryckligt null betyder fortfarande inget filter
-    Given att jag är ansluten till brevlådan
-    When jag söker i INBOX med from_addr satt till JSON-null
-    Then ska IMAP-sökningen få from_addr None
+  Scenario: An explicit null still means no filter
+    Given I am connected to the mailbox
+    When I search in INBOX with from_addr set to JSON null
+    Then the IMAP search should get from_addr None

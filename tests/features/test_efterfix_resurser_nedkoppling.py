@@ -1,9 +1,9 @@
-"""BDD: en riktig session glöms när den stängs, före någon notis (efterfix-resurser, R4-4).
+"""BDD: a real session is forgotten when it closes, before any notification (efterfix-resurser, R4-4).
 
-Skyddar beroendet av mcp:s privata BaseSession._exit_stack: om kroken inte
-fäster på en riktig ServerSession faller scenariot, eftersom registret då
-fortfarande har sessionen kvar (den städas annars bort först när en notis
-till den misslyckas).
+Protects the dependency on mcp's private BaseSession._exit_stack: if the hook does not
+attach to a real ServerSession the scenario fails, since the registry then
+still has the session (otherwise it is only cleaned up when a notification
+to it fails).
 """
 import asyncio
 
@@ -36,32 +36,32 @@ def state(monkeypatch):
     return {"uris": [], "sent": sent}
 
 
-@given(parsers.parse('att en riktig klientsession prenumererar på "{first}" och "{second}"'))
+@given(parsers.parse('a real client session subscribes to "{first}" and "{second}"'))
 def subscribes(state, first, second):
     state["uris"] = [first, second]
 
 
-@when("klienten kopplar ner")
+@when("the client disconnects")
 def disconnects(monkeypatch, state):
     async def run():
         async with client_session(monkeypatch, message_handler=Collector()) as session:
             for uri in state["uris"]:
                 await session.subscribe_resource(uri)
             state["during"] = subscriptions.registry.sessions()
-        # Ingen notis, ingen ping: bara att sessionen stängts
+        # No notification, no ping: only that the session has closed
         state["after"] = subscriptions.registry.sessions()
         state["hooked_after"] = set(subscriptions.registry._hooked)
 
     asyncio.run(run())
 
 
-@then("ska ingen session finnas kvar i prenumerationsregistret")
+@then("no session should remain in the subscription registry")
 def registry_empty(state):
     assert len(state["during"]) == 1, "prenumerationen registrerades inte"
     assert state["after"] == [], "sessionen glömdes inte när den stängdes (fäster kroken på _exit_stack?)"
     assert state["hooked_after"] == set()
 
 
-@then("ska ingen notis ha skickats")
+@then("no notification should have been sent")
 def nothing_sent(state):
     assert state["sent"] == []

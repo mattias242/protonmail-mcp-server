@@ -1,8 +1,8 @@
-"""Gemensamma steg för efterfix-imap-scenarierna.
+"""Shared steps for the efterfix-imap scenarios.
 
-Scenarierna kör de riktiga MCP-verktygen och den riktiga IMAPClient mot
-låtsas-Bridgen i tests/fix_flytta_bridge.py, så det som kontrolleras är vilka
-IMAP-kommandon Bridge faktiskt får och vad verktyget svarar.
+The scenarios run the real MCP tools and the real IMAPClient against the
+fake Bridge in tests/fix_flytta_bridge.py, so what is checked is which
+IMAP commands Bridge actually gets and what the tool answers.
 """
 import asyncio
 import re
@@ -20,7 +20,7 @@ from tests.fix_flytta_bridge import make_client
 
 
 def unescape(text: str) -> str:
-    """Feature-filerna skriver kontrolltecken som \\r och \\n."""
+    """The feature files write control characters as \\r and \\n."""
     return text.replace("\\r", "\r").replace("\\n", "\n")
 
 
@@ -35,84 +35,84 @@ def bridge(monkeypatch, mock_ctx):
 
 
 def run_tool(bridge, coro) -> None:
-    """Kör ett verktyg och sparar resultatet eller felet på bridge."""
+    """Runs a tool and stores the result or the error on bridge."""
     try:
         bridge.result = asyncio.run(coro)
     except ValueError as e:
         bridge.errors.append(str(e))
 
 
-@given(parsers.parse('att mejlet med UID "{uid}" ligger i "{mailbox}"'))
+@given(parsers.parse('the email with UID "{uid}" is in "{mailbox}"'))
 def mail_in(bridge, uid, mailbox):
     bridge.add(mailbox, uid)
 
 
-@given(parsers.parse('att mappen "{name}" finns och är tom'))
+@given(parsers.parse('the folder "{name}" exists and is empty'))
 def empty_folder(bridge, name):
     bridge.mailboxes[name] = set()
 
 
-@when(parsers.parse('jag hämtar mejlet med UID "{uid}" i "{mailbox}"'))
+@when(parsers.parse('I fetch the email with UID "{uid}" in "{mailbox}"'))
 def fetch_mail(mock_ctx, bridge, uid, mailbox):
     run_tool(bridge, get_email(mock_ctx, uid=unescape(uid), mailbox=unescape(mailbox)))
 
 
-@when(parsers.parse('jag tar bort mappen "{name}"'))
+@when(parsers.parse('I delete the folder "{name}"'))
 def delete(mock_ctx, bridge, name):
     run_tool(bridge, delete_folder(mock_ctx, name=name))
 
 
-@when(parsers.parse('jag tar bort mappen "{name}" med force'))
+@when(parsers.parse('I delete the folder "{name}" with force'))
 def delete_force(mock_ctx, bridge, name):
     run_tool(bridge, delete_folder(mock_ctx, name=name, force=True))
 
 
-@when(parsers.parse('jag söker efter olästa mejl i "{mailbox}"'))
+@when(parsers.parse('I search for unread messages in "{mailbox}"'))
 def search_unseen(mock_ctx, bridge, mailbox):
     run_tool(bridge, search_emails(mock_ctx, mailbox=mailbox, unseen=True))
 
 
-@when(parsers.parse('jag hämtar status för "{mailbox}"'))
+@when(parsers.parse('I fetch the status of "{mailbox}"'))
 def fetch_status(mock_ctx, bridge, mailbox):
     run_tool(bridge, get_mailbox_status(mock_ctx, mailbox=unescape(mailbox)))
 
 
-@then(parsers.parse("ska statusen vara {messages:d} mejl och {unseen:d} olästa"))
+@then(parsers.parse("the status should be {messages:d} emails and {unseen:d} unread"))
 def status_is(bridge, messages, unseen):
     assert bridge.errors == []
     assert bridge.result == {"messages": messages, "unseen": unseen}
 
 
-@then("ska verktyget svara att det lyckades")
+@then("the tool should answer that it succeeded")
 def tool_succeeded(bridge):
     assert bridge.errors == []
     assert bridge.result is True
 
 
-@then(parsers.parse('ska verktyget ge ett fel som nämner "{text}"'))
+@then(parsers.parse('the tool should give an error that mentions "{text}"'))
 def tool_failed(bridge, text):
     assert len(bridge.errors) == 1, (bridge.errors, bridge.result)
     assert text in bridge.errors[0], bridge.errors[0]
 
 
-@then("ska Bridge inte ha fått något kommando")
+@then("Bridge should not have received any command")
 def bridge_untouched(bridge):
-    # Inte ens NOOP eller en inloggning: valideringen ska komma först
+    # Not even a NOOP or a login: the validation must come first
     assert bridge.client.method_calls == [], bridge.client.method_calls
 
 
-@then(parsers.parse('ska Bridge ha fått "{command}" med "{args}"'))
+@then(parsers.parse('Bridge should have received "{command}" with "{args}"'))
 def bridge_got(bridge, command, args):
     sent = [" ".join(c[1:]) for c in bridge.sent(command)]
     assert args in sent, (command, bridge.commands)
 
 
-@then(parsers.parse('ska Bridge inte ha fått "{command}"'))
+@then(parsers.parse('Bridge should not have received "{command}"'))
 def bridge_not_got(bridge, command):
     assert bridge.sent(command) == [], bridge.commands
 
 
-@then("ska Bridge inte ha fått något skrivkommando")
+@then("Bridge should not have received any write command")
 def bridge_no_writes(bridge):
     writes = {"UID MOVE", "UID COPY", "UID STORE", "UID EXPUNGE", "EXPUNGE", "CREATE", "DELETE", "RENAME"}
     assert [c for c in bridge.commands if c[0] in writes] == [], bridge.commands
@@ -127,11 +127,11 @@ def _no(text: str):
 
 
 def install_bodies(bridge) -> None:
-    """Låter låtsas-Bridgen svara med innehåll på FETCH, UID FETCH BODY.PEEK och SEARCH.
+    """Lets the fake Bridge answer FETCH, UID FETCH BODY.PEEK and SEARCH with content.
 
-    bridge.bodies[(mapp, uid)] = råa bytes (rubriker, ev. brödtext). Mejl
-    utan eget innehåll får en enkel rubrik. bridge.refuse["FETCH"] gör att
-    alla hämtningar nekas. Övriga UID-kommandon går till den vanliga hanteringen.
+    bridge.bodies[(mailbox, uid)] = raw bytes (headers, possibly a body). Emails
+    without content of their own get a simple header. bridge.refuse["FETCH"] makes
+    all fetches refused. Other UID commands go to the ordinary handling.
     """
     if hasattr(bridge, "bodies"):
         return
@@ -145,7 +145,7 @@ def install_bodies(bridge) -> None:
     def literal(seq, uid, what, fields=None):
         raw = raw_for(uid)
         if fields is not None:
-            # Som Bridge: bara de begärda rubrikerna, och inga vikta rader här
+            # Like Bridge: only the requested headers, and no folded lines here
             head = raw.split(b"\r\n\r\n", 1)[0].split(b"\r\n")
             kept = [h for h in head if h.split(b":", 1)[0].decode().upper() in fields]
             raw = b"\r\n".join(kept) + b"\r\n\r\n"
@@ -186,21 +186,21 @@ def install_bodies(bridge) -> None:
     bridge.client.search.side_effect = search
 
 
-@given(parsers.parse('att mejlet med UID "{uid}" i "{mailbox}" har ett ämne med {count:d} blanksteg mitt i'))
+@given(parsers.parse('the email with UID "{uid}" in "{mailbox}" has a subject with {count:d} spaces in the middle'))
 def mail_with_blank_subject(bridge, uid, mailbox, count):
     install_bodies(bridge)
     bridge.add(mailbox, uid)
     bridge.bodies[(mailbox, uid)] = b"Subject: a" + b" " * count + b"b\r\nFrom: x@example.com\r\n\r\n"
 
 
-@when(parsers.parse('jag hämtar rubrikerna för UID "{uid}" i "{mailbox}"'))
+@when(parsers.parse('I fetch the headers for UID "{uid}" in "{mailbox}"'))
 def fetch_headers(mock_ctx, bridge, uid, mailbox):
     start = time.perf_counter()
     run_tool(bridge, get_email_headers(mock_ctx, uid=uid, mailbox=mailbox))
     bridge.elapsed = time.perf_counter() - start
 
 
-@then(parsers.parse("ska svaret komma inom {seconds:g} sekund"))
+@then(parsers.parse("the response should come within {seconds:g} second"))
 def answered_within(bridge, seconds):
     assert bridge.errors == []
     assert bridge.elapsed < seconds, bridge.elapsed

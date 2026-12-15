@@ -1,10 +1,10 @@
-"""Tester för punkter som granskningen visade var otestade (gransk-tackning G3, T1).
+"""Tests for points the review showed were untested (gransk-tackning G3, T1).
 
-- G3: träffar i det lokalt kontrollerade fönstret får inte räknas igen när
-  servern söker bland äldre brev, och has_more ska vara sant när äldre
-  serverträffar inte hann kontrolleras.
-- T1: själva värdet på _FETCH_CHUNK_SIZE skyddar mot RecursionError i
-  aioimaplib (~3000 brev i ett svar) och testades inte.
+- G3: hits in the locally checked window must not be counted again when
+  the server searches among older emails, and has_more must be true when older
+  server hits could not be checked in time.
+- T1: the actual value of _FETCH_CHUNK_SIZE protects against RecursionError in
+  aioimaplib (~3000 emails in one response) and was not tested.
 """
 import pytest
 
@@ -27,9 +27,9 @@ def client():
 
 async def test_hits_in_window_are_not_counted_twice(client):
     box = FakeMailbox()
-    box.add(1, "Hit gammal")                      # seq 1, utanför fönstret
+    box.add(1, "Hit gammal")                      # seq 1, outside the window
     box.fill(imap_client._LOCAL_SCAN_LIMIT + 3)   # seq 2 … 1004
-    box.add(9999, "Hit ny")                       # seq 1005, i fönstret
+    box.add(9999, "Hit ny")                       # seq 1005, in the window
     box.install(client)
     result = await client.search_messages("INBOX", subject="Hit", max_results=10)
     uids = [m["uid"] for m in result["messages"]]
@@ -39,14 +39,14 @@ async def test_hits_in_window_are_not_counted_twice(client):
 
 
 async def test_unchecked_older_hits_give_has_more(client, monkeypatch):
-    # Fler äldre serverträffar än max_results: de äldsta hinner inte kontrolleras.
-    # (has_more blir då sant redan av total > max_results; more-flaggan i
-    # _search_result kan inte ensam avgöra utfallet, se rapporten.)
+    # More older server hits than max_results: the oldest are not checked in time.
+    # (has_more then becomes true already from total > max_results; the more flag in
+    # _search_result cannot decide the outcome on its own.)
     monkeypatch.setattr(imap_client, "_FETCH_CHUNK_SIZE", 5)
     box = FakeMailbox()
     for i in range(12):
-        box.add(100 + i, f"Hit {i}")              # seq 1 … 12, utanför fönstret
-    box.fill(imap_client._LOCAL_SCAN_LIMIT)       # fönstret: inga träffar
+        box.add(100 + i, f"Hit {i}")              # seq 1 … 12, outside the window
+    box.fill(imap_client._LOCAL_SCAN_LIMIT)       # the window: no hits
     box.install(client)
     result = await client.search_messages("INBOX", subject="Hit", max_results=3)
     assert result["has_more"] is True

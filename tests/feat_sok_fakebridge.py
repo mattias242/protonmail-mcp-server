@@ -1,9 +1,9 @@
-"""Falsk Bridge för feat-sok-testerna: SEARCH, FETCH och UID FETCH som Gluon.
+"""A fake Bridge for the feat-sok tests: SEARCH, FETCH and UID FETCH like Gluon.
 
-Bridge (Gluon) jämför sökord mot det *okodade* meddelandet, skiftlägesoberoende:
-headers med åäö står RFC 2047-kodade och textdelar är quoted-printable. Den här
-fejken bygger meddelandena likadant och jämför på samma sätt, så att testerna
-visar samma beteende som riktiga Bridge (verifierat live, se rapporten).
+Bridge (Gluon) compares search terms with the *undecoded* message, case-insensitively:
+headers with åäö are RFC 2047 encoded and text parts are quoted-printable. This
+fake builds the messages the same way and compares in the same way, so that the tests
+show the same behaviour as the real Bridge (verified live, see "Bridge facts" in CLAUDE.md).
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ _PART_STRUCTURE = {
 @dataclass
 class FakeMessage:
     uid: int
-    headers: dict[str, str] = field(default_factory=dict)  # råa (okodade) headervärden
+    headers: dict[str, str] = field(default_factory=dict)  # raw (undecoded) header values
     body: str = ""
     flags: list[str] = field(default_factory=list)
     size: int = 1000
@@ -44,7 +44,7 @@ class FakeMessage:
         return "\r\n".join(lines) + "\r\n\r\n"
 
     def raw_body(self) -> str:
-        # Bridge skriver textdelar som quoted-printable i UTF-8
+        # Bridge writes text parts as quoted-printable in UTF-8
         return quopri.encodestring(self.body.encode("utf-8")).decode("ascii")
 
     def raw(self) -> str:
@@ -151,7 +151,7 @@ def _evaluate(tokens: list[str], quoted: set[int], pos: int, msg: FakeMessage) -
     if key in ("ANSWERED", "UNANSWERED"):
         return pos, ("\\Answered" in msg.flags) == (key == "ANSWERED")
     if key in ("SINCE", "BEFORE"):
-        return pos + 1, True  # datum testas inte här
+        return pos + 1, True  # dates are not tested here
     if key == "LARGER":
         return pos + 1, msg.size > int(tokens[pos])
     if key == "SMALLER":

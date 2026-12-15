@@ -1,7 +1,7 @@
-"""BDD-steg för feat_bilagor_skicka.feature (attachments på send/reply/forward).
+"""BDD steps for feat_bilagor_skicka.feature (attachments on send/reply/forward).
 
-Verktygen körs mot den riktiga SMTPClient; IMAP och aiosmtplib är attrapper,
-så stegen granskar det som skulle ha gått ut på tråden. Inget mejl skickas.
+The tools run against the real SMTPClient; IMAP and aiosmtplib are fakes,
+so the steps check what would have gone out on the wire. No email is sent.
 """
 import asyncio
 import os
@@ -44,7 +44,7 @@ def root(attachment_env):
 
 
 @given(
-    parsers.parse('mitt konto är "{account}" och bilagekatalogen innehåller "{name}"'),
+    parsers.parse('my account is "{account}" and the attachment directory contains "{name}"'),
     target_fixture="ctx",
 )
 def account(root, state, account, name):
@@ -61,13 +61,13 @@ def account(root, state, account, name):
     return ctx
 
 
-@given(parsers.parse('att bilagekatalogen också innehåller "{name}"'))
+@given(parsers.parse('the attachment directory also contains "{name}"'))
 def another_file(root, name):
     (root / name).write_bytes(PDF)
 
 
 @given(parsers.parse(
-    'att bilagekatalogen också innehåller "{first}" och "{second}" på {mb:d} MB vardera'
+    'the attachment directory also contains "{first}" and "{second}" of {mb:d} MB each'
 ))
 def big_files(root, first, second, mb):
     for name in (first, second):
@@ -75,12 +75,12 @@ def big_files(root, first, second, mb):
             fh.truncate(mb * 1024 * 1024)  # gles fil, tar ingen plats
 
 
-@given(parsers.parse('en fil "{name}" utanför bilagekatalogen'))
+@given(parsers.parse('a file "{name}" outside the attachment directory'))
 def outside_file(attachment_env, name):
     (attachment_env[1] / name).write_text("hemligt")
 
 
-@given(parsers.parse('ett mejl med UID "{uid}" i "{folder}" från "{sender}"'))
+@given(parsers.parse('an email with UID "{uid}" in "{folder}" from "{sender}"'))
 def original(state, uid, folder, sender):
     state["mailbox"][(folder, uid)] = (
         f"From: {sender}\r\nTo: me@proton.me\r\nSubject: Fråga\r\n"
@@ -89,7 +89,7 @@ def original(state, uid, folder, sender):
     ).encode("utf-8")
 
 
-@given(parsers.parse('ett mejl med UID "{uid}" i "{folder}" från "{sender}" med bilagan "{name}"'))
+@given(parsers.parse('an email with UID "{uid}" in "{folder}" from "{sender}" with the attachment "{name}"'))
 def original_with_attachment(state, uid, folder, sender, name):
     state["mailbox"][(folder, uid)] = raw_message(
         multipart(text_part(), base64_part("application/pdf", f'; filename="{name}"', b"%PDF faktura"))
@@ -103,12 +103,12 @@ def _run(state, coro):
         state["error"] = exc
 
 
-@when(parsers.re(r'jag skickar ett mejl till "(?P<to>[^"]+)" med bilagan "(?P<name>[^"]+)"$'))
+@when(parsers.re(r'I send a message to "(?P<to>[^"]+)" with the attachment "(?P<name>[^"]+)"$'))
 def send_one(ctx, captured, state, to, name):
     _run(state, send_email(ctx, to=to, subject="Offert", body="Se bilagan.", attachments=[name]))
 
 
-@when(parsers.parse('jag skickar ett mejl med HTML till "{to}" med bilagan "{name}"'))
+@when(parsers.parse('I send an email with HTML to "{to}" with the attachment "{name}"'))
 def send_html(ctx, captured, state, to, name):
     _run(state, send_email(
         ctx, to=to, subject="Offert", body="Se bilagan.", body_html="<p>Se bilagan.</p>",
@@ -116,23 +116,23 @@ def send_html(ctx, captured, state, to, name):
     ))
 
 
-@when(parsers.parse('jag skickar ett mejl till "{to}" med bilagan "{name}" {count:d} gånger'))
+@when(parsers.parse('I send a message to "{to}" with the attachment "{name}" {count:d} times'))
 def send_many(ctx, captured, state, to, name, count):
     _run(state, send_email(ctx, to=to, subject="x", body="x", attachments=[name] * count))
 
 
-@when(parsers.parse('jag skickar ett mejl till "{to}" med bilagorna "{first}" och "{second}"'))
+@when(parsers.parse('I send a message to "{to}" with the attachments "{first}" and "{second}"'))
 def send_two(ctx, captured, state, to, first, second):
     _run(state, send_email(ctx, to=to, subject="x", body="x", attachments=[first, second]))
 
 
-@when(parsers.parse('jag svarar på mejlet "{uid}" i "{folder}" med bilagan "{name}"'))
+@when(parsers.parse('I reply to the email "{uid}" in "{folder}" with the attachment "{name}"'))
 def reply(ctx, captured, state, uid, folder, name):
     _run(state, reply_to_email(ctx, uid=uid, body="Svar", mailbox=folder, attachments=[name]))
 
 
 @when(parsers.parse(
-    'jag vidarebefordrar mejlet "{uid}" i "{folder}" till "{to}" med bilagan "{name}"'
+    'I forward the email "{uid}" in "{folder}" to "{to}" with the attachment "{name}"'
 ))
 def forward(ctx, captured, state, uid, folder, to, name):
     _run(state, forward_email(ctx, uid=uid, to=to, mailbox=folder, attachments=[name]))
@@ -142,19 +142,19 @@ def _attachments(captured):
     return [p for p in captured.parsed.iter_attachments()]
 
 
-@then(parsers.parse('ska mejlet vara "{ctype}"'))
+@then(parsers.parse('the email should be "{ctype}"'))
 def message_type(captured, ctype):
     assert captured.parsed.get_content_type() == ctype
 
 
-@then("ska första delen vara texten")
+@then("the first part should be the text")
 def first_is_text(captured):
     first = next(captured.parsed.iter_parts())
     assert first.get_content_type() == "text/plain"
     assert first.get_content().strip() == "Se bilagan."
 
 
-@then(parsers.parse('ska första delen vara "{ctype}" med text och HTML'))
+@then(parsers.parse('the first part should be "{ctype}" with text and HTML'))
 def first_is_alternative(captured, ctype):
     first = next(captured.parsed.iter_parts())
     assert first.get_content_type() == ctype
@@ -162,7 +162,7 @@ def first_is_alternative(captured, ctype):
 
 
 @then(parsers.parse(
-    'ska mejlet ha bilagan "{name}" av typen "{ctype}" med filens innehåll'
+    'the email should have the attachment "{name}" of the type "{ctype}" with the file\'s content'
 ))
 def has_attachment_with_content(captured, name, ctype):
     matches = [p for p in _attachments(captured) if p.get_filename() == name]
@@ -172,32 +172,32 @@ def has_attachment_with_content(captured, name, ctype):
     assert matches[0].get_payload(decode=True) == PDF
 
 
-@then(parsers.parse('ska mejlet ha bilagan "{name}" av typen "{ctype}"'))
+@then(parsers.parse('the email should have the attachment "{name}" of the type "{ctype}"'))
 def has_attachment(captured, name, ctype):
     assert any(
         p.get_filename() == name and p.get_content_type() == ctype for p in _attachments(captured)
     )
 
 
-@then(parsers.parse('ska Content-Disposition för bilagan innehålla "{text}"'))
+@then(parsers.parse('the attachment\'s Content-Disposition should contain "{text}"'))
 def disposition_raw(captured, text):
     raw = captured.raw.decode("ascii")
     unfolded = raw.replace("\r\n ", " ")
     assert text in unfolded
 
 
-@then(parsers.parse('ska sändningen avvisas med ett fel som nämner "{text}"'))
+@then(parsers.parse('the send should be rejected with an error that mentions "{text}"'))
 def rejected(state, text):
     assert "result" not in state
     assert text in str(state["error"])
 
 
-@then("inget mejl ska ha skickats")
+@then("no email should have been sent")
 def nothing_sent(captured):
     assert captured.sent == []
 
 
-@then(parsers.parse('ska svaret gå till "{addr}" med In-Reply-To satt'))
+@then(parsers.parse('the reply should go to "{addr}" with In-Reply-To set'))
 def reply_headers(captured, addr):
     assert captured.recipients == [addr]
     assert captured.parsed["In-Reply-To"] == "<orig-5@example.se>"

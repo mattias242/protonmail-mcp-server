@@ -1,4 +1,4 @@
-"""Enhetstester för get_email-schemat: body_format och max_length (fix-verktyg, punkt 14)."""
+"""Unit tests for the get_email schema: body_format and max_length (fix-verktyg, point 14)."""
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest

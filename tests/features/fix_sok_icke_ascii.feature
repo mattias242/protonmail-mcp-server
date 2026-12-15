@@ -1,37 +1,37 @@
-Feature: Sökning hittar ord med åäö och ord i kodade headers
-  Som svensk användare
-  vill jag kunna söka på ämnen och avsändare med å, ä och ö
-  så att sökningen inte tyst svarar "inga träffar" på brev som finns.
+Feature: Search finds words with åäö and words in encoded headers
+  As a Swedish user
+  I want to be able to search for subjects and senders with å, ä and ö
+  so that the search does not silently answer "no hits" for emails that exist.
 
-  Bakgrund: Bridge jämför SUBJECT och FROM mot de okodade headervärdena.
+  Background note: Bridge compares SUBJECT and FROM with the undecoded header values.
 
-  Scenario: Ett ord med ä i ett Q-kodat ämne hittas
-    Given att INBOX har brevet med UID "11041" och ämnet "=?utf-8?q?Svenska_Fj=C3=A4llklubben_oktober_2027?="
-    And att INBOX har brevet med UID "11042" och ämnet "Något annat"
-    When jag söker på ämnet "fjällklubben"
-    Then ska träffarna vara UID "11041"
-    And ska sökningen vara fullständig
+  Scenario: A word with ä in a Q-encoded subject is found
+    Given INBOX has the email with UID "11041" and the subject "=?utf-8?q?Svenska_Fj=C3=A4llklubben_oktober_2027?="
+    And INBOX has the email with UID "11042" and the subject "Något annat"
+    When I search for the subject "fjällklubben"
+    Then the hits should be UID "11041"
+    And the search should be complete
 
-  Scenario: Ett ASCII-ord inuti ett B-kodat ämne hittas
-    Given att INBOX har brevet med UID "7" och ämnet "=?UTF-8?B?RmFrdHVyYSBmcsOlbiDDhWhsw6lucw==?="
-    When jag söker på ämnet "Faktura"
-    Then ska träffarna vara UID "7"
+  Scenario: An ASCII word inside a B-encoded subject is found
+    Given INBOX has the email with UID "7" and the subject "=?UTF-8?B?RmFrdHVyYSBmcsOlbiDDhWhsw6lucw==?="
+    When I search for the subject "Faktura"
+    Then the hits should be UID "7"
 
-  Scenario: Ett avsändarnamn med Å hittas
-    Given att INBOX har brevet med UID "8" från "=?utf-8?q?=C3=85sa_Str=C3=B6m?= <asa@example.se>"
-    When jag söker på avsändaren "Åsa Ström"
-    Then ska träffarna vara UID "8"
+  Scenario: A sender name with Å is found
+    Given INBOX has the email with UID "8" from "=?utf-8?q?=C3=85sa_Str=C3=B6m?= <asa@example.se>"
+    When I search for the sender "Åsa Ström"
+    Then the hits should be UID "8"
 
-  Scenario: Svaret säger till när inte alla brev kunde kontrolleras
-    Given att INBOX har 15 vanliga brev
-    And att högst 10 brev kontrolleras lokalt
-    When jag söker på ämnet "ä"
-    Then ska sökningen inte vara fullständig
-    And ska svaret förklara att since eller before kan begränsa sökningen
+  Scenario: The response says so when not all emails could be checked
+    Given INBOX has 15 ordinary emails
+    And at most 10 emails are checked locally
+    When I search for the subject "ä"
+    Then the search should not be complete
+    And the response should explain that since or before can narrow the search
 
-  Scenario: Äldre okodade träffar på ett ASCII-ord hittas fortfarande
-    Given att INBOX har brevet med UID "500" och ämnet "Kvitto 2019"
-    And att INBOX har 15 vanliga brev
-    And att högst 10 brev kontrolleras lokalt
-    When jag söker på ämnet "kvitto"
-    Then ska träffarna vara UID "500"
+  Scenario: Older unencoded hits on an ASCII word are still found
+    Given INBOX has the email with UID "500" and the subject "Kvitto 2019"
+    And INBOX has 15 ordinary emails
+    And at most 10 emails are checked locally
+    When I search for the subject "kvitto"
+    Then the hits should be UID "500"

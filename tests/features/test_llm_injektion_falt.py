@@ -1,4 +1,4 @@
-"""BDD: avsändarstyrda fält rensas i get_email och listningar (llm-injektion)."""
+"""BDD: sender-controlled fields are cleaned in get_email and the listings (llm-injektion)."""
 import asyncio
 import re
 from email.header import Header
@@ -31,7 +31,7 @@ def _serve(mock_ctx, raw: bytes) -> bytes:
 
 
 @given(
-    parsers.parse('ett mejl med ämnet "{subject}" följt av taggtecken som stavar "{hidden}"'),
+    parsers.parse('an email with the subject "{subject}" followed by tag characters that spell "{hidden}"'),
     target_fixture="raw",
 )
 def mail_with_tagged_subject(mock_ctx, subject, hidden):
@@ -39,13 +39,13 @@ def mail_with_tagged_subject(mock_ctx, subject, hidden):
     return _serve(mock_ctx, raw.encode())
 
 
-@given(parsers.parse('ett mejl från "{name}" med adressen "{addr}"'), target_fixture="raw")
+@given(parsers.parse('an email from "{name}" with the address "{addr}"'), target_fixture="raw")
 def mail_from(mock_ctx, name, addr):
     raw = f"From: {_encoded(_chars(name))} <{addr}>\r\nSubject: x\r\n\r\nbody\r\n"
     return _serve(mock_ctx, raw.encode())
 
 
-@given(parsers.parse('ett mejl med brödtexten "{body}"'), target_fixture="raw")
+@given(parsers.parse('an email with the body "{body}"'), target_fixture="raw")
 def mail_with_body(mock_ctx, body):
     msg = EmailMessage()
     msg["From"] = "a@b.se"
@@ -53,13 +53,13 @@ def mail_with_body(mock_ctx, body):
     return _serve(mock_ctx, msg.as_bytes())
 
 
-@given(parsers.parse('ett HTML-mejl med innehållet "{html}"'), target_fixture="raw")
+@given(parsers.parse('an HTML email with the content "{html}"'), target_fixture="raw")
 def html_mail(mock_ctx, html):
     raw = f"From: a@b.se\r\nContent-Type: text/html; charset=utf-8\r\n\r\n{html}\r\n"
     return _serve(mock_ctx, raw.encode())
 
 
-@given(parsers.parse('ett mejl med en bilaga som heter "{name}"'), target_fixture="raw")
+@given(parsers.parse('an email with an attachment called "{name}"'), target_fixture="raw")
 def mail_with_attachment(mock_ctx, name):
     msg = EmailMessage()
     msg["From"] = "a@b.se"
@@ -69,7 +69,7 @@ def mail_with_attachment(mock_ctx, name):
 
 
 @given(
-    parsers.parse('en IMAP-sida med ett mejl från "{sender}" med ämnet "{subject}"'),
+    parsers.parse('an IMAP page with an email from "{sender}" with the subject "{subject}"'),
     target_fixture="fetch_lines",
 )
 def imap_page(sender, subject):
@@ -77,46 +77,46 @@ def imap_page(sender, subject):
     return [b"* 1 FETCH (UID 7 FLAGS () BODY[HEADER] {%d}" % len(header), bytearray(header), b")"]
 
 
-@when("jag hämtar mejlet med get_email", target_fixture="result")
+@when("I fetch the email with get_email", target_fixture="result")
 def fetch_mail(mock_ctx, raw):
     return asyncio.run(get_email(mock_ctx, uid="1", mailbox="INBOX"))
 
 
-@when("sidans metadata parsas", target_fixture="listing")
+@when("the page's metadata is parsed", target_fixture="listing")
 def parse_page(fetch_lines):
     return _parse_fetch_metadata(fetch_lines)
 
 
-@then(parsers.parse('ska ämnet vara "{subject}"'))
+@then(parsers.parse('the subject should be "{subject}"'))
 def subject_is(result, subject):
     assert result["subject"] == subject
 
 
-@then(parsers.parse('ska avsändaren vara "{sender}"'))
+@then(parsers.parse('the sender should be "{sender}"'))
 def sender_is(result, sender):
     assert result["from"] == sender
 
 
-@then(parsers.parse('avsändarens adress ska vara "{addr}"'))
+@then(parsers.parse('the sender\'s address should be "{addr}"'))
 def sender_address_is(result, addr):
     assert result["addresses"]["from"][0][1] == addr
 
 
-@then(parsers.parse('ska brödtexten vara "{body}"'))
+@then(parsers.parse('the body should be "{body}"'))
 def body_is(result, body):
     assert result["body_plain"].strip() == body
 
 
-@then(parsers.parse('ska bilagan heta "{name}"'))
+@then(parsers.parse('the attachment should be called "{name}"'))
 def attachment_named(result, name):
     assert [a["filename"] for a in result["attachments"]] == [name]
 
 
-@then(parsers.parse('ska listningens ämne vara "{subject}"'))
+@then(parsers.parse('the listing\'s subject should be "{subject}"'))
 def listing_subject(listing, subject):
     assert listing[0]["subject"] == subject
 
 
-@then(parsers.parse('listningens avsändare ska vara "{sender}"'))
+@then(parsers.parse('the listing\'s sender should be "{sender}"'))
 def listing_sender(listing, sender):
     assert listing[0]["from"] == _chars(sender)

@@ -1,13 +1,13 @@
-"""Testverktyg för llm-skick: begränsningar av vad en LLM får göra med kontot.
+"""Test helpers for llm-skick: limits on what an LLM may do with the account.
 
-Den riktiga IMAPClient och SMTPClient används. "Bridge kontaktas" mäts så här:
-- IMAP: _ensure_connected (första steget i varje IMAP-operation) och alla
-  kommandon på aioimaplib-klienten registreras;
-- SMTP: aiosmtplib.SMTP byts mot capture_smtp-attrappen, som registrerar
-  varje anslutning och vad som skickas.
+The real IMAPClient and SMTPClient are used. "Bridge is contacted" is measured like this:
+- IMAP: _ensure_connected (the first step of every IMAP operation) and all
+  commands on the aioimaplib client are recorded;
+- SMTP: aiosmtplib.SMTP is replaced by the capture_smtp fake, which records
+  every connection and what is sent.
 
-Verktygen anropas genom MCP-servern (mcp.call_tool), alltså samma väg som en
-riktig klient, med en Context vars lifespan_context är testets AppContext.
+The tools are called through the MCP server (mcp.call_tool), i.e. the same way as a
+real client, with a Context whose lifespan_context is the test's AppContext.
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def make_settings(**overrides: Any) -> Settings:
 
 
 class BridgeSpy:
-    """Registrerar varje försök att nå Bridge (IMAP eller SMTP)."""
+    """Records every attempt to reach Bridge (IMAP or SMTP)."""
 
     def __init__(self) -> None:
         self.imap_calls: list[str] = []
@@ -44,7 +44,7 @@ class BridgeSpy:
 
 
 def spy_imap(settings: Settings, spy: BridgeSpy) -> IMAPClient:
-    """IMAPClient där varje anslutningsförsök och kommando registreras och vägras."""
+    """An IMAPClient where every connection attempt and command is recorded and refused."""
     imap = IMAPClient(settings)
 
     async def ensure_connected() -> None:
@@ -67,7 +67,7 @@ def spy_imap(settings: Settings, spy: BridgeSpy) -> IMAPClient:
 
 
 def spy_smtp_patch(spy: BridgeSpy):
-    """patch() som registrerar SMTP-anslutningar (och vägrar dem)."""
+    """A patch() that records SMTP connections (and refuses them)."""
 
     def connect(*args, **kwargs):
         spy.smtp_connections += 1
@@ -78,7 +78,7 @@ def spy_smtp_patch(spy: BridgeSpy):
 
 @contextmanager
 def record_smtp(spy: BridgeSpy):
-    """Som capture_smtp, men varje SMTP-anslutning räknas i spy."""
+    """Like capture_smtp, but every SMTP connection is counted in spy."""
     from tests.fix_svar_support import CapturedSMTP
 
     captured = CapturedSMTP()
@@ -102,7 +102,7 @@ def make_app(settings: Settings, spy: BridgeSpy) -> SimpleNamespace:
 
 
 async def call_tool(name: str, arguments: dict[str, Any], app: Any, settings: Settings):
-    """Anropa ett verktyg genom MCP-servern, som en riktig klient gör."""
+    """Call a tool through the MCP server, as a real client does."""
     from protonmail_mcp import config
     from protonmail_mcp.server import mcp
     from protonmail_mcp.tools import (  # noqa: F401 — registrerar verktygen
@@ -139,9 +139,9 @@ __all__ = [
 
 
 def working_imap(settings: Settings, existing: set[str], spy: BridgeSpy | None = None) -> IMAPClient:
-    """IMAPClient mot en låtsas-Bridge där UID:na i ``existing`` finns i varje mapp.
+    """An IMAPClient against a fake Bridge where the UIDs in ``existing`` exist in every mailbox.
 
-    UID FETCH (UID) svarar med de UID:n som finns; övriga kommandon svarar OK.
+    UID FETCH (UID) answers with the UIDs that exist; other commands answer OK.
     """
     imap = IMAPClient(settings)
 

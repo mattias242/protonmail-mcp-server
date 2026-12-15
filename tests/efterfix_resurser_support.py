@@ -1,14 +1,14 @@
-"""Hjälp för efterfix-resurser-testerna: klientsessioner som samlar resursnotiser.
+"""Helpers for the efterfix-resurser tests: client sessions that collect resource notifications.
 
-Bygger på tests/mcp_resurser_support.client_session (riktigt MCP-klientpass i
-minnet, attrapper i stället för Bridge).
+Builds on tests/mcp_resurser_support.client_session (a real MCP client session in
+memory, fakes instead of Bridge).
 """
 from tests import sdk_support as sdk
-from tests.mcp_resurser_support import client_session  # noqa: F401 — återexporteras
+from tests.mcp_resurser_support import client_session  # noqa: F401 — re-exported
 
 
 class Collector:
-    """Meddelandehanterare som samlar URI:erna i notifications/resources/updated."""
+    """A message handler that collects the URIs in notifications/resources/updated."""
 
     def __init__(self):
         self.uris: list[str] = []

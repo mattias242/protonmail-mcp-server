@@ -1,4 +1,4 @@
-"""N6: list_mailboxes tar hänsyn till LIST-attributen (\\Noselect och special-use)."""
+"""N6: list_mailboxes takes the LIST attributes into account (\\Noselect and special-use)."""
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -8,7 +8,7 @@ from protonmail_mcp.config import Settings
 from protonmail_mcp.imap_client import IMAPClient, _parse_list_entry
 from protonmail_mcp.mailbox_names import describe_mailbox
 
-# LIST-rader som Bridge skickar dem (live), med förväntat resultat
+# LIST lines as Bridge sends them (live), with the expected result
 LIVE = [
     ('(\\Noinferiors \\Unmarked) "/" "INBOX"', "INBOX", "system", True, None),
     ('(\\Drafts \\Noinferiors \\Unmarked) "/" "Drafts"', "Drafts", "system", True, "\\Drafts"),
@@ -51,7 +51,7 @@ class TestDescribeMailbox:
         assert describe_mailbox("Folders", ["\\NOSELECT"])["selectable"] is False
 
     def test_nonexistent_is_not_selectable(self):
-        """RFC 5258: \\NonExistent innebär \\Noselect."""
+        """RFC 5258: \\NonExistent implies \\Noselect."""
         info = describe_mailbox("Folders/Borta", ["\\NonExistent"])
         assert info["selectable"] is False
         assert info["type"] == "container"

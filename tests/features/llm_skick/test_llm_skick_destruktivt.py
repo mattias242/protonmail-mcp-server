@@ -1,4 +1,4 @@
-"""BDD-steg för llm_skick_destruktivt.feature (gemensamma steg i conftest.py)."""
+"""BDD steps for llm_skick_destruktivt.feature (shared steps in conftest.py)."""
 from unittest.mock import AsyncMock
 
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -10,12 +10,12 @@ from .conftest import _run
 scenarios("llm_skick_destruktivt.feature")
 
 
-@given("servern körs utan begränsningar")
+@given("the server runs without limits")
 def no_limits(state):
     pass
 
 
-@given(parsers.parse('Bridge sparar nya utkast i Drafts med UID "{uid}"'))
+@given(parsers.parse('Bridge saves new drafts in Drafts with UID "{uid}"'))
 def bridge_saves_drafts(state, monkeypatch, uid):
     from protonmail_mcp import imap_drafts
 
@@ -36,7 +36,7 @@ def bridge_saves_drafts(state, monkeypatch, uid):
     state["app_setup"].append(setup)
 
 
-@when(parsers.parse('LLM:en raderar UID "{uid}" i "{mailbox}" permanent'))
+@when(parsers.parse('the LLM deletes UID "{uid}" in "{mailbox}" permanently'))
 def llm_deletes_permanently(state, uid, mailbox):
     settings = make_settings(**state["overrides"])
     app = make_app(settings, state["spy"])
@@ -46,11 +46,11 @@ def llm_deletes_permanently(state, uid, mailbox):
         ))
 
 
-@then("ska ett nytt utkast ha sparats i Drafts")
+@then("a new draft should have been saved in Drafts")
 def draft_saved(state):
     assert len(state["saved_drafts"]) == 1
 
 
-@then("ska anropet inte ha vägrats av spärren mot destruktiva ändringar")
+@then("the call should not have been refused by the guard against destructive changes")
 def not_refused_by_destructive_guard(state):
     assert "PROTONMAIL_ALLOW_DESTRUCTIVE" not in str(state["error"] or "")

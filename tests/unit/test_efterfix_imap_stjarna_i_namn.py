@@ -1,8 +1,8 @@
-"""Otaggade svarsrader: bara det inledande "* " ska tas bort (K2).
+"""Untagged response lines: only the leading "* " is to be removed (K2).
 
-aioimaplib 2.0.1 gör line.replace(b'* ', b'') på hela raden, så
-'* LIST (\\HasNoChildren) "/" "Folders/* Viktigt"' blev "Folders/Viktigt".
-IMAPClient byter därför protokollklass på anslutningen.
+aioimaplib 2.0.1 does line.replace(b'* ', b'') on the whole line, so
+'* LIST (\\HasNoChildren) "/" "Folders/* Viktigt"' became "Folders/Viktigt".
+IMAPClient therefore swaps the protocol class on the connection.
 """
 import aioimaplib
 import pytest

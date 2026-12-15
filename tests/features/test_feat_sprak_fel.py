@@ -1,4 +1,4 @@
-"""BDD-steg för feat_sprak_fel.feature: felmeddelanden per språk genom MCP-servern."""
+"""BDD steps for feat_sprak_fel.feature: error messages per language through the MCP server."""
 import asyncio
 from unittest.mock import AsyncMock
 
@@ -15,22 +15,22 @@ def state():
     return {"overrides": {}, "setup": []}
 
 
-@given("servern körs med felmeddelanden utan språkinställning")
+@given("the server runs with error messages without a language setting")
 def no_language(state):
     pass
 
 
-@given(parsers.parse('servern körs med felmeddelanden på språket "{language}"'))
+@given(parsers.parse('the server runs with error messages in the language "{language}"'))
 def with_language(state, language):
     state["overrides"]["language"] = language
 
 
-@given("kontot är skrivskyddat")
+@given("the account is read-only")
 def read_only(state):
     state["overrides"]["read_only"] = True
 
 
-@given("Bridge går inte att nå")
+@given("Bridge cannot be reached")
 def unreachable(state):
     def setup(app):
         app.imap.list_mailboxes = AsyncMock(side_effect=ConnectionRefusedError(111, "Connection refused"))
@@ -52,32 +52,32 @@ def _call(state, tool, arguments):
         state["error"] = None
 
 
-@when("LLM:en flyttar ett mejl")
+@when("the LLM moves an email")
 def move(state):
     _call(state, "move_email", {"uid": "5", "mailbox": "INBOX", "target_mailbox": "Archive"})
 
 
-@when(parsers.parse('LLM:en läser ett mejl med UID "{uid}"'))
+@when(parsers.parse('the LLM reads an email with UID "{uid}"'))
 def read_uid(state, uid):
     _call(state, "get_email", {"uid": uid, "mailbox": "INBOX"})
 
 
-@when("LLM:en listar mapparna")
+@when("the LLM lists the mailboxes")
 def list_mailboxes(state):
     _call(state, "list_mailboxes", {})
 
 
-@then(parsers.parse('ska felet börja med "{text}"'))
+@then(parsers.parse('the error should start with "{text}"'))
 def error_starts(state, text):
     assert state["error"] is not None
     assert state["error"].startswith(text), state["error"][:120]
 
 
-@then(parsers.parse('ska felet nämna "{text}"'))
+@then(parsers.parse('the error should mention "{text}"'))
 def error_mentions(state, text):
     assert text in (state["error"] or ""), state["error"]
 
 
-@then(parsers.parse('ska felet inte nämna "{text}"'))
+@then(parsers.parse('the error should not mention "{text}"'))
 def error_not_mentions(state, text):
     assert text not in (state["error"] or ""), state["error"]

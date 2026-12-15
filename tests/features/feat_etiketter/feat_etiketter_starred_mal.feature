@@ -1,16 +1,16 @@
-Feature: Flytt till Starred hänvisar till flag_email
-  Som en MCP-klient
-  vill jag få veta vilket verktyg som stjärnmärker
-  när jag försöker flytta ett mejl till Starred.
+Feature: A move to Starred points to flag_email
+  As an MCP client
+  I want to know which tool stars an email
+  when I try to move an email to Starred.
 
-  Scenario: Flytt av ett mejl till Starred avvisas med hänvisning till flag_email
-    Given att mejlen med UID "3" ligger i "INBOX"
-    When jag flyttar mejlet med UID "3" från "INBOX" till "Starred"
-    Then ska verktyget ge ett fel som nämner "flag_email"
-    And ska Bridge inte ha fått något kommando
+  Scenario: A move of an email to Starred is rejected with a pointer to flag_email
+    Given the emails with UID "3" are in "INBOX"
+    When I move the email with UID "3" from "INBOX" to "Starred"
+    Then the tool should give an error that mentions "flag_email"
+    And Bridge should not have received any command
 
-  Scenario: Flytt av flera mejl till Starred avvisas likadant
-    Given att mejlen med UID "3, 4" ligger i "INBOX"
-    When jag flyttar UID-listan "3, 4" från "INBOX" till "Starred"
-    Then ska verktyget ge ett fel som nämner "flag_email"
-    And ska Bridge inte ha fått något kommando
+  Scenario: A move of several emails to Starred is rejected the same way
+    Given the emails with UID "3, 4" are in "INBOX"
+    When I move the UID list "3, 4" from "INBOX" to "Starred"
+    Then the tool should give an error that mentions "flag_email"
+    And Bridge should not have received any command

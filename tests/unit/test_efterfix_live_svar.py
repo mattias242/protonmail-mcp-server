@@ -1,4 +1,4 @@
-"""L4: svar på ett mejl från det egna kontot till det egna kontot går till det egna kontot."""
+"""L4: a reply to an email from your own account to your own account goes to your own account."""
 import pytest
 
 from protonmail_mcp.tools.reply import _parse_original, _reply_recipients
@@ -28,7 +28,7 @@ class TestReplyToSelf:
         assert to == [ME] and cc == []
 
     def test_own_sent_mail_to_others_still_goes_to_them(self):
-        # Eget = bevisat skickat från kontot (efterfix-slut: inte bara From)
+        # Your own = demonstrably sent from the account (efterfix-slut: not just From)
         to, _ = _reply_recipients(_parse_original(_raw(ME, "anna@x.se")), ME, False, [], sent_by_me=True)
         assert to == ["anna@x.se"]
 

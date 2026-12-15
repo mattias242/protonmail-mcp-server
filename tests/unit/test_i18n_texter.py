@@ -1,9 +1,9 @@
-"""i18n.t och TEXTS: fasta texter till modellen (instruktioner, promptar) per språk.
+"""i18n.t and TEXTS: fixed texts for the model (instructions, prompts) per language.
 
-Varje svensk mall som går genom i18n.t ska ha en engelsk motsvarighet i
-i18n_en.TEXTS med samma platshållare. Nyckeln är hashvärdet av den svenska
-mallen, så en ändrad svensk text saknar översättning tills den uppdaterats
-(och visas då på svenska).
+Every Swedish template that goes through i18n.t is to have an English counterpart in
+i18n_en.TEXTS with the same placeholders. The key is the hash of the Swedish
+template, so a changed Swedish text lacks a translation until it has been updated
+(and is then shown in Swedish).
 """
 import string
 
@@ -17,7 +17,7 @@ def _fields(template: str) -> set[str]:
 
 
 def model_templates() -> dict[str, str]:
-    """Alla svenska mallar till modellen som ska ha en engelsk motsvarighet."""
+    """All Swedish templates for the model that are to have an English counterpart."""
     found = {"INSTRUCTIONS": server.INSTRUCTIONS, "_SAFETY": prompts._SAFETY}
     found.update({f"prompt:{name}": text for name, text in prompts._TEMPLATES.items()})
     return found
@@ -85,7 +85,7 @@ def test_apply_language_sets_and_restores_instructions():
 
 
 def test_english_instructions_keep_the_safety_contract():
-    """Samma regler som de svenska: UID per mapp, utkast, opålitligt innehåll, Trash, 100 UID:n."""
+    """The same rules as the Swedish ones: UIDs per mailbox, drafts, untrusted content, Trash, 100 UIDs."""
     en = i18n_en.TEXTS[i18n.sv_hash(server.INSTRUCTIONS)]
     for text in ("UIDs are per folder", "draft", "untrusted", "Trash", "100 UIDs"):
         assert text in en

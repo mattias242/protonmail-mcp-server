@@ -1,8 +1,8 @@
-"""Gemensamma steg för mappnamnsscenarierna (fix-mappnamn).
+"""Shared steps for the mailbox name scenarios (fix-mappnamn).
 
-Scenarierna kör de riktiga MCP-verktygen och den riktiga IMAPClient. Bara
-aioimaplib-anslutningen är mockad, så det som kontrolleras är vad Bridge
-skickar i LIST och vad Bridge får tillbaka i nästa kommando.
+The scenarios run the real MCP tools and the real IMAPClient. Only the
+aioimaplib connection is mocked, so what is checked is what Bridge
+sends in LIST and what Bridge gets back in the next command.
 """
 import asyncio
 from types import SimpleNamespace
@@ -15,7 +15,7 @@ from protonmail_mcp.config import Settings
 from protonmail_mcp.imap_client import IMAPClient
 from protonmail_mcp.tools.mailboxes import get_mailbox_status, list_mailboxes
 
-# Innehållet i en IMAP quoted-string (RFC 3501): allt utom " och \, eller ett escapat tecken
+# The content of an IMAP quoted-string (RFC 3501): everything except " and \, or an escaped character
 _WIRE = r'(?P<wire>(?:[^"\\]|\\.)*)'
 
 
@@ -42,22 +42,22 @@ def _add_list_line(bridge, wire: str, attrs: str) -> None:
     bridge.wire_names.append(wire)
 
 
-@given(parsers.re(rf'att Bridge listar mappen "{_WIRE}"$'))
+@given(parsers.re(rf'Bridge lists the mailbox "{_WIRE}"$'))
 def bridge_lists(bridge, wire):
     _add_list_line(bridge, wire, "\\Unmarked")
 
 
-@given(parsers.re(rf'att Bridge listar mappen "{_WIRE}" med attributen "(?P<attrs>[^"]*)"$'))
+@given(parsers.re(rf'Bridge lists the mailbox "{_WIRE}" with the attributes "(?P<attrs>[^"]*)"$'))
 def bridge_lists_with_attrs(bridge, wire, attrs):
     _add_list_line(bridge, wire, attrs)
 
 
-@when("jag listar mapparna", target_fixture="mappar")
+@when("I list the mailboxes", target_fixture="mappar")
 def list_folders(mock_ctx, bridge):
     return asyncio.run(list_mailboxes(mock_ctx))
 
 
-@when(parsers.parse('jag hämtar status för "{name}"'))
+@when(parsers.parse('I fetch the status of "{name}"'))
 def status_for(mock_ctx, bridge, name):
     try:
         asyncio.run(get_mailbox_status(mock_ctx, name))
@@ -65,7 +65,7 @@ def status_for(mock_ctx, bridge, name):
         bridge.errors.append(str(e))
 
 
-@when("jag hämtar status för varje listad mapp")
+@when("I fetch the status of every listed mailbox")
 def status_for_each(mock_ctx, bridge, mappar):
     for mapp in mappar:
         try:
@@ -74,37 +74,37 @@ def status_for_each(mock_ctx, bridge, mappar):
             bridge.errors.append(str(e))
 
 
-@then(parsers.parse('ska mappen "{name}" finnas i listan'))
+@then(parsers.parse('the mailbox "{name}" should be in the list'))
 def folder_listed(mappar, name):
     names = [m["name"] for m in mappar]
     assert name in names, names
 
 
-@then(parsers.re(rf'ska Bridge ha fått mappnamnet "{_WIRE}"$'))
+@then(parsers.re(rf'Bridge should have received the mailbox name "{_WIRE}"$'))
 def bridge_received(bridge, wire):
     assert bridge.errors == []
     assert bridge.imap._client.status.call_args.args[0] == f'"{wire}"'
 
 
-@then("ska Bridge ha fått tillbaka exakt de namn som listades")
+@then("Bridge should have received back exactly the names that were listed")
 def bridge_received_all(bridge):
     assert bridge.errors == []
     sent = [c.args[0] for c in bridge.imap._client.status.call_args_list]
     assert sent == [f'"{w}"' for w in bridge.wire_names]
 
 
-@when("jag hämtar status för en mapp vars namn innehåller en radbrytning")
+@when("I fetch the status of a mailbox whose name contains a line break")
 def status_for_crlf(mock_ctx, bridge):
     status_for(mock_ctx, bridge, "INBOX\r\nA1 DELETE INBOX")
 
 
-@then("ska anropet avvisas som ogiltigt mailbox-namn")
+@then("the call should be rejected as an invalid mailbox name")
 def call_rejected(bridge):
     assert len(bridge.errors) == 1
     assert "Ogiltigt mailbox-namn" in bridge.errors[0]
 
 
-@then("ska Bridge inte ha fått något kommando")
+@then("Bridge should not have received any command")
 def bridge_untouched(bridge):
-    # Inte ens NOOP: namnet ska valideras innan anslutningen kontrolleras
+    # Not even a NOOP: the name must be validated before the connection is checked
     assert bridge.imap._client.method_calls == [], bridge.imap._client.method_calls

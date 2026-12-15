@@ -1,4 +1,4 @@
-"""BDD: get_email_headers rensar och märker rubrikerna (efterfix-rensning, F2)."""
+"""BDD: get_email_headers cleans and marks the headers (efterfix-rensning, F2)."""
 import asyncio
 import base64
 import json
@@ -26,51 +26,51 @@ def _expand(text: str) -> str:
     return text
 
 
-@given(parsers.parse('ett mejl vars rubriker är "{header}"'), target_fixture="imap")
+@given(parsers.parse('an email whose headers are "{header}"'), target_fixture="imap")
 def headers_mail(mock_ctx, header):
-    # Rubrikerna som IMAP-klientens _parse_headers ger dem (råa värden)
+    # The headers as the IMAP client's _parse_headers gives them (raw values)
     block = (_expand(header) + "\r\n\r\n").encode("utf-8")
     imap = mock_ctx.request_context.lifespan_context.imap
     imap.get_message_headers.return_value = _parse_headers(block)
     return imap
 
 
-@when("jag hämtar rubrikerna med get_email_headers", target_fixture="result")
+@when("I fetch the headers with get_email_headers", target_fixture="result")
 def fetch(mock_ctx, imap):
     return asyncio.run(get_email_headers(mock_ctx, uid="1", mailbox="INBOX"))
 
 
-@then(parsers.parse('ska rubriken {name} vara "{value}"'))
+@then(parsers.parse('the header {name} should be "{value}"'))
 def header_is(result, name, value):
     assert result[name] == _expand(value)
 
 
-@then("ska inget fält i svaret innehålla osynliga tecken")
+@then("no field in the response should contain invisible characters")
 def nothing_invisible(result):
     text = json.dumps(result, ensure_ascii=False)
     assert not [c for c in text if unicodedata.category(c) == "Cf" or 0xE0000 <= ord(c) <= 0xE0FFF]
 
 
-@then(parsers.parse("ska sanitized räkna {name}"))
+@then(parsers.parse("sanitized should count {name}"))
 def counted(result, name):
     assert result["sanitized"][name] > 0
 
 
-@then("ska suspicious_content nämna taggtecken")
+@then("suspicious_content should mention tag characters")
 def flags_tags(result):
     assert any("taggtecken" in r for r in result["suspicious_content"])
 
 
-@then("ska suspicious_content nämna osynliga tecken i en adress")
+@then("suspicious_content should mention invisible characters in an address")
 def flags_address(result):
     assert any("i en adress" in r for r in result["suspicious_content"])
 
 
-@then("ska suspicious_content vara tom")
+@then("suspicious_content should be empty")
 def no_suspicion(result):
     assert result["suspicious_content"] == []
 
 
-@then("ska svaret ha untrusted_content_notice")
+@then("the response should have untrusted_content_notice")
 def has_notice(result):
     assert "opålitligt" in result["untrusted_content_notice"]

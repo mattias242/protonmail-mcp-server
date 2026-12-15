@@ -1,27 +1,27 @@
-Feature: Mappnamn med å, ä, ö och andra tecken utanför ASCII
-  Som en MCP-klient
-  vill jag se och använda mappnamnen som de heter i Proton
-  eftersom Bridge skickar dem i modified UTF-7 (RFC 3501 §5.1.3).
+Feature: Mailbox names with å, ä, ö and other characters outside ASCII
+  As an MCP client
+  I want to see and use the mailbox names as they are called in Proton
+  since Bridge sends them in modified UTF-7 (RFC 3501 §5.1.3).
 
-  Scenario: Mappnamn med svenska tecken visas läsbart
-    Given att Bridge listar mappen "Labels/N&AOQ-s Samf&AOQ-llighet"
-    When jag listar mapparna
-    Then ska mappen "Labels/Näs Samfällighet" finnas i listan
+  Scenario: Mailbox names with Swedish characters are shown readably
+    Given Bridge lists the mailbox "Labels/N&AOQ-s Samf&AOQ-llighet"
+    When I list the mailboxes
+    Then the mailbox "Labels/Näs Samfällighet" should be in the list
 
-  Scenario: Läsbart namn kodas innan det skickas till Bridge
-    When jag hämtar status för "Labels/Grönvik"
-    Then ska Bridge ha fått mappnamnet "Labels/Gr&APY-nvik"
+  Scenario: A readable name is encoded before it is sent to Bridge
+    When I fetch the status of "Labels/Grönvik"
+    Then Bridge should have received the mailbox name "Labels/Gr&APY-nvik"
 
-  Scenario: Et-tecken i namnet kodas som "&-"
-    When jag hämtar status för "Folders/R&D"
-    Then ska Bridge ha fått mappnamnet "Folders/R&-D"
+  Scenario: An ampersand in the name is encoded as "&-"
+    When I fetch the status of "Folders/R&D"
+    Then Bridge should have received the mailbox name "Folders/R&-D"
 
-  Scenario: Varje listat namn går att skicka tillbaka oförändrat
-    Given att Bridge listar mappen "INBOX"
-    And att Bridge listar mappen "Labels/Sl&AOQ-ktforskning"
-    And att Bridge listar mappen "Folders/R&-D"
-    And att Bridge listar mappen "Labels/&2D3eAA- Fest"
-    And att Bridge listar mappen "Labels/Sm&APY-r\\/Br&APY-d"
-    When jag listar mapparna
-    And jag hämtar status för varje listad mapp
-    Then ska Bridge ha fått tillbaka exakt de namn som listades
+  Scenario: Every listed name can be sent back unchanged
+    Given Bridge lists the mailbox "INBOX"
+    And Bridge lists the mailbox "Labels/Sl&AOQ-ktforskning"
+    And Bridge lists the mailbox "Folders/R&-D"
+    And Bridge lists the mailbox "Labels/&2D3eAA- Fest"
+    And Bridge lists the mailbox "Labels/Sm&APY-r\\/Br&APY-d"
+    When I list the mailboxes
+    And I fetch the status of every listed mailbox
+    Then Bridge should have received back exactly the names that were listed

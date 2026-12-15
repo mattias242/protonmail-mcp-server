@@ -1,7 +1,7 @@
-"""delete_folder kontrollerar undermappar med LIST före DELETE (S3).
+"""delete_folder checks subfolders with LIST before DELETE (S3).
 
-Bridge (gluon) kontrollerar inte undermappar vid DELETE, och hur Proton
-hanterar dem när föräldern tas bort är inte verifierat.
+Bridge (gluon) does not check subfolders on DELETE, and how Proton
+handles them when the parent is deleted is not verified.
 """
 import pytest
 
@@ -25,7 +25,7 @@ async def test_refuses_parent_with_subfolders(client):
 
 async def test_list_pattern_is_encoded_and_quoted(client):
     imap, bridge = client
-    bridge.mailboxes["Folders/N&AOQ-s"] = set()  # låtsas-Bridgen lagrar trådnamnet
+    bridge.mailboxes["Folders/N&AOQ-s"] = set()  # the fake Bridge stores the wire name
     await imap.delete_folder("Folders/Näs")
     pattern = bridge.client.list.call_args.args[1]
     assert pattern == '"Folders/N&AOQ-s/*"'

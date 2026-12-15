@@ -1,20 +1,20 @@
-Feature: Svaren talar om vilken mapp ett UID hör till
-  Som en MCP-klient
-  vill jag att varje brev i svaren anger sin mapp
-  eftersom ett UID bara är unikt inom en mapp och samma nummer i INBOX är ett annat brev.
+Feature: The responses say which mailbox a UID belongs to
+  As an MCP client
+  I want every email in the responses to state its mailbox
+  since a UID is only unique within a mailbox and the same number in INBOX is another email.
 
-  Scenario: Brev listade i en etikett anger etiketten som mapp
-    Given att etiketten "Labels/Kvitto" innehåller brevet med UID "14"
-    When jag listar brev i "Labels/Kvitto"
-    Then ska varje brev i listan ha mailbox "Labels/Kvitto"
-    And svaret ska ange mailbox "Labels/Kvitto"
+  Scenario: Emails listed in a label state the label as their mailbox
+    Given the label "Labels/Kvitto" contains the email with UID "14"
+    When I list emails in "Labels/Kvitto"
+    Then every email in the list should have mailbox "Labels/Kvitto"
+    And the response should give mailbox "Labels/Kvitto"
 
-  Scenario: Sökträffar anger mappen de hittades i
-    Given att sökning i "Starred" ger brevet med UID "14"
-    When jag söker brev i "Starred"
-    Then ska varje sökträff ha mailbox "Starred"
+  Scenario: Search hits state the mailbox they were found in
+    Given a search in "Starred" gives the email with UID "14"
+    When I search emails in "Starred"
+    Then every search hit should have mailbox "Starred"
 
-  Scenario: Ett hämtat brev anger sin mapp
-    Given att brevet med UID "14" finns i "Archive"
-    When jag hämtar brevet med UID "14" ur "Archive"
-    Then ska brevet ha mailbox "Archive"
+  Scenario: A fetched email states its mailbox
+    Given the email with UID "14" is in "Archive"
+    When I fetch the email with UID "14" from "Archive"
+    Then the email should have mailbox "Archive"

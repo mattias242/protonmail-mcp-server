@@ -1,5 +1,5 @@
-"""Maskeringen av adresser på stderr (audit.py): kända mottagare ersätts
-först, citerade lokaldelar fångas och kapningen sker sist (granskning 3, policy F3)."""
+"""The masking of addresses on stderr (audit.py): known recipients are replaced
+first, quoted local parts are caught and the truncation happens last (review 3, policy F3)."""
 import json
 import logging
 import time
@@ -23,7 +23,7 @@ def _stderr_entry(caplog, **kwargs):
     ['"hemlig,bcc"@evil.com', '"x(y"@evil.com', '"a b"@evil.com', '"es\\"c"@evil.com'],
 )
 def test_quoted_local_part_is_masked_by_regex(caplog, address):
-    # Adressen finns inte i recipients: regexet ensamt måste ta den
+    # The address is not in recipients: the regex alone must take it
     line, _ = _stderr_entry(caplog, result="error", error=ValueError(f"Skicket vägrades: {address} finns inte"))
     assert "evil.com" not in line
     assert "<adress>" in line
@@ -47,8 +47,8 @@ def test_known_recipient_in_unicode_and_unquoted_form(caplog):
 
 
 def test_masking_happens_before_clipping(caplog):
-    # Kapningen vid 500 tecken hamnar mitt i den sista adressen: lokaldelen
-    # får inte stå kvar omaskerad efter kapningen
+    # The truncation at 500 characters falls in the middle of the last address: the local part
+    # must not be left unmasked after the truncation
     prefix = "x" * (audit._MAX_ERROR_CHARS - len("ValueError: ") - len("hemligt.namn@"))
     line, entry = _stderr_entry(caplog, result="error", error=ValueError(prefix + " hemligt.namn@firma.se"))
     assert "hemligt" not in line

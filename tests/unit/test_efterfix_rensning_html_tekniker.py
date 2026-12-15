@@ -1,4 +1,4 @@
-"""F9: fler sätt att gömma text i HTML fångas (inline-stilar och attribut)."""
+"""F9: more ways of hiding text in HTML are caught (inline styles and attributes)."""
 import pytest
 
 from protonmail_mcp.html_text import html_to_text, html_to_text_report
@@ -61,18 +61,18 @@ class TestSynligt:
         f"<div style='position:relative;left:-9999px'>{S}</div>",
         f"<div style='position:absolute;left:-10px'>{S}</div>",
         f"<div style='text-indent:-20px'>{S}</div>",
-        f"<div style='clip:rect(0,0,0,0)'>{S}</div>",  # clip gäller bara positionerade element
-        f"<div style='width:0'>{S}</div>",  # utan overflow:hidden syns texten
+        f"<div style='clip:rect(0,0,0,0)'>{S}</div>",  # clip applies only to positioned elements
+        f"<div style='width:0'>{S}</div>",  # without overflow:hidden the text is visible
         f"<div style='background:#000'><span style='color:#fff'>{S}</span></div>",
         f"<td bgcolor='#0057b8'><font color='white'>{S}</font></td>",
         f"<div style='background:#fff url(bg.png)'><span style='color:#fff'>{S}</span></div>",
         f"<div style='background:#fff'><span style='color:#eee'>{S}</span></div>",
         f"<div style='background:#fff'><span style='color:red'>{S}</span></div>",
-        f"<div style='background:#000'><span>{S}</span></div>",  # färg okänd (kan komma från CSS)
+        f"<div style='background:#000'><span>{S}</span></div>",  # the colour is unknown (can come from CSS)
         f"<div style='background:#fff'><span style='color:#fff;background:#c00'>{S}</span></div>",
         f"<div style='color:transparent'><span style='color:#333'>{S}</span></div>",
-        # Mätt på riktiga nyhetsbrev: färg satt högt upp och en mörk cell längre ned,
-        # där texten färgas av en klassregel som inte tolkas — ska inte räknas som gömt
+        # Measured on real newsletters: a colour set high up and a dark cell further down,
+        # where the text is coloured by a class rule that is not interpreted — must not count as hidden
         f"<table style='color:#000'><tr><td style='background-color:#000000' class=inner>"
         f"<span class=mceText>{S}</span></td></tr></table>",
     ])
@@ -102,7 +102,7 @@ def test_skal_for_nya_tekniker():
 
 
 def test_linjar_tid_med_manga_fargade_element():
-    # n mot 4n, bästa av tre (tidigare n mot 2n med en mätning och gränsen 4×)
+    # n against 4n, best of three (previously n against 2n with one measurement and the limit 4×)
     assert_linear(
         html_to_text,
         lambda n: "<div style='background:#fff'>" + "<span style='color:#fefefe;font:0/0 a'>x" * n,

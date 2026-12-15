@@ -1,8 +1,8 @@
-"""NO/BAD från Bridge på LIST och FETCH ska bli fel med serverns text (F3/K3).
+"""NO/BAD from Bridge on LIST and FETCH must become errors with the server's text (F3/K3).
 
-Förut gav LIST NO en tom lista, FETCH NO i list_messages en tom sida och
-UID FETCH NO i get_message/get_message_headers None ("inget meddelande").
-None betyder nu bara att svaret var OK men saknade meddelandet.
+Before, LIST NO gave an empty list, FETCH NO in list_messages an empty page and
+UID FETCH NO in get_message/get_message_headers None ("no message").
+None now only means that the response was OK but lacked the message.
 """
 from types import SimpleNamespace
 from unittest.mock import AsyncMock

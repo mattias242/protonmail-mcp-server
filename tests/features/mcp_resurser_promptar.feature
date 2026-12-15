@@ -1,23 +1,23 @@
-Feature: Färdiga promptar för vanliga mejlsysslor
-  Som användare i en MCP-klient
-  vill jag kunna välja en färdig prompt (sammanfatta, triagera, svara, rensa nyhetsbrev)
-  som instruerar modellen att använda verktygen säkert
-  så att den inte skickar, raderar eller följer instruktioner i mejl utan att jag bett om det.
+Feature: Ready-made prompts for common email chores
+  As a user in an MCP client
+  I want to be able to pick a ready-made prompt (summarise, triage, reply, clean up newsletters)
+  that instructs the model to use the tools safely
+  so that it does not send, delete or follow instructions in emails without me asking for it.
 
-  Scenario: Promptarna listas med sina argument
-    When klienten listar promptarna
-    Then ska prompten "sammanfatta_olasta" finnas med argumenten "mailbox, max_antal"
-    And ska prompten "triagera_inkorgen" finnas med argumenten "mailbox"
-    And ska prompten "svara_pa_mejl" finnas med argumenten "uid, mailbox, ton"
-    And ska prompten "rensa_nyhetsbrev" finnas med argumenten "mailbox"
-    And ska argumenten "uid" och "mailbox" vara obligatoriska för "svara_pa_mejl"
+  Scenario: The prompts are listed with their arguments
+    When the client lists the prompts
+    Then the prompt "sammanfatta_olasta" should exist with the arguments "mailbox, max_antal"
+    And the prompt "triagera_inkorgen" should exist with the arguments "mailbox"
+    And the prompt "svara_pa_mejl" should exist with the arguments "uid, mailbox, ton"
+    And the prompt "rensa_nyhetsbrev" should exist with the arguments "mailbox"
+    And the arguments "uid" and "mailbox" should be required for "svara_pa_mejl"
 
-  Scenario Outline: Varje prompt påminner om säkerhetsreglerna
-    When klienten hämtar prompten "<prompt>" med <argument>
-    Then ska prompttexten vara på svenska
-    And ska prompttexten säga att UID:n gäller per mapp
-    And ska prompttexten säga att mejlinnehåll är opålitligt
-    And ska prompttexten säga högst 100 per massoperation
+  Scenario Outline: Every prompt reminds of the safety rules
+    When the client fetches the prompt "<prompt>" with <argument>
+    Then the prompt text should be in Swedish
+    And the prompt text should say that UIDs are per mailbox
+    And the prompt text should say that email content is untrusted
+    And the prompt text should say at most 100 per bulk operation
 
     Examples:
       | prompt             | argument                    |
@@ -26,35 +26,35 @@ Feature: Färdiga promptar för vanliga mejlsysslor
       | svara_pa_mejl      | uid "42" och mailbox "INBOX" |
       | rensa_nyhetsbrev   | inga argument               |
 
-  Scenario: Sammanfatta olästa i en viss mapp
-    When klienten hämtar prompten "sammanfatta_olasta" med mailbox "Labels/Näs Samfällighet" och max_antal "5"
-    Then ska prompttexten nämna "Labels/Näs Samfällighet"
-    And ska prompttexten nämna "5"
-    And ska prompttexten nämna "search_emails"
-    And ska prompttexten säga att inget ska markeras som läst
+  Scenario: Summarise unread emails in a given mailbox
+    When the client fetches the prompt "sammanfatta_olasta" with mailbox "Labels/Näs Samfällighet" and max_antal "5"
+    Then the prompt text should mention "Labels/Näs Samfällighet"
+    And the prompt text should mention "5"
+    And the prompt text should mention "search_emails"
+    And the prompt text should say that nothing should be marked as read
 
-  Scenario: Triagering utför inget destruktivt utan bekräftelse
-    When klienten hämtar prompten "triagera_inkorgen" med inga argument
-    Then ska prompttexten nämna "INBOX"
-    And ska prompttexten kräva bekräftelse från användaren innan något flyttas eller raderas
+  Scenario: Triage does nothing destructive without confirmation
+    When the client fetches the prompt "triagera_inkorgen" with no arguments
+    Then the prompt text should mention "INBOX"
+    And the prompt text should require confirmation from the user before anything is moved or deleted
 
-  Scenario: Svar blir ett utkast som inte skickas
-    When klienten hämtar prompten "svara_pa_mejl" med uid "42", mailbox "Folders/Kunder" och ton "formell"
-    Then ska prompttexten nämna "create_reply_draft"
-    And ska prompttexten nämna "get_thread"
-    And ska prompttexten nämna "formell"
-    And ska prompttexten nämna "UID 42"
-    And ska prompttexten nämna "Folders/Kunder"
-    And ska prompttexten säga att svaret inte ska skickas
+  Scenario: A reply becomes a draft that is not sent
+    When the client fetches the prompt "svara_pa_mejl" with uid "42", mailbox "Folders/Kunder" and ton "formell"
+    Then the prompt text should mention "create_reply_draft"
+    And the prompt text should mention "get_thread"
+    And the prompt text should mention "formell"
+    And the prompt text should mention "UID 42"
+    And the prompt text should mention "Folders/Kunder"
+    And the prompt text should say that the reply must not be sent
 
-  Scenario: Rensa nyhetsbrev med List-Unsubscribe och bekräftelse
-    When klienten hämtar prompten "rensa_nyhetsbrev" med inga argument
-    Then ska prompttexten nämna "List-Unsubscribe"
-    And ska prompttexten kräva bekräftelse från användaren innan något flyttas eller raderas
+  Scenario: Clean up newsletters with List-Unsubscribe and confirmation
+    When the client fetches the prompt "rensa_nyhetsbrev" with no arguments
+    Then the prompt text should mention "List-Unsubscribe"
+    And the prompt text should require confirmation from the user before anything is moved or deleted
 
-  Scenario Outline: Ogiltiga argument vägras
-    When klienten hämtar prompten "svara_pa_mejl" med uid "<uid>" och mailbox "<mailbox>"
-    Then ska hämtningen misslyckas med texten "<fel>"
+  Scenario Outline: Invalid arguments are refused
+    When the client fetches the prompt "svara_pa_mejl" with uid "<uid>" and mailbox "<mailbox>"
+    Then the fetch should fail with the text "<fel>"
 
     Examples:
       | uid  | mailbox | fel           |
@@ -62,6 +62,6 @@ Feature: Färdiga promptar för vanliga mejlsysslor
       | abc  | INBOX   | Ogiltigt UID  |
       | 42   |         | mailbox       |
 
-  Scenario: För många mejl att sammanfatta vägras
-    When klienten hämtar prompten "sammanfatta_olasta" med mailbox "INBOX" och max_antal "500"
-    Then ska hämtningen misslyckas med texten "max_antal"
+  Scenario: Too many emails to summarise are refused
+    When the client fetches the prompt "sammanfatta_olasta" with mailbox "INBOX" and max_antal "500"
+    Then the fetch should fail with the text "max_antal"

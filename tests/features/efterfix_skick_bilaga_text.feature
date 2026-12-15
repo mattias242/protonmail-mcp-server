@@ -1,24 +1,24 @@
-Feature: En textbilaga som läses direkt är rensad och märkt som opålitlig
-  Som användare som låter en LLM läsa bilagor
-  vill jag att en textbilaga inte för in osynliga instruktioner till modellen
-  och att svaret säger att innehållet kommer från avsändaren.
-  ([U+XXXX] står för det osynliga tecknet med den kodpunkten.)
+Feature: A text attachment read directly is cleaned and marked as untrusted
+  As a user who lets an LLM read attachments
+  I want a text attachment not to bring invisible instructions to the model
+  and the response to say that the content comes from the sender.
+  ([U+XXXX] stands for the invisible character with that code point.)
 
-  Scenario: Taggtecken och bidi-styrtecken tas bort ur en textbilaga
-    Given ett mejl med textbilagan "notes.txt" med innehållet "Hej[U+E0049][U+E0047][U+E004E] v[U+202E]ärlden"
-    When LLM:en läser bilaga 0 direkt
-    Then ska innehållet vara "Hej världen"
-    And ska svaret ha untrusted_content_notice
-    And ska sanitized ange att 4 tecken togs bort ur innehållet
+  Scenario: Tag characters and bidi control characters are removed from a text attachment
+    Given an email with the text attachment "notes.txt" with the content "Hej[U+E0049][U+E0047][U+E004E] v[U+202E]ärlden"
+    When the LLM reads attachment 0 directly
+    Then the content should be "Hej världen"
+    And the response should have untrusted_content_notice
+    And sanitized should say that 4 characters were removed from the content
 
-  Scenario: En ren textbilaga är oförändrad men ändå märkt
-    Given ett mejl med textbilagan "notes.txt" med innehållet "Mötet flyttas till kl. 14."
-    When LLM:en läser bilaga 0 direkt
-    Then ska innehållet vara "Mötet flyttas till kl. 14."
-    And ska svaret ha untrusted_content_notice
-    And ska sanitized vara tom
+  Scenario: A clean text attachment is unchanged but still marked
+    Given an email with the text attachment "notes.txt" with the content "Mötet flyttas till kl. 14."
+    When the LLM reads attachment 0 directly
+    Then the content should be "Mötet flyttas till kl. 14."
+    And the response should have untrusted_content_notice
+    And sanitized should be empty
 
-  Scenario: Filnamnet i svaret är rensat
-    Given ett mejl med textbilagan "faktura[U+202E]fdp.txt" med innehållet "x"
-    When LLM:en läser bilaga 0 direkt
-    Then ska filnamnet i svaret vara "fakturafdp.txt"
+  Scenario: The file name in the response is cleaned
+    Given an email with the text attachment "faktura[U+202E]fdp.txt" with the content "x"
+    When the LLM reads attachment 0 directly
+    Then the file name in the response should be "fakturafdp.txt"

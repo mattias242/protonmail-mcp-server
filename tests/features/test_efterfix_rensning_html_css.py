@@ -1,4 +1,4 @@
-"""BDD: inline-stilar tolkas som i en webbläsare (efterfix-rensning, F8c/F8d)."""
+"""BDD: inline styles are interpreted as in a browser (efterfix-rensning, F8c/F8d)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -9,7 +9,7 @@ scenarios("efterfix_rensning_html_css.feature")
 
 
 @given(
-    parsers.parse('ett HTML-mejl med "{before}" och ett element med stilen "{style}" som innehåller "{text}"'),
+    parsers.parse('an HTML email with "{before}" and an element with the style "{style}" that contains "{text}"'),
     target_fixture="raw",
 )
 def html_mail(mock_ctx, before, style, text):
@@ -19,11 +19,11 @@ def html_mail(mock_ctx, before, style, text):
     return raw
 
 
-@when("jag hämtar mejlet som text med get_email", target_fixture="result")
+@when("I fetch the email as text with get_email", target_fixture="result")
 def fetch(mock_ctx, raw):
     return asyncio.run(get_email(mock_ctx, uid="1", mailbox="INBOX", max_length=None))
 
 
-@then(parsers.parse('ska brödtexten vara "{text}"'))
+@then(parsers.parse('the body should be "{text}"'))
 def body_is(result, text):
     assert result["body_plain"] == text.replace("\\n", "\n")

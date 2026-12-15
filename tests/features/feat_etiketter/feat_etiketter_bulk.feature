@@ -1,75 +1,75 @@
-Feature: Hantera flera mejl i ett anrop
-  Som en MCP-klient
-  vill jag kunna markera, flytta, radera och etikettera upp till 100 mejl i ett anrop
-  och få veta för varje mejl om det lyckades.
+Feature: Handle several emails in one call
+  As an MCP client
+  I want to be able to flag, move, delete and label up to 100 emails in one call
+  and learn for every email whether it succeeded.
 
-  Scenario: Flera mejl markeras som lästa med ett enda kommando
-    Given att mejlen med UID "1, 5, 9" ligger i "INBOX"
-    When jag markerar UID-listan "1, 5, 9" i "INBOX" som lästa
-    Then ska resultatet ha ok "1, 5, 9" och inga misslyckade
-    And ska Bridge ha fått "UID STORE" med "1,5,9 +FLAGS (\Seen)"
+  Scenario: Several emails are marked as read with a single command
+    Given the emails with UID "1, 5, 9" are in "INBOX"
+    When I mark the UID list "1, 5, 9" in "INBOX" as read
+    Then the result should have ok "1, 5, 9" and no failures
+    And Bridge should have received "UID STORE" with "1,5,9 +FLAGS (\Seen)"
 
-  Scenario: Ett UID som saknas rapporteras utan att stoppa de andra
-    Given att mejlen med UID "1, 5" ligger i "INBOX"
-    When jag markerar UID-listan "1, 5, 9" i "INBOX" som lästa
-    Then ska resultatet ha ok "1, 5" och UID "9" misslyckat med "Inget meddelande med UID 9 i INBOX"
-    And ska Bridge ha fått "UID STORE" med "1,5 +FLAGS (\Seen)"
+  Scenario: A missing UID is reported without stopping the others
+    Given the emails with UID "1, 5" are in "INBOX"
+    When I mark the UID list "1, 5, 9" in "INBOX" as read
+    Then the result should have ok "1, 5" and UID "9" failed with "Inget meddelande med UID 9 i INBOX"
+    And Bridge should have received "UID STORE" with "1,5 +FLAGS (\Seen)"
 
-  Scenario: Flera mejl flyttas med UID MOVE i ett kommando
-    Given att mejlen med UID "1, 5" ligger i "INBOX"
-    When jag flyttar UID-listan "1, 5" från "INBOX" till "Archive"
-    Then ska resultatet ha ok "1, 5" och inga misslyckade
-    And ska Bridge ha fått "UID MOVE" med "1,5 "Archive""
-    And ska Bridge inte ha fått "EXPUNGE"
+  Scenario: Several emails are moved with UID MOVE in one command
+    Given the emails with UID "1, 5" are in "INBOX"
+    When I move the UID list "1, 5" from "INBOX" to "Archive"
+    Then the result should have ok "1, 5" and no failures
+    And Bridge should have received "UID MOVE" with "1,5 "Archive""
+    And Bridge should not have received "EXPUNGE"
 
-  Scenario: Säkerhetsvakterna gäller också för listor
-    Given att mejlen med UID "1, 5" ligger i "Starred"
-    When jag flyttar UID-listan "1, 5" från "Starred" till "Trash"
-    Then ska verktyget ge ett fel som nämner "redan ligga i Trash"
-    And ska Bridge inte ha fått något skrivkommando
+  Scenario: The safety guards apply to lists too
+    Given the emails with UID "1, 5" are in "Starred"
+    When I move the UID list "1, 5" from "Starred" to "Trash"
+    Then the tool should give an error that mentions "redan ligga i Trash"
+    And Bridge should not have received any write command
 
-  Scenario: Flera mejl tas bort till papperskorgen
-    Given att mejlen med UID "1, 5" ligger i "INBOX"
-    When jag tar bort UID-listan "1, 5" i "INBOX"
-    Then ska resultatet ha ok "1, 5" och inga misslyckade
-    And ska Bridge ha fått "UID MOVE" med "1,5 "Trash""
+  Scenario: Several emails are deleted to the Trash
+    Given the emails with UID "1, 5" are in "INBOX"
+    When I delete the UID list "1, 5" in "INBOX"
+    Then the result should have ok "1, 5" and no failures
+    And Bridge should have received "UID MOVE" with "1,5 "Trash""
 
-  Scenario: Permanent radering av flera mejl rör bara de angivna UID:na
-    Given att mejlen med UID "1, 5, 6" ligger i "Trash"
-    When jag raderar UID-listan "1, 5" i "Trash" permanent
-    Then ska resultatet ha ok "1, 5" och inga misslyckade
-    And ska Bridge ha fått "UID STORE" med "1,5 +FLAGS (\Deleted)"
-    And ska Bridge ha fått "UID EXPUNGE" med "1,5"
-    And ska Bridge inte ha fått "EXPUNGE"
+  Scenario: Permanent deletion of several emails touches only the given UIDs
+    Given the emails with UID "1, 5, 6" are in "Trash"
+    When I delete the UID list "1, 5" in "Trash" permanently
+    Then the result should have ok "1, 5" and no failures
+    And Bridge should have received "UID STORE" with "1,5 +FLAGS (\Deleted)"
+    And Bridge should have received "UID EXPUNGE" with "1,5"
+    And Bridge should not have received "EXPUNGE"
 
-  Scenario: Flera mejl får en etikett i ett kommando
-    Given att etiketten "Labels/Kvitton" finns
-    And att mejlen med UID "1, 5" ligger i "INBOX"
-    When jag lägger till etiketten "Kvitton" på UID-listan "1, 5" i "INBOX"
-    Then ska resultatet ha ok "1, 5" och inga misslyckade
-    And ska Bridge ha fått "UID COPY" med "1,5 "Labels/Kvitton""
+  Scenario: Several emails get a label in one command
+    Given the label "Labels/Kvitton" exists
+    And the emails with UID "1, 5" are in "INBOX"
+    When I add the label "Kvitton" to the UID list "1, 5" in "INBOX"
+    Then the result should have ok "1, 5" and no failures
+    And Bridge should have received "UID COPY" with "1,5 "Labels/Kvitton""
 
-  Scenario: Etiketten tas bort från flera mejl och den som saknar etiketten rapporteras
-    Given att etiketten "Labels/Kvitton" finns
-    And att mejlet med UID "1" och Message-ID "<a@x>" ligger i "INBOX"
-    And att mejlet med Message-ID "<a@x>" har etiketten "Labels/Kvitton" med UID "11"
-    And att mejlet med UID "5" och Message-ID "<b@x>" ligger i "INBOX"
-    When jag tar bort etiketten "Kvitton" från UID-listan "1, 5" i "INBOX"
-    Then ska resultatet ha ok "1" och UID "5" misslyckat med "har inte etiketten Labels/Kvitton"
-    And ska Bridge ha fått "UID EXPUNGE" med "11"
+  Scenario: The label is removed from several emails and the one lacking the label is reported
+    Given the label "Labels/Kvitton" exists
+    And the email with UID "1" and Message-ID "<a@x>" is in "INBOX"
+    And the email with Message-ID "<a@x>" has the label "Labels/Kvitton" with UID "11"
+    And the email with UID "5" and Message-ID "<b@x>" is in "INBOX"
+    When I remove the label "Kvitton" from the UID list "1, 5" in "INBOX"
+    Then the result should have ok "1" and UID "5" failed with "har inte etiketten Labels/Kvitton"
+    And Bridge should have received "UID EXPUNGE" with "11"
 
-  Scenario: Flera mejl stjärnmärks
-    Given att mejlen med UID "1, 5" ligger i "INBOX"
-    When jag stjärnmärker UID-listan "1, 5" i "INBOX"
-    Then ska resultatet ha ok "1, 5" och inga misslyckade
-    And ska Bridge ha fått "UID STORE" med "1,5 +FLAGS (\Flagged)"
+  Scenario: Several emails are starred
+    Given the emails with UID "1, 5" are in "INBOX"
+    When I star the UID list "1, 5" in "INBOX"
+    Then the result should have ok "1, 5" and no failures
+    And Bridge should have received "UID STORE" with "1,5 +FLAGS (\Flagged)"
 
-  Scenario: Fler än 100 UID:n avvisas innan Bridge kontaktas
-    When jag markerar 101 UID:n i "INBOX" som lästa
-    Then ska verktyget ge ett fel som nämner "högst 100"
-    And ska Bridge inte ha fått något kommando
+  Scenario: More than 100 UIDs are rejected before Bridge is contacted
+    When I mark 101 UIDs in "INBOX" as read
+    Then the tool should give an error that mentions "högst 100"
+    And Bridge should not have received any command
 
-  Scenario: Ett ogiltigt UID i listan avvisar hela anropet innan Bridge kontaktas
-    When jag markerar UID-listan "1, 5:9" i "INBOX" som lästa
-    Then ska verktyget ge ett fel som nämner "Ogiltigt UID"
-    And ska Bridge inte ha fått något kommando
+  Scenario: An invalid UID in the list rejects the whole call before Bridge is contacted
+    When I mark the UID list "1, 5:9" in "INBOX" as read
+    Then the tool should give an error that mentions "Ogiltigt UID"
+    And Bridge should not have received any command

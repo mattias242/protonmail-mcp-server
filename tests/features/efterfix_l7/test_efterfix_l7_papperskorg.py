@@ -1,4 +1,4 @@
-"""BDD: delete_email/move_email rör inte ett mejl som redan ligger i Trash (L7)."""
+"""BDD: delete_email/move_email do not touch an email that is already in Trash (L7)."""
 import asyncio
 
 import pytest
@@ -28,40 +28,40 @@ def _run(bridge, coro) -> None:
         bridge.errors.append(str(exc))
 
 
-@given(parsers.parse('att mejlet "{mid}" till mig själv ligger i "{a}" med UID "{ua}" och i "{b}" med UID "{ub}"'))
+@given(parsers.parse('the email "{mid}" to myself is in "{a}" with UID "{ua}" and in "{b}" with UID "{ub}"'))
 def note_to_self(bridge, mid, a, ua, b, ub):
     bridge.put(a, ua, mid)
     bridge.put(b, ub, mid)
     bridge.put("All Mail", "1000", mid)
 
 
-@given(parsers.parse('att mejlet "{mid}" ligger i "{mailbox}" med UID "{uid}"'))
+@given(parsers.parse('the email "{mid}" is in "{mailbox}" with UID "{uid}"'))
 def mail_in(bridge, mid, mailbox, uid):
     bridge.put(mailbox, uid, mid, size=2000)
 
 
-@given(parsers.parse('att ett mejl utan Message-ID ligger i "{mailbox}" med UID "{uid}"'))
+@given(parsers.parse('an email without Message-ID is in "{mailbox}" with UID "{uid}"'))
 def mail_without_message_id(bridge, mailbox, uid):
     bridge.put_without_message_id(mailbox, uid)
 
 
-@when(parsers.parse('jag tar bort mejlet med UID "{uid}" i "{mailbox}"'))
+@when(parsers.parse('I delete the email with UID "{uid}" in "{mailbox}"'))
 def delete_one(mock_ctx, bridge, uid, mailbox):
     _run(bridge, delete_email(mock_ctx, uid=uid, mailbox=mailbox))
 
 
-@when(parsers.parse('jag tar bort UID-listan "{uids}" i "{mailbox}"'))
+@when(parsers.parse('I delete the UID list "{uids}" in "{mailbox}"'))
 def delete_many(mock_ctx, bridge, uids, mailbox):
     bridge.commands.clear()
     _run(bridge, delete_email(mock_ctx, uid=_uids(uids), mailbox=mailbox))
 
 
-@when(parsers.parse('jag flyttar mejlet med UID "{uid}" i "{mailbox}" till "{target}"'))
+@when(parsers.parse('I move the email with UID "{uid}" in "{mailbox}" to "{target}"'))
 def move_one(mock_ctx, bridge, uid, mailbox, target):
     _run(bridge, move_email(mock_ctx, uid=uid, target_mailbox=target, mailbox=mailbox))
 
 
-@then(parsers.parse('ska verktyget svara att UID "{uid}" lyckades med förklaringen "{text}"'))
+@then(parsers.parse('the tool should answer that UID "{uid}" succeeded with the explanation "{text}"'))
 def ok_with_note(bridge, uid, text):
     assert not bridge.errors, bridge.errors
     assert isinstance(bridge.result, dict), bridge.result
@@ -69,7 +69,7 @@ def ok_with_note(bridge, uid, text):
     assert text in bridge.result["note"]
 
 
-@then(parsers.parse('ska massvaret ha UID "{uids}" som lyckade och en förklaring som nämner UID "{uid}"'))
+@then(parsers.parse('the bulk response should have UID "{uids}" as successful and an explanation that mentions UID "{uid}"'))
 def bulk_ok_with_note(bridge, uids, uid):
     assert not bridge.errors, bridge.errors
     assert bridge.result["ok"] == _uids(uids)
@@ -78,20 +78,20 @@ def bulk_ok_with_note(bridge, uids, uid):
     assert "papperskorgen" in bridge.result["note"]
 
 
-@then("ska verktyget svara True")
+@then("the tool should answer True")
 def answered_true(bridge):
     assert not bridge.errors, bridge.errors
     assert bridge.result is True
 
 
-@then(parsers.parse('ska mejlet "{mid}" fortfarande ligga i "{mailbox}"'))
-@then(parsers.parse('ska mejlet "{mid}" ligga i "{mailbox}"'))
+@then(parsers.parse('the email "{mid}" should still be in "{mailbox}"'))
+@then(parsers.parse('the email "{mid}" should be in "{mailbox}"'))
 def still_in(bridge, mid, mailbox):
     assert mid not in bridge.permanently_deleted, "mejlet raderades permanent"
     assert mailbox in bridge.views_of(mid)
 
 
-@then(parsers.parse('ska Bridge inte ha fått någon flytt från "{mailbox}"'))
+@then(parsers.parse('Bridge should not have received any move from "{mailbox}"'))
 def no_move_from(bridge, mailbox):
     selected = None
     for cmd in bridge.commands:
@@ -111,12 +111,12 @@ def _searches_in(bridge, mailbox):
     return count
 
 
-@then(parsers.parse('ska Bridge ha fått exakt en sökning i "{mailbox}"'))
+@then(parsers.parse('Bridge should have received exactly one search in "{mailbox}"'))
 def one_search(bridge, mailbox):
     assert _searches_in(bridge, mailbox) == 1
 
 
-@then(parsers.parse('ska Bridge inte ha sökt i "{mailbox}"'))
+@then(parsers.parse('Bridge should not have searched in "{mailbox}"'))
 def no_search(bridge, mailbox):
     assert _searches_in(bridge, mailbox) == 0
     assert ("SELECT", mailbox) not in bridge.commands

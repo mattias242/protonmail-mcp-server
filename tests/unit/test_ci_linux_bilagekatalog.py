@@ -1,11 +1,11 @@
-"""Enhetstester: bilagekatalogens skydd ska inte bero på filsystem eller användare.
+"""Unit tests: the attachment directory's protection must not depend on the file system or the user.
 
-På ext4/overlayfs (GitHub Actions, Docker) får en ny fil ofta samma inodnummer
-som en nyss borttagen. Att bara jämföra (st_dev, st_ino) räcker då inte för att
-upptäcka att filen bytts ut mellan kontroll och läsning.
+On ext4/overlayfs (GitHub Actions, Docker) a new file often gets the same inode number
+as one just deleted. Comparing only (st_dev, st_ino) is then not enough to
+detect that the file was swapped between the check and the read.
 
-I en container körs testerna ofta som root, och då ägs alla symlänkar av root —
-"ägd av root" skiljer inte längre systemets egna symlänkar från en uppackad zips.
+In a container the tests often run as root, and then all symlinks are owned by root —
+"owned by root" no longer tells the system's own symlinks apart from those of an unpacked zip.
 """
 import os
 from pathlib import Path
@@ -15,8 +15,8 @@ import pytest
 from protonmail_mcp import attachments as att
 from protonmail_mcp.attachments import AttachmentStore, load_for_sending
 
-# Som root godtas ingen symlänk alls (se test_..._when_running_as_root), så
-# testerna av att systemets symlänkar fortfarande fungerar gäller bara andra.
+# As root no symlink at all is accepted (see test_..._when_running_as_root), so
+# the tests that the system's symlinks still work apply only to other users.
 not_root = pytest.mark.skipif(
     hasattr(os, "getuid") and os.getuid() == 0,
     reason="som root godtas inga symlänker på vägen till bilagekatalogen",
@@ -26,7 +26,7 @@ _INT_FIELDS = ("st_mode", "st_ino", "st_dev", "st_nlink", "st_uid", "st_gid", "s
 
 
 def stat_replace(st: os.stat_result, **changes) -> os.stat_result:
-    """Kopia av ett stat-resultat med ändrade fält (även st_*_ns)."""
+    """A copy of a stat result with changed fields (st_*_ns too)."""
     _, (seq, extra) = st.__reduce__()
     seq, extra = list(seq), dict(extra)
     for name, value in changes.items():
@@ -45,8 +45,8 @@ def root(tmp_path):
 
 
 def _swap_after_check(store, monkeypatch, path, new_content, adjust=lambda checked, new: {}):
-    """Byt filen efter kontrollen mot en ny fil som (som på ext4) får samma
-    inodnummer. ``adjust`` kan ändra fler fält i det kontrollerade stat-resultatet."""
+    """Swap the file after the check for a new file that (as on ext4) gets the same
+    inode number. ``adjust`` can change more fields in the checked stat result."""
     checked = store._checked_file
 
     def swap(name):
@@ -71,8 +71,8 @@ class TestInodeReuse:
     def test_new_file_with_reused_inode_same_size_and_mtime_is_not_sent(
         self, root, monkeypatch
     ):
-        # Samma storlek och mtime (som kan sättas med utime) — bara ctime, som
-        # användaren inte kan sätta, skiljer
+        # The same size and mtime (which can be set with utime) — only ctime, which
+        # the user cannot set, differs
         (root / "a.txt").write_bytes(b"ofarlig")
         store = AttachmentStore(root)
         _swap_after_check(
@@ -110,10 +110,10 @@ class TestInodeReuse:
 
 
 class TestRootOwnedSymlinks:
-    """Symlänkar på vägen till bilagekatalogen godtas bara om de är systemets
-    egna: ägda av root, i en katalog som bara root eller du kan ändra, och
-    bara när processen inte själv är root (då ägs alla symlänkar den skapar,
-    eller som en uppackad zip skapar, av root)."""
+    """Symlinks on the way to the attachment directory are accepted only if they are the system's
+    own: owned by root, in a directory only root or you can change, and
+    only when the process is not root itself (then all symlinks it creates,
+    or that an unpacked zip creates, are owned by root)."""
 
     @pytest.fixture
     def fake(self, monkeypatch):

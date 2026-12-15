@@ -1,8 +1,8 @@
-"""Hjälp för mcp-resurser-testerna: ett riktigt MCP-klientpass (in-memory).
+"""Helpers for the mcp-resurser tests: a real MCP client session (in memory).
 
-Anropen går klient → servern → resurs/prompt som för en riktig klient, så att
-URI:er, fel och notiser testas som klienten ser dem. Lifespan byts mot
-attrapper; ingenting når Bridge.
+The calls go client → the server → resource/prompt as for a real client, so that
+URIs, errors and notifications are tested as the client sees them. The lifespan is replaced by
+fakes; nothing reaches Bridge.
 """
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
@@ -24,7 +24,7 @@ RAW_EMAIL = (
 
 
 def fake_imap() -> AsyncMock:
-    """IMAPClient-attrapp med rimliga standardsvar."""
+    """An IMAPClient fake with reasonable default responses."""
     imap = AsyncMock()
     imap.list_mailboxes.return_value = [
         {"name": "INBOX", "type": "system", "selectable": True, "special_use": None},
@@ -47,9 +47,9 @@ def imap_protocol_mock() -> AsyncMock:
 
 @asynccontextmanager
 async def client_session(monkeypatch, imap=None, smtp=None, message_handler=None, **connect_options):
-    """ClientSession mot servern med imap/smtp-attrapper."""
+    """A ClientSession against the server with imap/smtp fakes."""
     register_tools()
-    # Verktygsanrop läser konfigurationen (policy, lösenordsrensning i fel)
+    # Tool calls read the configuration (policy, password masking in errors)
     monkeypatch.setenv("PROTONMAIL_USERNAME", "user")
     monkeypatch.setenv("PROTONMAIL_PASSWORD", "pass")
     from protonmail_mcp import config
@@ -67,7 +67,7 @@ async def client_session(monkeypatch, imap=None, smtp=None, message_handler=None
 
 
 async def read_or_error(session, uri: str):
-    """(innehållstext, None) eller (None, felmeddelande) för en resursläsning."""
+    """(content text, None) or (None, error message) for a resource read."""
     try:
         result = await session.read_resource(uri)
     except sdk.MCPError as exc:

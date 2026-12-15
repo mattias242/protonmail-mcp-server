@@ -1,11 +1,11 @@
-"""Enhetstester: samma typ för samma slags parameter i alla verktyg (llm-kontrakt, K7/K8).
+"""Unit tests: the same type for the same kind of parameter in all tools (llm-kontrakt, K7/K8).
 
-Policy för tal och sanningsvärden: LAX (pydantics standardläge) överallt.
-"10" tas emot som 10 och "true" som True, men "1.5" som heltal eller "kanske"
-som bool avvisas fortfarande, och gränserna (ge/le) gäller. Skälet är att
-klienter ibland skickar tal och bool som strängar; att avvisa dem ger
-modellen ett engelskt valideringsfel för en ofarlig skillnad i
-representation. Samma tanke som att ett UID får vara tal eller sträng.
+Policy for numbers and booleans: LAX (pydantic's default mode) everywhere.
+"10" is accepted as 10 and "true" as True, but "1.5" as an integer or "maybe"
+as a bool are still rejected, and the bounds (ge/le) apply. The reason is that
+clients sometimes send numbers and booleans as strings; rejecting them gives
+the model an English validation error for a harmless difference in
+representation. The same idea as a UID being allowed to be a number or a string.
 """
 import inspect
 import typing

@@ -1,9 +1,9 @@
-"""Enhetstester för sidindelningen i list_emails (fix-verktyg, punkt 5).
+"""Unit tests for the paging in list_emails (fix-verktyg, point 5).
 
-Givet en mapp med 12 brev
-När klienten ber om en orimlig sida eller sidstorlek
-Så avvisas anropet av verktygsschemat, och IMAP-lagret returnerar aldrig
-brev från en sida som inte finns.
+Given a mailbox with 12 emails
+When the client asks for an unreasonable page or page size
+Then the call is rejected by the tool schema, and the IMAP layer never returns
+emails from a page that does not exist.
 """
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock

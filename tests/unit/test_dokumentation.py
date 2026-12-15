@@ -1,4 +1,4 @@
-"""Enhetstester för jämförelsen mellan dokumentation och kod (dokumentation)."""
+"""Unit tests for the comparison between documentation and code (dokumentation)."""
 
 
 import pytest

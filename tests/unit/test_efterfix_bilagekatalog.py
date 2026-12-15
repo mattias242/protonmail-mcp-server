@@ -1,4 +1,4 @@
-"""Enhetstester: bilagekatalogens rot och filerna som skickas (granskning 2, S1)."""
+"""Unit tests: the attachment directory's root and the files that are sent (review 2, S1)."""
 import logging
 import os
 import stat
@@ -58,7 +58,7 @@ class TestRoot:
         reason="som root godtas inga symlänker (test_ci_linux_bilagekatalog.py)",
     )
     def test_system_symlink_owned_by_root_is_allowed(self, tmp_path, monkeypatch):
-        # /var -> private/var och /tmp -> private/tmp på macOS ägs av root
+        # /var -> private/var and /tmp -> private/tmp on macOS are owned by root
         (tmp_path / "real").mkdir()
         (tmp_path / "via").symlink_to(tmp_path / "real")
         real_lstat = os.lstat
@@ -156,7 +156,7 @@ class TestPrepareAtStartup:
         link = tmp_path / "link"
         link.symlink_to(tmp_path)
         caplog.set_level(logging.WARNING)
-        att.prepare_attachment_dir(self._settings(link))  # kastar inte
+        att.prepare_attachment_dir(self._settings(link))  # does not raise
         assert "symlänk" in caplog.text
         assert link.is_symlink()
 

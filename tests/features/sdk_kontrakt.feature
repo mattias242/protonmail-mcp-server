@@ -1,27 +1,27 @@
-Feature: MCP-kontraktet är detsamma efter byte av MCP-SDK
-  Som den som byter MCP-SDK (mcp 1.x → 2.x)
-  vill jag att allt en klient ser av servern jämförs mot en sparad facitfil
-  eftersom ett SDK-byte kan ändra scheman, fel och förmågor utan att något test om
-  enskilda verktyg märker det — och modellen bygger sina anrop på just det den ser.
+Feature: The MCP contract is the same after a change of MCP SDK
+  As the one who changes the MCP SDK (mcp 1.x → 2.x)
+  I want everything a client sees of the server to be compared with a saved reference file
+  since an SDK change can change schemas, errors and capabilities without any test of
+  single tools noticing it — and the model builds its calls on exactly what it sees.
 
-  Scenario: Det klienten ser vid anslutning är oförändrat
-    When en MCP-klient ansluter och listar verktyg, resurser, resursmallar och promptar
-    Then ska serverInfo, instruktionerna och förmågorna vara som i facitfilen
-    And ska verktygens namn, titlar, scheman och annoteringar vara som i facitfilen
-    And ska resurserna, resursmallarna och promptarna vara som i facitfilen
+  Scenario: What the client sees on connecting is unchanged
+    When an MCP client connects and lists tools, resources, resource templates and prompts
+    Then serverInfo, the instructions and the capabilities should be as in the snapshot file
+    And the tools' names, titles, schemas and annotations should be as in the snapshot file
+    And the resources, resource templates and prompts should be as in the snapshot file
 
-  Scenario: Felen modellen ser är oförändrade
-    When en MCP-klient gör anrop som ger fel
-    Then ska felen vara som i facitfilen
-    And ska serverns egna felmeddelanden nå klienten i sin helhet
-    And ska inget resursfel ha ett engelskt prefix från SDK:n
+  Scenario: The errors the model sees are unchanged
+    When an MCP client makes calls that give errors
+    Then the errors should be as in the snapshot file
+    And the server's own error messages should reach the client in full
+    And no resource error should have an English prefix from the SDK
 
-  Scenario: Ett verktyg som policyn vägrar ger den svenska vägran
-    Given servern är skrivskyddad
-    When en MCP-klient anropar "send_email"
-    Then ska anropet ge ett fel som nämner "skrivskydd"
-    And ska felet inte börja med "Error executing tool"
+  Scenario: A tool the policy refuses gives the Swedish refusal
+    Given the server is read-only
+    When an MCP client calls "send_email"
+    Then the call should give an error that mentions "skrivskydd"
+    And the error should not start with "Error executing tool"
 
-  Scenario: Verktygsbeskrivningarna är desamma på alla Python-versioner
-    When en MCP-klient ansluter och listar verktyg, resurser, resursmallar och promptar
-    Then ska ingen verktygsbeskrivning ha docstringens indrag eller tomma rader i slutet
+  Scenario: The tool descriptions are the same on all Python versions
+    When an MCP client connects and lists tools, resources, resource templates and prompts
+    Then no tool description should have the docstring's indentation or trailing blank lines

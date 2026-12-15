@@ -1,7 +1,7 @@
-"""Valfria strängparametrar i send_email och reply_to_email json-tolkas inte.
+"""Optional string parameters in send_email and reply_to_email are not JSON-parsed.
 
-MCP-SDK:ns pre_parse_json kör json.loads på strängvärden för parametrar vars
-annotation inte är exakt `str`; för `str | None` blev strängen "null" None.
+The MCP SDK's pre_parse_json runs json.loads on string values for parameters whose
+annotation is not exactly `str`; for `str | None` the string "null" became None.
 """
 from unittest.mock import AsyncMock, MagicMock
 

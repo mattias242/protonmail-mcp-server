@@ -1,4 +1,4 @@
-"""Enhetstester: AppContext.watcher och lifespan (ny-mejl)."""
+"""Unit tests: AppContext.watcher and the lifespan (ny-mejl)."""
 from unittest.mock import AsyncMock, patch
 
 import pytest

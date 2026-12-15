@@ -1,12 +1,12 @@
-"""Avbrott som sammanfaller med att ett IMAP-kommando blir klart får inte tappas.
+"""A cancellation that coincides with an IMAP command completing must not be lost.
 
-asyncio.wait_for i Python 3.10/3.11 sväljer ett avbrott som kommer när det
-inre anropet redan är klart men innan wait_for hunnit vakna (bpo-42130). Då
-körde ett avbrutet verktygsanrop vidare och höll klientens lås tills nästa
-kommando nådde uid_timeout (30 s). Testerna framkallar exakt den ordningen
-utan väntetider: NOOP/UID-attrappen schemalägger avbrottet med call_soon
-precis innan den svarar, så avbrottet körs före wait_for:s uppvaknande. Det
-gör testerna stabila under last.
+asyncio.wait_for in Python 3.10/3.11 swallows a cancellation that arrives when the
+inner call has already completed but before wait_for has woken up (bpo-42130). Then
+a cancelled tool call carried on and held the client's lock until the next
+command reached uid_timeout (30 s). The tests bring about exactly that order
+without waiting: the NOOP/UID fake schedules the cancellation with call_soon
+just before it answers, so the cancellation runs before wait_for wakes up. That
+makes the tests stable under load.
 """
 import asyncio
 from types import SimpleNamespace
@@ -19,7 +19,7 @@ from protonmail_mcp.config import Settings
 from protonmail_mcp.imap_client import IMAPClient
 
 OK = SimpleNamespace(result="OK", lines=[])
-# Så länge får ett avbrutet anrop högst dröja; uid_timeout sätts längre
+# A cancelled call may take at most this long; uid_timeout is set longer
 LIMIT = 5.0
 
 
@@ -41,7 +41,7 @@ def client():
 
 
 def _cancel_when_answering(holder: dict):
-    """Attrapp som avbryter anroparens uppgift i samma ögonblick som den svarar OK."""
+    """A fake that cancels the caller's task at the same moment as it answers OK."""
     async def answer(*_args, **_kwargs):
         asyncio.get_running_loop().call_soon(holder["task"].cancel)
         return OK
@@ -65,7 +65,7 @@ async def test_cancel_when_noop_answers_reaches_the_caller(client):
     mock.noop.side_effect = _cancel_when_answering(holder)
     holder["task"] = task = asyncio.ensure_future(client.set_flags("INBOX", "1", r"(\Seen)", True))
     assert await _outcome(task) == "avbruten"
-    # Avbrottet når fram vid första väntan (kontrollen av UID:t); inget skrivs
+    # The cancellation gets through at the first wait (the check of the UID); nothing is written
     assert all(c.args[0] != "store" for c in mock.uid.call_args_list)
 
 
@@ -86,7 +86,7 @@ async def test_cancel_when_uid_command_answers_reaches_the_caller(client):
 
     async def run():
         await client._uid("store", "1", "+FLAGS", r"(\Seen)")
-        # _uid själv blir klar; avbrottet ska då komma vid nästa väntan, inte försvinna
+        # _uid itself completes; the cancellation must then come at the next wait, not disappear
         await asyncio.Event().wait()
 
     holder["task"] = task = asyncio.ensure_future(run())

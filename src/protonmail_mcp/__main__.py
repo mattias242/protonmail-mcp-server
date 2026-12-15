@@ -1,4 +1,4 @@
-"""python -m protonmail_mcp: startar samma MCP-server som kommandot protonmail-mcp."""
+"""python -m protonmail_mcp: starts the same MCP server as the protonmail-mcp command."""
 from protonmail_mcp.server import main
 
 if __name__ == "__main__":

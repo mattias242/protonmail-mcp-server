@@ -1,4 +1,4 @@
-"""parse_email och listningens metadata rensar avsändarstyrda fält (llm-injektion)."""
+"""parse_email and the listing's metadata clean sender-controlled fields (llm-injektion)."""
 from email.header import Header
 from email.message import EmailMessage
 
@@ -33,7 +33,7 @@ class TestParseEmail:
         ).encode()
         result = parse_email(raw)
         assert result["subject"] == "Hej"
-        # Ändrat i efterfix-rensning (F6): osynliga tecken i adressen visas som koder
+        # Changed in efterfix-rensning (F6): invisible characters in the address are shown as codes
         assert result["from"] == "Banken <kund[U+200B]@bank.se>"
         assert result["to"] == ["Mattias <m@x.se>", "b@y.se"]
         assert result["cc"] == ["C <c@z.se>"]

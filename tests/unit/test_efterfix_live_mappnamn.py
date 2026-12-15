@@ -1,7 +1,7 @@
-"""L5: create_folder med ett namn som redan används av en mapp eller etikett.
+"""L5: create_folder with a name already used by a folder or label.
 
-Live gav Bridge ett rått API-fel (409, Code=2500): Proton kräver att namnen är
-unika över mappar och etiketter tillsammans.
+Live, Bridge gave a raw API error (409, Code=2500): Proton requires names to be
+unique across folders and labels together.
 """
 from unittest.mock import MagicMock
 

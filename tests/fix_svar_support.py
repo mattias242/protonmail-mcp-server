@@ -1,9 +1,9 @@
-"""Testverktyg för fix-svar: fångar SMTP-trafiken utan nätverk.
+"""Test helpers for fix-svar: captures the SMTP traffic without a network.
 
-Den riktiga SMTPClient används, men aiosmtplib.SMTP byts mot en attrapp som
-sparar meddelandet och mottagarlistan. Meddelandet serialiseras med samma
-kod som aiosmtplib använder (flatten_message) och parsas tillbaka, så att
-testerna ser exakt det som skulle ha gått ut på tråden.
+The real SMTPClient is used, but aiosmtplib.SMTP is replaced by a fake that
+stores the message and the recipient list. The message is serialised with the same
+code aiosmtplib uses (flatten_message) and parsed back, so that the
+tests see exactly what would have gone out on the wire.
 """
 from __future__ import annotations
 
@@ -31,11 +31,11 @@ def make_client(username: str = KONTO) -> SMTPClient:
 
 
 class CapturedSMTP:
-    """Sparar det som skickas och kan låtas vägra enskilda mottagare."""
+    """Stores what is sent and can be made to refuse single recipients."""
 
     def __init__(self) -> None:
         self.sent: list[tuple[Message, list[str]]] = []
-        # adress -> (kod, meddelande) för mottagare som servern ska vägra
+        # address -> (code, message) for recipients the server is to refuse
         self.refused: dict[str, tuple[int, str]] = {}
 
     async def send_message(self, message, recipients=None, **_kwargs):
@@ -86,7 +86,7 @@ def capture_smtp():
 
 
 def header_addresses(msg: EmailMessage, name: str) -> list[tuple[str, str]]:
-    """(display_name, addr_spec) för alla adresser i en header."""
+    """(display_name, addr_spec) for all addresses in a header."""
     header = msg[name]
     if header is None:
         return []

@@ -21,19 +21,19 @@ from .sanitize import sanitize_text
 logger = logging.getLogger(__name__)
 
 
-# Domänen som punktseparerade etiketter utan tomma led. Etiketterna kan inte
-# innehålla punkt, så mönstret är entydigt och linjärt — den tidigare formen
-# [^@\s]+\.[^@\s]+ backtrackade kvadratiskt (13 s för en adress på 50 000
-# tecken), och vid svar kommer adresserna ur originalets headers.
+# The domain as dot-separated labels without empty labels. The labels cannot
+# contain a dot, so the pattern is unambiguous and linear — the earlier form
+# [^@\s]+\.[^@\s]+ backtracked quadratically (13 s for an address of 50,000
+# characters), and for replies the addresses come from the original's headers.
 _EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$')
 
-# Ren sanitetsgräns mot uppenbart felaktiga ämnen (t.ex. en hel text inklistrad
-# som ämne). 998 är en gräns per rad, inte per header: generatorn viker långa
-# headers på flera rader, så den gränsen gäller inte här.
+# A plain sanity limit against obviously wrong subjects (e.g. a whole text pasted
+# as the subject). 998 is a limit per line, not per header: the generator folds
+# long headers over several lines, so that limit does not apply here.
 _MAX_SUBJECT_LENGTH = 10_000
 
 
-# Kategorierna i sanitize_text, som de beskrivs i felet om dolda tecken
+# The categories in sanitize_text, as they are described in the error about hidden characters
 _HIDDEN_KINDS = {
     "tag": "taggtecken",
     "bidi": "bidi-styrtecken",
@@ -47,23 +47,24 @@ _HIDDEN_KINDS = {
 }
 
 
-# Den synliga märkningen av ett dolt tecken i visningen ("[U+E0041]")
+# The visible marking of a hidden character in the display ("[U+E0041]")
 _VISIBLE_ESCAPE_RE = re.compile(r"\[U\+", re.IGNORECASE)
 
 
 def _reject_hidden_characters(addr: str, spec: str) -> None:
-    """ValueError om adressen (addr-spec) innehåller tecken som inte syns.
+    """ValueError if the address (addr-spec) contains characters that are not visible.
 
-    Taggtecken, bidi-styrtecken, nollbreddstecken och andra formattecken (Cf)
-    ritas inte, så en adress med sådana ser ut som en annan adress än den
-    som mejlet går till. Samma tecken som sanitize.sanitize_text tar bort ur
-    text räknas, liksom visningens märkning av dem ("[U+…]", som en LLM kan
-    ha kopierat ur get_email). Visningsnamnet kontrolleras inte här.
+    Tag characters, bidi controls, zero-width characters and other format
+    characters (Cf) are not drawn, so an address with them looks like a
+    different address from the one the email goes to. The same characters that
+    sanitize.sanitize_text removes from text count, as does the display's
+    marking of them ("[U+…]", which an LLM may have copied from get_email). The
+    display name is not checked here.
     """
-    # Hela strängen: parseaddr tolkar "[" som avgränsare och kan tappa delen
+    # The whole string: parseaddr treats "[" as a delimiter and can drop the part
     if _VISIBLE_ESCAPE_RE.search(str(addr)) or _VISIBLE_ESCAPE_RE.search(spec):
-        # get_email visar ett dolt tecken i en adress som "[U+E0041]"; en
-        # kopierad visad adress är inte den adress som mejlet kom ifrån
+        # get_email shows a hidden character in an address as "[U+E0041]"; a
+        # copied displayed address is not the address the email came from
         raise ValueError(
             i18n.t(
                 'Ogiltig e-postadress: {ascii} innehåller "[U+…]", som är hur get_email visar dolda '
@@ -76,7 +77,7 @@ def _reject_hidden_characters(addr: str, spec: str) -> None:
     removed = sanitize_text(spec).removed
     if removed:
         kinds = ", ".join(f"{i18n.t(_HIDDEN_KINDS[k]) if k in _HIDDEN_KINDS else k}: {n}" for k, n in removed.items())
-        # ascii(): de dolda tecknen syns som \U000e0041 osv. i felet
+        # ascii(): the hidden characters show as \U000e0041 etc. in the error
         raise ValueError(
             i18n.t(
                 'Ogiltig e-postadress: {ascii} innehåller dolda tecken ({kinds}). En sådan adress ser '
@@ -89,12 +90,13 @@ def _reject_hidden_characters(addr: str, spec: str) -> None:
 
 
 def _validate_email_addr(addr: str) -> str:
-    """Kastar ValueError om adressen innehåller CRLF eller är ogiltig.
+    """Raise ValueError if the address contains CRLF or is invalid.
 
-    Adresser med dolda tecken (taggtecken, bidi-styrtecken, nollbreddstecken,
-    andra formattecken) vägras. Adressen byggs också som ett Address-objekt
-    (_to_address), så att en adress som klarar mönstret men inte går att
-    lägga i ett mejl vägras här som ogiltig, innan något byggs eller skickas.
+    Addresses with hidden characters (tag characters, bidi controls, zero-width
+    characters, other format characters) are refused. The address is also built
+    as an Address object (_to_address), so that an address that passes the
+    pattern but cannot be put in an email is refused here as invalid, before
+    anything is built or sent.
     """
     if '\r' in addr or '\n' in addr:
         raise ValueError(i18n.t(
@@ -113,11 +115,11 @@ def _validate_email_addr(addr: str) -> str:
 
 
 class SMTPPartialDeliveryError(aiosmtplib.SMTPException):
-    """Servern tog emot mejlet för några mottagare men vägrade andra.
+    """The server accepted the email for some recipients but refused others.
 
-    aiosmtplib kastar bara när alla mottagare vägras; vägras bara några
-    returneras felen tyst. Mejlet HAR då gått iväg till ``delivered``, så den
-    som anropar ska inte skicka om till alla.
+    aiosmtplib only raises when every recipient is refused; if only some are
+    refused, the errors are returned silently. The email HAS then gone to
+    ``delivered``, so the caller must not resend to everyone.
     """
 
     def __init__(self, refused: dict[str, tuple[int, str]], delivered: list[str]) -> None:
@@ -140,12 +142,12 @@ class SMTPPartialDeliveryError(aiosmtplib.SMTPException):
 
 
 def _to_address(addr: str) -> Address:
-    """Gör om en (validerad) adressträng till ett Address-objekt.
+    """Turn a (validated) address string into an Address object.
 
-    Display-namnet behålls som text så att policyn kan RFC 2047-koda just
-    namnet; själva adressen får aldrig kodas. En IDN-domän skrivs om till
-    punycode (IDNA2008, samma som tillåtelselistan) så att både header och
-    RCPT TO blir ren ASCII.
+    The display name is kept as text so that the policy can RFC 2047-encode
+    just the name; the address itself must never be encoded. An IDN domain is
+    rewritten to punycode (IDNA2008, the same as the allow-list) so that both
+    the header and RCPT TO become plain ASCII.
     """
     name, spec = parseaddr(addr)
     local, _, domain = spec.rpartition("@")
@@ -160,9 +162,9 @@ def _to_address(addr: str) -> Address:
     try:
         return Address(display_name=name, addr_spec=f"{local}@{domain}")
     except Exception:
-        # email.headerregistry kastar HeaderParseError (inte ValueError) för
-        # t.ex. en oavslutad citerad lokaldel. Utan kedjan (from None): ett
-        # stackspår med adressen (kanske Bcc) får inte hamna i stderr-loggen.
+        # email.headerregistry raises HeaderParseError (not ValueError) for
+        # e.g. an unterminated quoted local part. Without the chain (from None): a
+        # stack trace with the address (maybe Bcc) must not end up in the stderr log.
         raise ValueError(i18n.t(
                 'Ogiltig e-postadress: {addr!r}',
                 addr=addr,
@@ -170,12 +172,12 @@ def _to_address(addr: str) -> Address:
 
 
 def _set_unstructured(msg: EmailMessage, name: str, value: str) -> None:
-    """Sätt en fritextheader (t.ex. Subject) så att den överlever ombrytning.
+    """Set a free-text header (e.g. Subject) so that it survives folding.
 
-    email.policy-foldern tappar eller dubblar mellanslag när den viker långa
-    icke-ASCII-värden (CPython 3.12). Header kodar i stället hela värdet
-    som angränsande encoded-words, vars mellanrum mottagaren ignorerar, och
-    radlängden hålls under 78 så att policyn inte viker om dem.
+    The email.policy folder drops or doubles spaces when it folds long
+    non-ASCII values (CPython 3.12). Header instead encodes the whole value as
+    adjacent encoded-words, whose whitespace the recipient ignores, and the line
+    length is kept under 78 so that the policy does not fold them again.
     """
     if value.isascii():
         msg[name] = value
@@ -184,7 +186,7 @@ def _set_unstructured(msg: EmailMessage, name: str, value: str) -> None:
 
 
 def _validate_subject(subject: str) -> str:
-    """Kastar ValueError om ämnesraden innehåller CRLF eller är orimligt lång."""
+    """Raise ValueError if the subject line contains CRLF or is unreasonably long."""
     if '\r' in subject or '\n' in subject:
         raise ValueError(i18n.t('Ämnesraden får inte innehålla radbrytningar'))
     if len(subject) > _MAX_SUBJECT_LENGTH:
@@ -206,10 +208,10 @@ def _normalize_recipients(value: str | Sequence[str] | None) -> list[str]:
     return list(value)
 
 
-# Hårt tak för antalet adressposter (To, Cc och Bcc tillsammans, före
-# deduplicering) i ett skick eller utkast, oavsett PROTONMAIL_MAX_RECIPIENTS.
-# Kontrolleras innan någon adress valideras, så att en jättelista inte ens
-# bearbetas. Proton själv tar emot långt färre mottagare per mejl.
+# A hard cap on the number of address entries (To, Cc and Bcc together, before
+# deduplication) in a send or draft, whatever PROTONMAIL_MAX_RECIPIENTS says.
+# Checked before any address is validated, so that a huge list is not even
+# processed. Proton itself accepts far fewer recipients per email.
 MAX_RECIPIENT_ENTRIES = 1000
 
 
@@ -218,8 +220,8 @@ def _recipient_lists(
     cc: str | Sequence[str] | None,
     bcc: str | Sequence[str] | None,
 ) -> tuple[list[str], list[str], list[str]]:
-    """To, Cc och Bcc som listor; ValueError om de tillsammans har fler än
-    MAX_RECIPIENT_ENTRIES poster."""
+    """To, Cc and Bcc as lists; ValueError if together they have more than
+    MAX_RECIPIENT_ENTRIES entries."""
     lists = (_normalize_recipients(to), _normalize_recipients(cc), _normalize_recipients(bcc))
     total = sum(len(lst) for lst in lists)
     if total > MAX_RECIPIENT_ENTRIES:
@@ -235,10 +237,10 @@ def _recipient_lists(
 
 
 def _unique_recipients(addrs: Sequence[str]) -> list[str]:
-    """Adresserna utan dubbletter, utan hänsyn till skiftläge; den första
-    förekomsten behålls. Det är den listan som RCPT TO får och som
-    PROTONMAIL_MAX_RECIPIENTS räknar, så att en upprepad adress (eller samma
-    adress med andra versaler) inte blir flera mottagare hos Bridge."""
+    """The addresses without duplicates, ignoring case; the first occurrence is
+    kept. That is the list RCPT TO gets and PROTONMAIL_MAX_RECIPIENTS counts, so
+    that a repeated address (or the same address in other case) does not become
+    several recipients in Bridge."""
     unique: list[str] = []
     seen: set[str] = set()
     for addr in addrs:
@@ -264,13 +266,13 @@ def _build_message(
 ) -> EmailMessage:
     """Build a MIME message without requiring an SMTP connection.
 
-    Byggs med den moderna policyn (email.policy.SMTP): den kodar bara
-    display-namn med icke-ASCII-tecken, aldrig hela adressheadern.
+    Built with the modern policy (email.policy.SMTP): it only encodes display
+    names with non-ASCII characters, never the whole address header.
 
-    ``attachments`` och ``inline_parts`` är färdiga MIME-delar (t.ex. ur ett
-    mejl som vidarebefordras) och bifogas oförändrade. Inline-delar, som
-    bilder som HTML-versionen pekar på med cid:, läggs i en multipart/related
-    tillsammans med HTML-delen; utan HTML-version blir de vanliga bilagor.
+    ``attachments`` and ``inline_parts`` are finished MIME parts (e.g. from an
+    email being forwarded) and are attached unchanged. Inline parts, such as
+    images the HTML version points to with cid:, are put in a multipart/related
+    together with the HTML part; without an HTML version they become ordinary attachments.
     """
     msg = EmailMessage(policy=email.policy.SMTP)
     msg.set_content(body)
@@ -291,13 +293,13 @@ def _build_message(
 
     sender = _to_address(from_addr)
     msg["From"] = sender
-    # To är valfri enligt RFC 5322, men får inte vara tom om den finns
+    # To is optional per RFC 5322, but must not be empty if it is present
     if to_list:
         msg["To"] = [_to_address(a) for a in to_list]
     _set_unstructured(msg, "Subject", subject)
     msg["Date"] = formatdate(localtime=True)
-    # Utan domain använder make_msgid() maskinens värdnamn (getfqdn), vilket
-    # läcker det lokala nätets namn till mottagarna
+    # Without domain make_msgid() uses the machine's host name (getfqdn), which
+    # leaks the local network's name to the recipients
     msg["Message-ID"] = make_msgid(domain=sender.domain or "localhost")
     if cc_list:
         msg["Cc"] = [_to_address(a) for a in cc_list]
@@ -310,19 +312,19 @@ def _build_message(
     return msg
 
 
-# Adressheaders i ett färdigt meddelande (utkast) parsas med email.policy,
-# vars parser är superlinjär; normala headers är långt under en kilobyte.
+# Address headers in a finished message (draft) are parsed with email.policy,
+# whose parser is superlinear; normal headers are far below a kilobyte.
 _MAX_ADDRESS_HEADER_CHARS = 50_000
 
 
 def _header_addr_specs(msg: Message, name: str) -> list[str]:
-    """Alla adresser (addr-spec) i en adressheader, även ogiltiga.
+    """Every address (addr-spec) in an address header, also invalid ones.
 
-    Parsas strukturellt med email.policy: RFC 2047-ord avkodas bara i
-    display-namnet, så ett kodat kommatecken eller "<…>" i ett namn blir
-    ingen mottagare. En post som inte går att tolka kommer med som den är
-    (t.ex. "<>"), så att valideringen avvisar den i stället för att den
-    tyst försvinner ur mottagarlistan.
+    Parsed structurally with email.policy: RFC 2047 words are only decoded in
+    the display name, so an encoded comma or "<…>" in a name does not become a
+    recipient. An entry that cannot be parsed is included as it is (e.g. "<>"),
+    so that the validation rejects it instead of it silently disappearing from
+    the recipient list.
     """
     specs: list[str] = []
     for key, value in msg.raw_items():
@@ -336,7 +338,7 @@ def _header_addr_specs(msg: Message, name: str) -> list[str]:
                     len=len(text),
                 ))
         if not text.isascii():
-            # Råa UTF-8-headers (RFC 6532) kommer som surrogat-escapes
+            # Raw UTF-8 headers (RFC 6532) come as surrogate escapes
             data = text.encode("utf-8", "surrogateescape")
             try:
                 text = data.decode("utf-8")
@@ -345,7 +347,7 @@ def _header_addr_specs(msg: Message, name: str) -> list[str]:
         try:
             header = email.policy.SMTP.header_fetch_parse(key, text)
             specs.extend(address.addr_spec for address in header.addresses)
-        except Exception as exc:  # parsern kan krascha på trasiga adresser (t.ex. IndexError)
+        except Exception as exc:  # the parser can crash on broken addresses (e.g. IndexError)
             raise ValueError(i18n.t(
                     'Ogiltig e-postadress i {name}: {text!r}',
                     name=name,
@@ -359,33 +361,33 @@ _INTERNAL_HEADER_PREFIX = "x-pm-"
 
 
 def _strip_internal_headers(msg: Message) -> None:
-    """Ta bort Protons interna rubriker (X-Pm-Internal-Id, X-Pm-Gluon-Id,
-    X-Pm-Date, X-Pm-Origin, X-Pm-Content-Encryption …) ur ett utkast som skickas.
+    """Remove Proton's internal headers (X-Pm-Internal-Id, X-Pm-Gluon-Id,
+    X-Pm-Date, X-Pm-Origin, X-Pm-Content-Encryption …) from a draft being sent.
 
-    Bridge sätter dem när utkastet visas i Drafts (pkg/message/build.go) men
-    läser dem inte vid SMTP. För mottagare med PGP/MIME skickar Bridge hela
-    MIME-texten med rubriker (createSendReq → AddMIMEPackage), så de kunde
-    annars följa med ut med Protons interna id:n.
+    Bridge sets them when the draft is shown in Drafts (pkg/message/build.go)
+    but does not read them on SMTP. For recipients with PGP/MIME, Bridge sends
+    the whole MIME text with headers (createSendReq → AddMIMEPackage), so they
+    could otherwise go out with Proton's internal ids.
     """
     for name in {k for k in msg.keys() if k.lower().startswith(_INTERNAL_HEADER_PREFIX)}:
         del msg[name]
 
 
 def prepared_recipients(msg: Message) -> dict[str, list[str]]:
-    """Mottagarna i ett färdigt meddelande (utkast), exakt som get_email visar dem.
+    """The recipients in a finished message (draft), exactly as get_email shows them.
 
-    Granskningen före send_draft sker med get_email, som tolkar To, Cc och
-    Bcc med email_parser.parse_addresses och bara visar den första rubriken
-    av varje. Samma tolkning används här, så att mejlet går till exakt de
-    adresser som visades. För att ingen adress ska kunna döljas för
-    granskningen vägras meddelandet (ValueError, inget skickas) om
-    - en adressrubrik förekommer mer än en gång, eller
-    - den strukturella adressparsern (_header_addr_specs) ger andra adresser
-      än visningens tolkning, t.ex. vid kommatecken i en kommentar
-      ("a@x.se (Efternamn, Förnamn)"), som visningen inte kan tolka.
+    The review before send_draft is done with get_email, which parses To, Cc
+    and Bcc with email_parser.parse_addresses and only shows the first header
+    of each. The same parsing is used here, so that the email goes to exactly
+    the addresses that were shown. So that no address can be hidden from the
+    review, the message is refused (ValueError, nothing is sent) if
+    - an address header occurs more than once, or
+    - the structural address parser (_header_addr_specs) gives other addresses
+      than the display's parsing, e.g. with a comma in a comment
+      ("a@x.se (Lastname, Firstname)"), which the display cannot parse.
 
-    Returnerar {"to": [...], "cc": [...], "bcc": [...]} med de nakna
-    adresserna som RCPT TO får (IDN-domäner som punycode).
+    Returns {"to": [...], "cc": [...], "bcc": [...]} with the bare addresses
+    that RCPT TO gets (IDN domains as punycode).
     """
     result: dict[str, list[str]] = {}
     for key, name in _RECIPIENT_HEADERS:
@@ -422,7 +424,7 @@ def prepared_recipients(msg: Message) -> dict[str, list[str]]:
 class SMTPClient:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
-        # Klockan för PROTONMAIL_MAX_SENDS_PER_HOUR (byts ut i tester)
+        # The clock for PROTONMAIL_MAX_SENDS_PER_HOUR (replaced in tests)
         self._clock = time.monotonic
         self._rate = policy.SendRateLimiter(lambda: self._clock())
         self._ssl_ctx = ssl.create_default_context()
@@ -435,12 +437,12 @@ class SMTPClient:
         elif settings.verify_ssl:
             self._ssl_ctx.verify_mode = ssl.CERT_REQUIRED
         else:
-            # Standard Bridge-läge: self-signed cert
+            # The default Bridge mode: self-signed certificate
             self._ssl_ctx.verify_mode = ssl.CERT_NONE
 
     @property
     def account_address(self) -> str:
-        """Kontots adress, det vill säga avsändaren i allt som skickas."""
+        """The account's address, that is the sender of everything that is sent."""
         return self._settings.username
 
     async def send_email(
@@ -478,26 +480,26 @@ class SMTPClient:
             inline_parts=inline_parts,
         )
 
-        # RCPT TO får bara den nakna adressen (med punycode-domän), en gång
-        # per mottagare oavsett skiftläge (som send_prepared_message)
+        # RCPT TO only gets the bare address (with a punycode domain), once per
+        # recipient whatever the case (like send_prepared_message)
         all_recipients = _unique_recipients(
             [_to_address(a).addr_spec for a in to_list + cc_list + bcc_list]
         )
         return await self._deliver(msg, all_recipients)
 
     async def send_prepared_message(self, msg: Message) -> bool:
-        """Skicka ett färdigt meddelande, t.ex. ett utkast ur Drafts.
+        """Send a finished message, e.g. a draft from Drafts.
 
-        Mottagarna läses ur To, Cc och Bcc med prepared_recipients (samma
-        tolkning som get_email visar; dubbla eller tvetydiga adressrubriker
-        vägras) och valideras som i send_email. Bcc-headern tas bort ur det
-        som skickas (de hemliga mottagarna får mejlet via RCPT TO), men
-        meddelandet som skickas in ändras inte. Protons interna rubriker
-        (X-Pm-*, som Bridge sätter på utkast i Drafts) tas också bort; References
-        lämnas orörd, eftersom Bridge hittar utkastet och originalet med
-        <id@protonmail.internalid>-referenserna där. Samma TLS, inloggning och
-        felhantering som send_email, inklusive SMTPPartialDeliveryError när
-        bara några mottagare vägras.
+        The recipients are read from To, Cc and Bcc with prepared_recipients (the
+        same parsing get_email shows; duplicate or ambiguous address headers are
+        refused) and validated as in send_email. The Bcc header is removed from
+        what is sent (the hidden recipients get the email via RCPT TO), but the
+        message passed in is not changed. Proton's internal headers (X-Pm-*,
+        which Bridge sets on drafts in Drafts) are removed too; References is
+        left untouched, since Bridge finds the draft and the original with the
+        <id@protonmail.internalid> references there. The same TLS, login and
+        error handling as send_email, including SMTPPartialDeliveryError when
+        only some recipients are refused.
         """
         recipients = _unique_recipients(
             [rcpt for addrs in prepared_recipients(msg).values() for rcpt in addrs]
@@ -509,17 +511,17 @@ class SMTPClient:
         return await self._deliver(outgoing, recipients)
 
     async def _deliver(self, msg: Message, all_recipients: list[str]) -> bool:
-        """Skicka över SMTP med Bridge-inloggning. Alla skick går hit.
+        """Send over SMTP with the Bridge login. Every send goes through here.
 
-        Skickpolicyn (policy.py: PROTONMAIL_READ_ONLY m.fl.) kontrolleras här,
-        innan Bridge kontaktas, så att ingen väg kan skicka förbi den.
+        The send policy (policy.py: PROTONMAIL_READ_ONLY and others) is checked
+        here, before Bridge is contacted, so that no path can send around it.
         """
         fields = {"recipients": list(all_recipients), "message_id": msg.get("Message-ID")}
         try:
             policy.require_send(self._settings, "skicket")
             policy.check_recipient_count(self._settings, all_recipients)
             policy.check_recipients(self._settings, all_recipients)
-            # Sist: bara skick som klarat alla andra kontroller räknas
+            # Last: only sends that passed every other check are counted
             self._rate.acquire(self._settings)
             await self._smtp_send(msg, all_recipients)
         except BaseException as exc:
@@ -529,7 +531,7 @@ class SMTPClient:
         return True
 
     async def _smtp_send(self, msg: Message, all_recipients: list[str]) -> None:
-        """Själva SMTP-skicket; anropas bara från _deliver, efter policyn."""
+        """The SMTP send itself; only called from _deliver, after the policy."""
         logger.info(
             "Skickar e-post (%d mottagare) via SMTP %s:%d",
             len(all_recipients),
@@ -546,7 +548,7 @@ class SMTPClient:
             errors, _ = await client.send_message(msg, recipients=all_recipients)
 
         if errors:
-            # Bara antal här; adresserna (även Bcc) står i granskningsloggen (audit.py)
+            # Only a count here; the addresses (also Bcc) are in the audit log (audit.py)
             logger.warning(
                 "E-post skickad men %d av %d mottagare vägrades",
                 len(errors),

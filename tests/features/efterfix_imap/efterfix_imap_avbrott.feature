@@ -1,22 +1,22 @@
-Feature: Ett avbrott mitt i ett anrop ger ett begripligt fel direkt
-  Som användare av MCP-servern
-  vill jag få veta direkt när anslutningen till Bridge bryts mitt i ett anrop,
-  i stället för att vänta ut hela timeouten och få ett obegripligt fel.
+Feature: A disconnection in the middle of a call gives an understandable error at once
+  As a user of the MCP server
+  I want to know at once when the connection to Bridge breaks in the middle of a call,
+  instead of waiting out the whole timeout and getting an incomprehensible error.
 
-  Scenario: Bridge startas om mellan sökningen och hämtningen
-    Given en Bridge som stänger anslutningen efter svaret på "SEARCH"
-    When jag söker efter olästa mejl med timeouten 5 sekunder
-    Then ska jag få ett fel som säger att anslutningen bröts
-    And ska felet komma inom 1 sekund
+  Scenario: Bridge is restarted between the search and the fetch
+    Given a Bridge that closes the connection after the answer to "SEARCH"
+    When I search for unread messages with the timeout 5 seconds
+    Then I should get an error saying that the connection broke
+    And the error should come within 1 second
 
-  Scenario: Bridge stängs i stället för att svara på en markering
-    Given en Bridge som stänger anslutningen i stället för att svara på "UID STORE"
-    When jag markerar mejl 1 som läst med timeouten 5 sekunder
-    Then ska jag få ett fel som säger att anslutningen bröts
-    And ska felet komma inom 1 sekund
+  Scenario: Bridge is closed instead of answering a flag change
+    Given a Bridge that closes the connection instead of answering "UID STORE"
+    When I mark email 1 as read with the timeout 5 seconds
+    Then I should get an error saying that the connection broke
+    And the error should come within 1 second
 
-  Scenario: Nästa anrop ansluter på nytt och fungerar
-    Given en Bridge som stänger anslutningen efter svaret på "SEARCH"
-    When jag söker efter olästa mejl med timeouten 5 sekunder
-    And jag söker efter olästa mejl med timeouten 5 sekunder igen
-    Then ska den andra sökningen ge 3 träffar
+  Scenario: The next call connects again and works
+    Given a Bridge that closes the connection after the answer to "SEARCH"
+    When I search for unread messages with the timeout 5 seconds
+    And I search for unread messages with the timeout 5 seconds again
+    Then the second search should give 3 hits

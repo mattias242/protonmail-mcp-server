@@ -1,36 +1,36 @@
-Feature: En adress med den synliga märkningen av ett dolt tecken vägras begripligt
-  Som användare vars mejlvisning skriver dolda tecken i adresser som "[U+E0041]"
-  vill jag att en LLM som kopierar en sådan visad adress får ett begripligt fel
-  i stället för att mejlet skickas till en annan adress.
-  (Adresserna i det här scenariot står exakt som de skickas, med hakparenteserna.)
+Feature: An address with the visible marking of a hidden character is refused understandably
+  As a user whose email display writes hidden characters in addresses as "[U+E0041]"
+  I want an LLM that copies such a displayed address to get an understandable error
+  instead of the email being sent to another address.
+  (The addresses in this scenario are exactly as they are sent, with the square brackets.)
 
-  Scenario: send_email till en kopierad adress med "[U+" vägras
-    Given en SMTP-klient för ett konto utan begränsningar
-    When LLM:en skickar ett mejl till den kopierade adressen "boss[U+E0041]@company.com"
-    Then ska anropet vägras med ett fel som nämner "dolda tecken"
-    And ska felet nämna "[U+"
-    And ska inget mejl ha skickats
+  Scenario: send_email to a copied address with "[U+" is refused
+    Given an SMTP client for an account without limits
+    When the LLM sends an email to the copied address "boss[U+E0041]@company.com"
+    Then the call should be refused with an error that mentions "dolda tecken"
+    And the error should mention "[U+"
+    And no email should have been sent
 
-  Scenario: Ett svar med en kopierad adress i kopia vägras
-    Given INBOX har ett vanligt mejl med UID "5" från "kund@exempel.se"
-    When LLM:en svarar på UID "5" i "INBOX" med kopia till den kopierade adressen "boss[u+e0041]@company.com"
-    Then ska anropet vägras med ett fel som nämner "dolda tecken"
-    And ska inget mejl ha skickats
+  Scenario: A reply with a copied address in the copy is refused
+    Given INBOX has an ordinary email with UID "5" from "kund@exempel.se"
+    When the LLM replies to UID "5" in "INBOX" with a copy to the copied address "boss[u+e0041]@company.com"
+    Then the call should be refused with an error that mentions "dolda tecken"
+    And no email should have been sent
 
-  Scenario: Ett utkast till en kopierad adress sparas inte
-    Given en SMTP-klient för ett konto utan begränsningar
-    When LLM:en skapar ett utkast till den kopierade adressen "boss[U+202E]@company.com"
-    Then ska anropet vägras med ett fel som nämner "dolda tecken"
-    And ska inget utkast ha sparats
+  Scenario: A draft to a copied address is not saved
+    Given an SMTP client for an account without limits
+    When the LLM creates a draft to the copied address "boss[U+202E]@company.com"
+    Then the call should be refused with an error that mentions "dolda tecken"
+    And no draft should have been saved
 
-  Scenario: Ett utkast vars mottagare har den synliga märkningen skickas inte
-    Given Drafts har ett utkast med UID "7" till den kopierade adressen "boss[U+E0041]@company.com"
-    When LLM:en skickar utkastet med UID "7"
-    Then ska anropet vägras med ett fel som nämner "Ogiltig e-postadress"
-    And ska inget mejl ha skickats
+  Scenario: A draft whose recipient has the visible marking is not sent
+    Given Drafts has a draft with UID "7" to the copied address "boss[U+E0041]@company.com"
+    When the LLM sends the draft with UID "7"
+    Then the call should be refused with an error that mentions "Ogiltig e-postadress"
+    And no email should have been sent
 
-  Scenario: Svar till ett original vars Reply-To har råa taggtecken vägras
-    Given INBOX har ett mejl med UID "5" med svarsadressen "boss[U+E0041]@company.com"
-    When LLM:en svarar på UID "5" i "INBOX"
-    Then ska anropet vägras med ett fel som nämner "dolda tecken"
-    And ska inget mejl ha skickats
+  Scenario: A reply to an original whose Reply-To has raw tag characters is refused
+    Given INBOX has an email with UID "5" with the reply address "boss[U+E0041]@company.com"
+    When the LLM replies to UID "5" in "INBOX"
+    Then the call should be refused with an error that mentions "dolda tecken"
+    And no email should have been sent

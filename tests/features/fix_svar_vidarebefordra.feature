@@ -1,29 +1,29 @@
-Feature: Vidarebefordra e-post
-  Som en MCP-klient som vidarebefordrar mejl
-  vill jag att innehåll, bilagor och kopiemottagare följer med
-  så att mottagaren får hela originalet.
+Feature: Forward email
+  As an MCP client that forwards emails
+  I want content, attachments and copy recipients to come along
+  so that the recipient gets the whole original.
 
-  Scenario: Ett nyhetsbrev med bara HTML vidarebefordras med sitt innehåll
-    Given mitt konto är "me@proton.me"
-    And ett nyhetsbrev med UID "60" som bara har HTML-innehållet "<p>Viktigt innehåll</p>"
-    When jag vidarebefordrar mejlet med UID "60" till "bo@example.se" med texten "Läs detta"
-    Then ska den vidarebefordrade texten innehålla "Läs detta"
-    And ska den vidarebefordrade texten innehålla "Viktigt innehåll"
-    And ska den vidarebefordrade HTML-versionen innehålla "<p>Viktigt innehåll</p>"
+  Scenario: A newsletter with only HTML is forwarded with its content
+    Given my account is "me@proton.me"
+    And a newsletter with UID "60" that only has the HTML content "<p>Viktigt innehåll</p>"
+    When I forward the email with UID "60" to "bo@example.se" with the text "Läs detta"
+    Then the forwarded text should contain "Läs detta"
+    And the forwarded text should contain "Viktigt innehåll"
+    And the forwarded HTML version should contain "<p>Viktigt innehåll</p>"
 
-  Scenario: Bilagorna följer med när ett mejl vidarebefordras
-    Given mitt konto är "me@proton.me"
-    And ett mejl med UID "61" med bilagan "räkning.pdf" av typen "application/pdf"
-    When jag vidarebefordrar mejlet med UID "61" till "bo@example.se" med texten "Se bilaga"
-    Then ska det vidarebefordrade mejlet ha bilagan "räkning.pdf" av typen "application/pdf" med samma innehåll
-    And ska den vidarebefordrade texten innehålla "Fakturan bifogas"
+  Scenario: The attachments come along when an email is forwarded
+    Given my account is "me@proton.me"
+    And an email with UID "61" with the attachment "räkning.pdf" of the type "application/pdf"
+    When I forward the email with UID "61" to "bo@example.se" with the text "Se bilaga"
+    Then the forwarded email should have the attachment "räkning.pdf" of the type "application/pdf" with the same content
+    And the forwarded text should contain "Fakturan bifogas"
 
-  Scenario: Vidarebefordra med kopia och hemlig kopia
-    Given mitt konto är "me@proton.me"
-    And ett mejl med UID "62" från "anna@example.se" med ämnet "SV: Avtal"
-    When jag vidarebefordrar mejlet med UID "62" till "bo@example.se" med kopia till "cia@example.se" och hemlig kopia till "arkiv@example.se"
-    Then ska svarets ämne vara "Fwd: Avtal"
-    And ska svaret gå till "bo@example.se"
-    And ska svaret ha kopia till "cia@example.se"
-    And SMTP-mottagarna ska vara "bo@example.se, cia@example.se, arkiv@example.se"
-    And ska svaret sakna headern "Bcc"
+  Scenario: Forward with a copy and a blind copy
+    Given my account is "me@proton.me"
+    And an email with UID "62" from "anna@example.se" with the subject "SV: Avtal"
+    When I forward the email with UID "62" to "bo@example.se" with a copy to "cia@example.se" and a blind copy to "arkiv@example.se"
+    Then the reply's subject should be "Fwd: Avtal"
+    And the reply should go to "bo@example.se"
+    And the reply should have a copy to "cia@example.se"
+    And the SMTP recipients should be "bo@example.se, cia@example.se, arkiv@example.se"
+    And the reply should lack the header "Bcc"

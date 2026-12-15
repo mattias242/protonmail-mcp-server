@@ -1,4 +1,4 @@
-"""BDD-tester för brödtext och bilagor (fix-parser)."""
+"""BDD tests for body and attachments (fix-parser)."""
 import asyncio
 
 from pytest_bdd import scenarios, given, when, then, parsers
@@ -14,7 +14,7 @@ def _serve(mock_ctx, raw: bytes) -> bytes:
 
 
 @given(
-    parsers.parse("ett multipart/alternative-mejl med {size:d} tecken HTML"),
+    parsers.parse("a multipart/alternative email with {size:d} characters of HTML"),
     target_fixture="raw",
 )
 def newsletter(mock_ctx, size):
@@ -28,37 +28,37 @@ def newsletter(mock_ctx, size):
     return _serve(mock_ctx, raw)
 
 
-@when("jag hämtar mejlet med get_email med förvalda parametrar", target_fixture="result")
+@when("I fetch the email with get_email with default parameters", target_fixture="result")
 def fetch_default(mock_ctx, raw):
     return asyncio.run(get_email(mock_ctx, uid="1", mailbox="INBOX"))
 
 
 @when(
-    parsers.parse('jag hämtar mejlet med get_email och body_format "{fmt}"'),
+    parsers.parse('I fetch the email with get_email and body_format "{fmt}"'),
     target_fixture="result",
 )
 def fetch_with_format(mock_ctx, raw, fmt):
     return asyncio.run(get_email(mock_ctx, uid="1", mailbox="INBOX", body_format=fmt))
 
 
-@then(parsers.parse("ska body_html vara högst {n:d} tecken"))
+@then(parsers.parse("body_html should be at most {n:d} characters"))
 def html_at_most(result, n):
     assert len(result["body_html"]) <= n
 
 
-@then("ska body_html saknas")
+@then("body_html should be missing")
 def html_absent(result):
-    # efterfix-rensning (F3): rå HTML bara med body_format="full"
+    # efterfix-rensning (F3): raw HTML only with body_format="full"
     assert result["body_html"] is None
     assert result["has_html"] is True
 
 
-@then(parsers.parse("body_plain ska vara högst {n:d} tecken"))
+@then(parsers.parse("body_plain should be at most {n:d} characters"))
 def plain_at_most(result, n):
     assert len(result["body_plain"]) <= n
 
 
-@then(parsers.parse("ska body_html vara minst {n:d} tecken"))
+@then(parsers.parse("body_html should be at least {n:d} characters"))
 def html_at_least(result, n):
     assert len(result["body_html"]) >= n
 
@@ -76,7 +76,7 @@ def _mixed(*parts: str) -> bytes:
 
 
 @given(
-    "ett HTML-mejl med ett bifogat vidarebefordrat mejl som har en egen bilaga",
+    "an HTML email with an attached forwarded email that has an attachment of its own",
     target_fixture="raw",
 )
 def forwarded_mail(mock_ctx):
@@ -96,7 +96,7 @@ def forwarded_mail(mock_ctx):
 
 @given(
     parsers.parse(
-        'ett mejl med brödtexten "{text}" och en PDF märkt "{disposition}"'
+        'an email with the body "{text}" and a PDF marked "{disposition}"'
     ),
     target_fixture="raw",
 )
@@ -111,7 +111,7 @@ def mail_with_pdf(mock_ctx, text, disposition):
 
 @given(
     parsers.parse(
-        'ett mejl med brödtexten "{text}" och en textbilaga märkt "{disposition}"'
+        'an email with the body "{text}" and a text attachment marked "{disposition}"'
     ),
     target_fixture="raw",
 )
@@ -124,14 +124,14 @@ def mail_with_text_attachment(mock_ctx, text, disposition):
     return _serve(mock_ctx, raw)
 
 
-@given("ett mejl som bara är en PDF", target_fixture="raw")
+@given("an email that is only a PDF", target_fixture="raw")
 def pdf_only(mock_ctx):
     raw = (f"From: scanner@x.se\r\nSubject: Skanning\r\nMIME-Version: 1.0\r\n{_PDF}\r\n{_PDF_DATA}").encode()
     return _serve(mock_ctx, raw)
 
 
 @given(
-    parsers.parse('ett multipart/mixed-mejl med HTML-delarna "{first}" och "{second}" runt en bild'),
+    parsers.parse('a multipart/mixed email with the HTML parts "{first}" and "{second}" around an image'),
     target_fixture="raw",
 )
 def apple_mail_html(mock_ctx, first, second):
@@ -144,34 +144,34 @@ def apple_mail_html(mock_ctx, first, second):
     return _serve(mock_ctx, raw)
 
 
-@then(parsers.parse('ska body_plain inte innehålla "{text}"'))
-@then(parsers.parse('body_plain ska inte innehålla "{text}"'))
+@then(parsers.parse('body_plain should not contain "{text}"'))
+@then(parsers.parse('body_plain should not contain "{text}"'))
 def plain_not_contains(result, text):
     assert text not in result["body_plain"]
 
 
-@then(parsers.parse('body_plain ska innehålla "{text}"'))
+@then(parsers.parse('body_plain should contain "{text}"'))
 def plain_contains(result, text):
     assert text in result["body_plain"]
 
 
-@then(parsers.parse('ska body_html innehålla "{text}"'))
-@then(parsers.parse('body_html ska innehålla "{text}"'))
+@then(parsers.parse('body_html should contain "{text}"'))
+@then(parsers.parse('body_html should contain "{text}"'))
 def html_contains(result, text):
     assert text in result["body_html"]
 
 
-@then(parsers.parse('bilagorna ska vara exakt "{content_type}"'))
+@then(parsers.parse('the attachments should be exactly "{content_type}"'))
 def attachments_exactly(result, content_type):
     assert [a["content_type"] for a in result["attachments"]] == [content_type]
 
 
-@then(parsers.parse('ska bilagornas filnamn vara "{filename}"'))
+@then(parsers.parse('the attachments\' file names should be "{filename}"'))
 def attachment_filenames(result, filename):
     assert [a["filename"] for a in result["attachments"]] == [filename]
 
 
-@then("ska body_plain vara tom")
+@then("body_plain should be empty")
 def plain_empty(result):
     assert result["body_plain"] == ""
 
@@ -183,7 +183,7 @@ def _html_only(html: str) -> bytes:
     ).encode()
 
 
-@given("ett HTML-mejl utan textdel med stilmall, entiteter och stycken", target_fixture="raw")
+@given("an HTML email without a text part with a style sheet, entities and paragraphs", target_fixture="raw")
 def styled_html(mock_ctx):
     html = (
         "<html><head><style>p { color: red }</style></head><body>"
@@ -193,7 +193,7 @@ def styled_html(mock_ctx):
 
 
 @given(
-    parsers.parse('ett HTML-mejl utan textdel med svaret "{reply}" och citatet "{quote}"'),
+    parsers.parse('an HTML email without a text part with the reply "{reply}" and the quote "{quote}"'),
     target_fixture="raw",
 )
 def html_reply(mock_ctx, reply, quote):
@@ -201,7 +201,7 @@ def html_reply(mock_ctx, reply, quote):
     return _serve(mock_ctx, _html_only(html))
 
 
-@then(parsers.parse('"{first}" och "{second}" ska stå på olika rader i body_plain'))
+@then(parsers.parse('"{first}" and "{second}" should be on different lines in body_plain'))
 def on_separate_lines(result, first, second):
     lines = result["body_plain"].splitlines()
     assert any(first in line for line in lines)
@@ -209,7 +209,7 @@ def on_separate_lines(result, first, second):
 
 
 @given(
-    parsers.parse('ett multipart/alternative-mejl med textdelen "{plain}" och HTML-delen "{html}"'),
+    parsers.parse('a multipart/alternative email with the text part "{plain}" and the HTML part "{html}"'),
     target_fixture="raw",
 )
 def alternative_mail(mock_ctx, plain, html):
@@ -229,24 +229,24 @@ def _try(coro):
         return exc
 
 
-@when(parsers.parse('jag försöker hämta mejlet med body_format "{fmt}"'), target_fixture="result")
+@when(parsers.parse('I try to fetch the email with body_format "{fmt}"'), target_fixture="result")
 def try_format(mock_ctx, raw, fmt):
     return _try(get_email(mock_ctx, uid="1", mailbox="INBOX", body_format=fmt))
 
 
-@when(parsers.parse("jag försöker hämta mejlet med max_length {n:d}"), target_fixture="result")
+@when(parsers.parse("I try to fetch the email with max_length {n:d}"), target_fixture="result")
 def try_max_length(mock_ctx, raw, n):
     return _try(get_email(mock_ctx, uid="1", mailbox="INBOX", max_length=n))
 
 
-@then(parsers.parse('ska anropet avvisas med ett fel som nämner "{word}"'))
+@then(parsers.parse('the call should be rejected with an error that mentions "{word}"'))
 def rejected(result, word):
     assert isinstance(result, ValueError)
     assert word in str(result)
 
 
 @given(
-    parsers.parse('ett textmejl med raderna "{first}", "{second}" och "{third}"'),
+    parsers.parse('a text email with the lines "{first}", "{second}" and "{third}"'),
     target_fixture="raw",
 )
 def text_lines(mock_ctx, first, second, third):

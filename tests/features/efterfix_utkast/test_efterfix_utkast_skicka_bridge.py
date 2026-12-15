@@ -1,4 +1,4 @@
-"""BDD-steg för efterfix_utkast_skicka_bridge.feature (send_draft och Bridges egen borttagning)."""
+"""BDD steps for efterfix_utkast_skicka_bridge.feature (send_draft and Bridge's own removal)."""
 from types import SimpleNamespace
 
 from pytest_bdd import given, parsers, scenarios, then
@@ -6,12 +6,12 @@ from pytest_bdd import given, parsers, scenarios, then
 scenarios("efterfix_utkast_skicka_bridge.feature")
 
 
-@given("att Bridge tar bort utkastet ur Drafts när det skickas")
+@given("Bridge removes the draft from Drafts when it is sent")
 def bridge_deletes_on_send(bridge, captured, draft):
     captured.after_send.append(lambda _msg: bridge.messages("Drafts").pop(int(draft["uid"])))
 
 
-@given("att Bridge tar bort utkastet och svarar NO när send_draft raderar det")
+@given("Bridge removes the draft and answers NO when send_draft deletes it")
 def bridge_deletes_during_expunge(bridge, draft):
     inner = bridge.client.uid.side_effect
 
@@ -25,12 +25,12 @@ def bridge_deletes_during_expunge(bridge, draft):
     bridge.client.uid.side_effect = uid
 
 
-@then(parsers.parse('SMTP-mottagarna ska vara "{recipients}"'))
+@then(parsers.parse('the SMTP recipients should be "{recipients}"'))
 def smtp_recipients(captured, recipients):
     assert captured.recipients == [r.strip() for r in recipients.split(",")]
 
 
-@then("svaret ska ange att utkastet togs bort utan varning")
+@then("the response should say that the draft was removed without a warning")
 def deleted_without_warning(outcome):
     assert "error" not in outcome, outcome.get("error")
     result = outcome["result"]
@@ -39,17 +39,17 @@ def deleted_without_warning(outcome):
     assert "warning" not in result
 
 
-@then("svaret ska förklara att Bridge tar bort utkastet själv")
+@then("the response should explain that Bridge removes the draft itself")
 def explains_bridge_deletes(outcome):
     assert "Bridge" in outcome["result"]["note"]
 
 
-@then(parsers.parse('det skickade mejlet ska sakna rubriker som börjar med "{prefix}"'))
+@then(parsers.parse('the sent email should lack headers starting with "{prefix}"'))
 def sent_lacks_prefix(captured, prefix):
     assert not [k for k in captured.parsed.keys() if k.lower().startswith(prefix.lower())]
     assert prefix.lower().encode() not in captured.raw.lower()
 
 
-@then(parsers.parse('det skickade mejlets "{name}" ska innehålla "{value}"'))
+@then(parsers.parse('the sent email\'s "{name}" should contain "{value}"'))
 def sent_header_contains(captured, name, value):
     assert value in (captured.parsed[name] or "")

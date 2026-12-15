@@ -1,4 +1,4 @@
-"""BDD: UIDVALIDITY-byte som bevakningen upptäcker (G4I-4)."""
+"""BDD: a UIDVALIDITY change that the watcher detects (G4I-4)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -9,7 +9,7 @@ from tests.features.efterfix_idle.conftest import eventually, run, start_watcher
 scenarios("efterfix_idle_uidvalidity.feature")
 
 
-@given(parsers.parse("att servern bevakar INBOX och försöker igen efter {seconds:f} sekunder"))
+@given(parsers.parse("the server watches INBOX and tries again after {seconds:f} seconds"))
 def watching(env, seconds):
     async def sleep(delay):
         env.delays.append(delay)
@@ -23,7 +23,7 @@ def _seen(env, subject):
     return subject in [m["subject"] for m in env.watcher.recent_events("INBOX")]
 
 
-@given(parsers.parse('att ett mejl med ämnet "{subject}" har kommit och visats av check_new_emails'))
+@given(parsers.parse('an email with the subject "{subject}" has arrived and been shown by check_new_emails'))
 def shown_before(env, subject):
     env.fake.deliver("INBOX", subject=subject)
     eventually(env, lambda: _seen(env, subject), what=f"mejlet {subject!r}")
@@ -44,41 +44,41 @@ def _outage(env, subjects):
 
 
 @when(parsers.parse(
-    'Bridge är nere en stund, numrerar om INBOX och mejl med ämnena "{subjects}" kommer under tiden'
+    'Bridge is down for a while, renumbers INBOX and emails with the subjects "{subjects}" arrive meanwhile'
 ))
 def outage_with_mail(env, subjects):
     _outage(env, subjects.split(","))
 
 
-@when("Bridge är nere en stund och numrerar om INBOX")
+@when("Bridge is down for a while and renumbers INBOX")
 def outage_without_mail(env):
     _outage(env, [])
 
 
-@when("bevakningen har återanslutit")
+@when("the watcher has reconnected")
 def reconnected(env):
     eventually(env, lambda: env.fake.connections_total > env.connections_before_restart
                and env.watcher.is_watching("INBOX") and env.watcher.uidvalidity("INBOX") == 2,
                what="återanslutningen")
 
 
-@when(parsers.parse('ett mejl med ämnet "{subject}" kommer till INBOX och bevakningen har sett det'))
+@when(parsers.parse('an email with the subject "{subject}" arrives in INBOX and the watcher has seen it'))
 def deliver_seen(env, subject):
     env.fake.deliver("INBOX", subject=subject)
     eventually(env, lambda: _seen(env, subject), what=f"mejlet {subject!r}")
 
 
-@when(parsers.parse("jag väntar på nya mejl i INBOX i högst {timeout:d} sekunder"))
+@when(parsers.parse("I wait for new emails in INBOX for at most {timeout:d} seconds"))
 def wait(env, timeout):
     env.result = run(env, new_mail.wait_for_new_email(env.ctx, mailbox="INBOX", timeout_seconds=timeout))
 
 
-@then(parsers.parse('ska svaret innehålla mejlen med ämnena "{subjects}"'))
+@then(parsers.parse('the response should contain the emails with the subjects "{subjects}"'))
 def has_subjects(env, subjects):
     assert env.error is None, env.error
     assert [m["subject"] for m in env.result["messages"]] == subjects.split(","), env.result
 
 
-@then("ska svaret inte ha någon anteckning")
+@then("the response should have no note")
 def no_note(env):
     assert env.result["note"] is None, env.result["note"]

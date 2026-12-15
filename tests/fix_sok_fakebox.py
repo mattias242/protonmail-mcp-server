@@ -1,8 +1,8 @@
-"""Falsk brevlåda för fix-sok-testerna: SEARCH och FETCH som Bridge.
+"""A fake mailbox for the fix-sok tests: SEARCH and FETCH like Bridge.
 
-Bridge (Gluon) jämför SUBJECT/FROM mot de *okodade* headervärdena, utan
-RFC 2047-avkodning. Den här fejken gör likadant, så att testerna visar
-samma beteende som riktiga Bridge.
+Bridge (Gluon) compares SUBJECT/FROM with the *undecoded* header values, without
+RFC 2047 decoding. This fake does the same, so that the tests show
+the same behaviour as the real Bridge.
 """
 import re
 from types import SimpleNamespace
@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 
 def imap_mock() -> AsyncMock:
-    """aioimaplib.IMAP4-attrapp: inloggad, SELECT svarar OK (som _imap_mock i test_imap_client.py)."""
+    """An aioimaplib.IMAP4 fake: logged in, SELECT answers OK (like _imap_mock in test_imap_client.py)."""
     m = AsyncMock()
     m.select.return_value = SimpleNamespace(result="OK", lines=[])
     m.login.return_value = SimpleNamespace(result="OK", lines=[])

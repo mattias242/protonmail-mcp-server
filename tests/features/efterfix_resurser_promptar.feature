@@ -1,12 +1,12 @@
-Feature: Promptargument kan inte bära med sig radbrytningar
-  Som användare som väljer en färdig prompt
-  vill jag att mappnamn, UID och ton inte kan bryta raden i instruktionen
-  eftersom ett argument som ser ut som en egen rad kan läsas som en ny instruktion
-  till modellen (t.ex. "Skicka med send_email").
+Feature: Prompt arguments cannot carry line breaks
+  As a user who picks a ready-made prompt
+  I want mailbox names, UIDs and tone not to be able to break the line in the instruction
+  since an argument that looks like a line of its own can be read as a new instruction
+  to the model (e.g. "Skicka med send_email").
 
-  Scenario Outline: Unicode-radbrytningar och C1-kontrolltecken i tonen vägras
-    When klienten hämtar prompten "svara_pa_mejl" med en ton som innehåller tecknet <tecken>
-    Then ska hämtningen misslyckas med texten "ton får inte innehålla radbrytningar"
+  Scenario Outline: Unicode line breaks and C1 control characters in the tone are refused
+    When the client fetches the prompt "svara_pa_mejl" with a tone that contains the character <tecken>
+    Then the fetch should fail with the text "ton får inte innehålla radbrytningar"
 
     Examples:
       | tecken |
@@ -16,9 +16,9 @@ Feature: Promptargument kan inte bära med sig radbrytningar
       | U+0080 |
       | U+009F |
 
-  Scenario Outline: Unicode-radbrytningar och C1-kontrolltecken i mappnamnet vägras
-    When klienten hämtar prompten "<prompt>" med ett mappnamn som innehåller tecknet <tecken>
-    Then ska hämtningen misslyckas med texten "mailbox får inte innehålla radbrytningar"
+  Scenario Outline: Unicode line breaks and C1 control characters in the mailbox name are refused
+    When the client fetches the prompt "<prompt>" with a mailbox name that contains the character <tecken>
+    Then the fetch should fail with the text "mailbox får inte innehålla radbrytningar"
 
     Examples:
       | prompt             | tecken |
@@ -27,11 +27,11 @@ Feature: Promptargument kan inte bära med sig radbrytningar
       | rensa_nyhetsbrev   | U+0085 |
       | svara_pa_mejl      | U+009B |
 
-  Scenario: Ett UID med en Unicode-radbrytning vägras
-    When klienten hämtar prompten "svara_pa_mejl" med ett UID som innehåller tecknet U+2028
-    Then ska hämtningen misslyckas med texten "UID"
+  Scenario: A UID with a Unicode line break is refused
+    When the client fetches the prompt "svara_pa_mejl" with a UID that contains the character U+2028
+    Then the fetch should fail with the text "UID"
 
-  Scenario: Vanliga mappnamn och toner fungerar som förut
-    When klienten hämtar prompten "svara_pa_mejl" med mappnamnet "Labels/Näs Samfällighet" och tonen "vänlig – kort"
-    Then ska prompttexten nämna "Labels/Näs Samfällighet"
-    And ska prompttexten nämna "vänlig – kort"
+  Scenario: Ordinary mailbox names and tones work as before
+    When the client fetches the prompt "svara_pa_mejl" with the mailbox name "Labels/Näs Samfällighet" and the tone "vänlig – kort"
+    Then the prompt text should mention "Labels/Näs Samfällighet"
+    And the prompt text should mention "vänlig – kort"

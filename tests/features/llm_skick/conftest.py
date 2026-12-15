@@ -1,7 +1,7 @@
-"""Gemensamma steg för llm-skick: begränsningar av vad en LLM får göra.
+"""Shared steps for llm-skick: limits on what an LLM may do.
 
-Verktygen anropas genom MCP-servern (mcp.call_tool) mot den riktiga
-IMAPClient och SMTPClient; varje försök att nå Bridge registreras.
+The tools are called through the MCP server (mcp.call_tool) against the real
+IMAPClient and SMTPClient; every attempt to reach Bridge is recorded.
 """
 import asyncio
 from unittest.mock import AsyncMock
@@ -13,8 +13,8 @@ from protonmail_mcp.smtp_client import SMTPClient
 from tests.llm_skick_support import BridgeSpy, call_tool, make_app, make_settings, record_smtp, spy_imap
 from tests.sdk_support import ToolError
 
-# Rimliga argument per verktyg. Vägran ska komma innan argumenten ens tolkas,
-# men scenarierna blir lättare att läsa med verkliga anrop.
+# Reasonable arguments per tool. The refusal must come before the arguments are even parsed,
+# but the scenarios are easier to read with real calls.
 TOOL_ARGS = {
     "list_mailboxes": {},
     "move_email": {"uid": "5", "mailbox": "INBOX", "target_mailbox": "Archive"},
@@ -53,27 +53,27 @@ def _run(state, coro_factory):
         state["error"] = exc
 
 
-@given(parsers.parse('servern körs med inställningen "{key}" satt till "{value}"'))
-@given(parsers.parse('inställningen "{key}" är satt till "{value}"'))
-@given(parsers.parse('en IMAP-klient för ett konto med inställningen "{key}" satt till "{value}"'))
-@given(parsers.parse('en SMTP-klient för ett konto med inställningen "{key}" satt till "{value}"'))
+@given(parsers.parse('the server runs with the setting "{key}" set to "{value}"'))
+@given(parsers.parse('the setting "{key}" is set to "{value}"'))
+@given(parsers.parse('an IMAP client for an account with the setting "{key}" set to "{value}"'))
+@given(parsers.parse('an SMTP client for an account with the setting "{key}" set to "{value}"'))
 def set_option(state, key, value):
     state["overrides"][key] = value
 
 
-@given("en SMTP-klient för ett konto utan begränsningar")
+@given("an SMTP client for an account without limits")
 def no_limits(state):
     pass
 
 
-@given(parsers.parse('Bridge har mappen "{name}"'))
+@given(parsers.parse('Bridge has the mailbox "{name}"'))
 def bridge_has_mailbox(state, name):
     def setup(app):
         app.imap.list_mailboxes = AsyncMock(return_value=[{"name": name, "type": "folder"}])
     state["app_setup"].append(setup)
 
 
-@when(parsers.parse('LLM:en anropar verktyget "{tool}"'))
+@when(parsers.parse('the LLM calls the tool "{tool}"'))
 def llm_calls_tool(state, tool):
     settings = _settings(state)
     app = make_app(settings, state["spy"])
@@ -84,13 +84,13 @@ def llm_calls_tool(state, tool):
         _run(state, lambda: call_tool(tool, TOOL_ARGS[tool], app, settings))
 
 
-@when(parsers.parse('koden direkt i IMAP-klienten flyttar UID "{uid}" i "{mailbox}" till "{target}"'))
+@when(parsers.parse('the code directly in the IMAP client moves UID "{uid}" in "{mailbox}" to "{target}"'))
 def imap_move_directly(state, uid, mailbox, target):
     imap = spy_imap(_settings(state), state["spy"])
     _run(state, lambda: imap.move_message(mailbox, uid, target))
 
 
-@when(parsers.parse('koden direkt i SMTP-klienten skickar ett mejl till "{to}"'))
+@when(parsers.parse('the code directly in the SMTP client sends an email to "{to}"'))
 def smtp_send_directly(state, to):
     smtp = SMTPClient(_settings(state))
     with record_smtp(state["spy"]) as captured:
@@ -98,10 +98,10 @@ def smtp_send_directly(state, to):
         _run(state, lambda: smtp.send_email(to=to, subject="Hej", body="Hej"))
 
 
-@then(parsers.parse('ska anropet vägras med ett fel som nämner "{text}"'))
+@then(parsers.parse('the call should be refused with an error that mentions "{text}"'))
 def refused_with(state, text):
     error = state["error"]
-    # Ett ValueError inifrån verktyget når klienten som ToolError med samma text
+    # A ValueError from inside the tool reaches the client as a ToolError with the same text
     cause = error
     while isinstance(cause, ToolError) and cause.__cause__ is not None:
         cause = cause.__cause__
@@ -109,29 +109,29 @@ def refused_with(state, text):
     assert text in str(error)
 
 
-@then(parsers.parse('ska felet nämna "{text}"'))
+@then(parsers.parse('the error should mention "{text}"'))
 def error_mentions(state, text):
     assert text in str(state["error"])
 
 
-@then("ska Bridge inte ha kontaktats")
+@then("Bridge should not have been contacted")
 def bridge_not_contacted(state):
     spy = state["spy"]
     assert not spy.contacted, f"IMAP: {spy.imap_calls}, SMTP-anslutningar: {spy.smtp_connections}"
 
 
-@then("ska verktyget svara utan fel")
+@then("the tool should answer without an error")
 def tool_ok(state):
     assert state["error"] is None, repr(state["error"])
 
 
-@then(parsers.parse('ska mejlet ha skickats till "{addresses}"'))
+@then(parsers.parse('the email should have been sent to "{addresses}"'))
 def sent_to(state, addresses):
     assert state["error"] is None, repr(state["error"])
     expected = [a.strip() for a in addresses.split(",")]
     assert state["captured"].recipients == expected
 
 
-@then("ska inget mejl ha skickats")
+@then("no email should have been sent")
 def nothing_sent(state):
     assert state["captured"].sent == []

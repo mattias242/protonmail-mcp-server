@@ -1,9 +1,9 @@
-"""En liten låtsas-Bridge för flytt-, raderings- och mapptesterna (fix-flytta).
+"""A small fake Bridge for the move, deletion and folder tests (fix-flytta).
 
-Den riktiga IMAPClient används; bara aioimaplib-anslutningen byts ut. Låtsas-
-Bridgen håller reda på vilka UID:n som finns i vilken mapp och loggar varje
-kommando, så att testerna kan kontrollera både vad som skickades och vad som
-aldrig fick skickas (t.ex. EXPUNGE utan UID).
+The real IMAPClient is used; only the aioimaplib connection is replaced. The fake
+Bridge keeps track of which UIDs exist in which mailbox and logs every
+command, so that the tests can check both what was sent and what
+must never be sent (e.g. EXPUNGE without a UID).
 """
 from __future__ import annotations
 
@@ -25,16 +25,16 @@ def _no(text: str = "operation not allowed"):
 
 class FakeBridge:
     def __init__(self) -> None:
-        # Läsbart mappnamn → UID:n i mappen
+        # Readable mailbox name → the UIDs in the mailbox
         self.mailboxes: dict[str, set[str]] = {
             "INBOX": set(), "Drafts": set(), "Sent": set(), "Starred": set(),
             "Archive": set(), "Spam": set(), "Trash": set(), "All Mail": set(),
         }
         self.selected: str | None = None
         self.commands: list[tuple] = []
-        # Kommandon (versaler, t.ex. "MOVE") som Bridge ska svara NO på
+        # Commands (upper case, e.g. "MOVE") that Bridge is to answer NO to
         self.refuse: dict[str, str] = {}
-        # Behållare som LIST visar med \Noselect, t.ex. "Folders" och "Labels"
+        # Containers that LIST shows with \Noselect, e.g. "Folders" and "Labels"
         self.containers: set[str] = set()
 
         client = AsyncMock()
@@ -48,12 +48,12 @@ class FakeBridge:
         client.delete.side_effect = self._simple("DELETE")
         client.rename.side_effect = self._simple("RENAME")
         client.has_capability = MagicMock(return_value=True)
-        # IMAPClient återansluter om klienten inte ser inloggad ut
+        # IMAPClient reconnects if the client does not look logged in
         client.protocol = MagicMock()
         client.protocol.state = "SELECTED"
         self.client = client
 
-    # --- hjälpare för testerna -------------------------------------------
+    # --- helpers for the tests -------------------------------------------
     def add(self, mailbox: str, uid: str) -> None:
         self.mailboxes.setdefault(mailbox, set()).add(uid)
 
@@ -86,7 +86,7 @@ class FakeBridge:
             uid = args[0]
             if uid in self.mailboxes.get(self.selected, set()):
                 return _ok(f"1 FETCH (UID {uid})".encode())
-            # Bridge svarar OK utan data för UID:n som inte finns
+            # Bridge answers OK without data for UIDs that do not exist
             return _ok()
         return _ok()
 
@@ -107,12 +107,12 @@ class FakeBridge:
         self.commands.append(("LIST", pattern))
         if "LIST" in self.refuse:
             return _no(self.refuse["LIST"])
-        # IMAP-mönster: "*" matchar allt, "%" allt utom nivåavgränsaren
+        # IMAP patterns: "*" matches everything, "%" everything except the level separator
         regex = re.compile("".join(
             ".*" if c == "*" else "[^/]*" if c == "%" else re.escape(c) for c in pattern
         ))
         lines = []
-        # En behållare kan också ligga i mailboxes: Bridge svarar OK med 0 mejl på SELECT av den
+        # A container can also be in mailboxes: Bridge answers OK with 0 emails to a SELECT of it
         for name in dict.fromkeys([*sorted(self.containers), *self.mailboxes]):
             if regex.fullmatch(name):
                 attrs = "\\Noselect" if name in self.containers else "\\HasNoChildren"

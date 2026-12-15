@@ -1,4 +1,4 @@
-"""Enhetstester: update_draft behåller trådning och bilagor och flyttar det gamla till Trash."""
+"""Unit tests: update_draft keeps threading and attachments and moves the old one to Trash."""
 import asyncio
 import email
 import email.policy
@@ -114,7 +114,7 @@ class TestUpdateDraftKeepsParts:
 
 
 class TestReplaceDraftInterrupted:
-    """K4: avbrott när det gamla utkastet flyttas efter att det nya sparats."""
+    """K4: a cancellation when the old draft is moved after the new one has been saved."""
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("error", [
@@ -139,7 +139,7 @@ class TestReplaceDraftInterrupted:
         assert "Det nya utkastet sparades i Drafts (UID 2, Message-ID <abc@proton.me>)" in text
         assert f"UID {old}" in text and "Kör inte update_draft igen" in text
         assert isinstance(excinfo.value.__cause__, type(error))
-        # Protokollets tillstånd är okänt efter avbrottet: nästa anrop ansluter på nytt
+        # The protocol's state is unknown after the cancellation: the next call connects again
         assert imap._client is None
 
     @pytest.mark.asyncio

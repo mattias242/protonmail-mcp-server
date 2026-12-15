@@ -1,66 +1,66 @@
-Feature: Notiser när serverns egna verktyg ändrar brevlådan
-  Som MCP-klient som prenumererar på en mapp, ett mejl eller mapplistan
-  vill jag få en notis när serverns egna verktyg ändrar resursen
-  (markerar, flyttar, raderar, etiketterar, skapar mappar, sparar utkast, skickar)
-  så att jag inte visar inaktuell data efter något som gjordes i samma server.
-  Ändringar som andra klienter gör (Proton-appen, webben) notifieras bara som
-  nya mejl i de bevakade mapparna (PROTONMAIL_WATCH_MAILBOXES).
+Feature: Notifications when the server's own tools change the mailbox
+  As an MCP client subscribing to a mailbox, an email or the mailbox list
+  I want a notification when the server's own tools change the resource
+  (flag, move, delete, label, create folders, save drafts, send)
+  so that I do not show stale data after something done in the same server.
+  Changes made by other clients (the Proton app, the web) are only notified as
+  new email in the watched mailboxes (PROTONMAIL_WATCH_MAILBOXES).
 
-  Scenario: Markera som läst ger notis om mappen och mejlet
-    Given att klienten prenumererar på "mailbox://INBOX, email://INBOX/42"
-    When klienten anropar mark_email_read med uid "42" i mappen "INBOX"
-    Then ska klienten få notiser om "mailbox://INBOX, email://INBOX/42"
+  Scenario: Marking as read notifies the mailbox and the email
+    Given the client subscribes to "mailbox://INBOX, email://INBOX/42"
+    When the client calls mark_email_read with uid "42" in the mailbox "INBOX"
+    Then the client should get notifications about "mailbox://INBOX, email://INBOX/42"
 
-  Scenario: Flytt ger notis om källmappen, målmappen och mejlet
-    Given att klienten prenumererar på "mailbox://INBOX, mailbox://Archive, email://INBOX/42"
-    When klienten anropar move_email med uid "42" från "INBOX" till "Archive"
-    Then ska klienten få notiser om "mailbox://INBOX, mailbox://Archive, email://INBOX/42"
+  Scenario: A move notifies the source mailbox, the target mailbox and the email
+    Given the client subscribes to "mailbox://INBOX, mailbox://Archive, email://INBOX/42"
+    When the client calls move_email with uid "42" from "INBOX" to "Archive"
+    Then the client should get notifications about "mailbox://INBOX, mailbox://Archive, email://INBOX/42"
 
-  Scenario: Radering till papperskorgen ger notis om mappen och Trash
-    Given att klienten prenumererar på "mailbox://INBOX, mailbox://Trash"
-    When klienten anropar delete_email med uid "42" i mappen "INBOX"
-    Then ska klienten få notiser om "mailbox://INBOX, mailbox://Trash"
+  Scenario: Deleting to the Trash notifies the mailbox and Trash
+    Given the client subscribes to "mailbox://INBOX, mailbox://Trash"
+    When the client calls delete_email with uid "42" in the mailbox "INBOX"
+    Then the client should get notifications about "mailbox://INBOX, mailbox://Trash"
 
-  Scenario: En ny mapp ger notis om mapplistan
-    Given att klienten prenumererar på "mailboxes://"
-    When klienten anropar create_folder med namnet "Folders/Kunder"
-    Then ska klienten få notiser om "mailboxes://"
+  Scenario: A new folder notifies the mailbox list
+    Given the client subscribes to "mailboxes://"
+    When the client calls create_folder with the name "Folders/Kunder"
+    Then the client should get notifications about "mailboxes://"
 
-  Scenario: Namnbyte ger notis om mapplistan och båda mapparna
-    Given att klienten prenumererar på "mailboxes://, mailbox://Folders%2FA, mailbox://Folders%2FB"
-    When klienten byter namn på mappen "Folders/A" till "Folders/B"
-    Then ska klienten få notiser om "mailboxes://, mailbox://Folders%2FA, mailbox://Folders%2FB"
+  Scenario: A rename notifies the mailbox list and both mailboxes
+    Given the client subscribes to "mailboxes://, mailbox://Folders%2FA, mailbox://Folders%2FB"
+    When the client renames the folder "Folders/A" to "Folders/B"
+    Then the client should get notifications about "mailboxes://, mailbox://Folders%2FA, mailbox://Folders%2FB"
 
-  Scenario: Ett skickat mejl ger notis om Sent
-    Given att klienten prenumererar på "mailbox://Sent"
-    When klienten skickar ett mejl med send_email
-    Then ska klienten få notiser om "mailbox://Sent"
+  Scenario: A sent email notifies Sent
+    Given the client subscribes to "mailbox://Sent"
+    When the client sends an email with send_email
+    Then the client should get notifications about "mailbox://Sent"
 
-  Scenario: Med en lista UID:n notifieras bara de som ändrades
-    Given att klienten prenumererar på "mailbox://INBOX, email://INBOX/1, email://INBOX/2"
-    And att markeringen lyckas för UID "1" men misslyckas för UID "2"
-    When klienten anropar mark_email_read med uid-listan "1, 2" i mappen "INBOX"
-    Then ska klienten få notiser om "mailbox://INBOX, email://INBOX/1"
+  Scenario: With a list of UIDs only those that changed are notified
+    Given the client subscribes to "mailbox://INBOX, email://INBOX/1, email://INBOX/2"
+    And the flag change succeeds for UID "1" but fails for UID "2"
+    When the client calls mark_email_read with the uid list "1, 2" in the mailbox "INBOX"
+    Then the client should get notifications about "mailbox://INBOX, email://INBOX/1"
 
-  Scenario: Ett misslyckat verktygsanrop ger ingen notis
-    Given att klienten prenumererar på "mailbox://INBOX, email://INBOX/42"
-    And att Bridge nekar markeringen
-    When klienten anropar mark_email_read med uid "42" i mappen "INBOX"
-    Then ska anropet misslyckas
-    And ska klienten inte få någon notis
+  Scenario: A failed tool call gives no notification
+    Given the client subscribes to "mailbox://INBOX, email://INBOX/42"
+    And Bridge refuses the flag change
+    When the client calls mark_email_read with uid "42" in the mailbox "INBOX"
+    Then the call should fail
+    And the client should not get any notification
 
-  Scenario: Läsande verktyg ger ingen notis
-    Given att klienten prenumererar på "mailbox://INBOX"
-    When klienten anropar list_emails i mappen "INBOX"
-    Then ska klienten inte få någon notis
+  Scenario: Reading tools give no notification
+    Given the client subscribes to "mailbox://INBOX"
+    When the client calls list_emails in the mailbox "INBOX"
+    Then the client should not get any notification
 
-  Scenario: En session som inte läser fördröjer inte verktygssvaret
-    Given att klienten prenumererar på "mailbox://INBOX"
-    And att notiserna till prenumeranterna hänger
-    When klienten anropar mark_email_read med uid "42" i mappen "INBOX"
-    Then ska verktygssvaret komma utan att vänta på notiserna
+  Scenario: A session that does not read does not delay the tool response
+    Given the client subscribes to "mailbox://INBOX"
+    And the notifications to the subscribers hang
+    When the client calls mark_email_read with uid "42" in the mailbox "INBOX"
+    Then the tool response should come without waiting for the notifications
 
-  Scenario: Resursbeskrivningarna säger vad som notifieras
-    When klienten listar resursmallarna
-    Then ska beskrivningen av "mailbox" nämna "PROTONMAIL_WATCH_MAILBOXES" och "andra klienter"
-    And ska beskrivningen av "email" nämna "serverns egna verktyg" och "andra klienter"
+  Scenario: The resource descriptions say what is notified
+    When the client lists the resource templates
+    Then the description of "mailbox" should mention "PROTONMAIL_WATCH_MAILBOXES" and "andra klienter"
+    And the description of "email" should mention "serverns egna verktyg" and "andra klienter"

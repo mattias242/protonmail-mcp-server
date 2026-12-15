@@ -1,8 +1,8 @@
-"""G5K-4: väntan efter Code=2501 får inte hålla IMAP-låset och blockera andra verktyg.
+"""G5K-4: the wait after Code=2501 must not hold the IMAP lock and block other tools.
 
-Väntan (upp till _GONE_TIMEOUT = 45 s) sker utan låset; varje kontroll tar
-låset, ansluter vid behov och väljer mappen igen, eftersom ett annat anrop
-kan ha valt en annan mapp eller kastat anslutningen under tiden.
+The wait (up to _GONE_TIMEOUT = 45 s) happens without the lock; every check takes
+the lock, connects if needed and selects the mailbox again, since another call
+may have selected another mailbox or discarded the connection in the meantime.
 """
 import asyncio
 import time
@@ -33,7 +33,7 @@ async def _start_delete(imap, bridge, vanish_after):
     bridge.phantoms.add("<a@x>")
     bridge.no_then_vanish["Trash"] = [vanish_after, 1]
     task = asyncio.create_task(imap_bulk.delete(imap, "Trash", ["5"], permanent=True))
-    # Vänta tills raderingen fått sitt NO och väntar
+    # Wait until the deletion has got its NO and is waiting
     for _ in range(200):
         if bridge.sent("UID EXPUNGE"):
             break
@@ -55,7 +55,7 @@ class TestOtherToolsAreNotBlocked:
 
     async def test_other_mailbox_selected_in_between_does_not_confuse_the_check(self, imap_and_bridge):
         imap, bridge = imap_and_bridge
-        bridge.put_mail("INBOX", "5", "<b@x>")  # samma UID i en annan mapp
+        bridge.put_mail("INBOX", "5", "<b@x>")  # the same UID in another mailbox
         task = await _start_delete(imap, bridge, 6)
         await _other_tool(imap, "INBOX")
         res = await task
@@ -92,7 +92,7 @@ class TestOtherToolsAreNotBlocked:
         with pytest.raises(asyncio.CancelledError):
             await task
         assert not imap._lock.locked()
-        # Ett nytt anrop får låset direkt
+        # A new call gets the lock at once
         await asyncio.wait_for(_other_tool(imap), 1)
 
     async def test_ok_path_never_releases_the_lock(self, imap_and_bridge, monkeypatch):
@@ -103,4 +103,4 @@ class TestOtherToolsAreNotBlocked:
         monkeypatch.setattr(imap._lock, "release", lambda: (released.append(1), real())[1])
         res = await imap_bulk.delete(imap, "Trash", ["5"], permanent=True)
         assert res == {"ok": ["5"], "failed": []}
-        assert len(released) == 1  # bara när anropet är klart
+        assert len(released) == 1  # only when the call is done

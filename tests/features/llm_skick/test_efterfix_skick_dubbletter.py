@@ -1,4 +1,4 @@
-"""BDD-steg för efterfix_skick_dubbletter.feature (gemensamma steg i conftest.py)."""
+"""BDD steps for efterfix_skick_dubbletter.feature (shared steps in conftest.py)."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.smtp_client import SMTPClient
@@ -21,17 +21,17 @@ def _split(text):
 
 
 @when(parsers.parse(
-    'koden direkt i SMTP-klienten skickar ett mejl till adresserna "{to}" med hemlig kopia till "{bcc}"'
+    'the code directly in the SMTP client sends an email to the addresses "{to}" with a blind copy to "{bcc}"'
 ))
 def send_list_with_bcc(state, to, bcc):
     _send(state, to=_split(to), bcc=_split(bcc))
 
 
-@when(parsers.parse('koden direkt i SMTP-klienten skickar ett mejl till adresserna "{to}"'))
+@when(parsers.parse('the code directly in the SMTP client sends an email to the addresses "{to}"'))
 def send_list(state, to):
     _send(state, to=_split(to))
 
 
-@when(parsers.parse("koden direkt i SMTP-klienten skickar ett mejl till {count:d} adresser"))
+@when(parsers.parse("the code directly in the SMTP client sends an email to {count:d} addresses"))
 def send_many(state, count):
     _send(state, to=[f"a{i}@exempel.se" for i in range(count)])

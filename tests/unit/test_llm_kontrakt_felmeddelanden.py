@@ -1,4 +1,4 @@
-"""Enhetstester: tools._errors gör om interna undantag till begripliga fel (llm-kontrakt)."""
+"""Unit tests: tools._errors turns internal exceptions into understandable errors (llm-kontrakt)."""
 import asyncio
 import logging
 import socket

@@ -1,7 +1,7 @@
-"""_validate_uid och _validate_mailbox ska matcha hela värdet (S6).
+"""_validate_uid and _validate_mailbox must match the whole value (S6).
 
-I Python matchar "$" även före ett avslutande "\\n", och "\\d" matchar alla
-Unicode-siffror ("１２３", "٣").
+In Python "$" also matches before a trailing "\\n", and "\\d" matches all
+Unicode digits ("１２３", "٣").
 """
 import pytest
 

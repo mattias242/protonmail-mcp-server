@@ -1,4 +1,4 @@
-"""Enhetstester för SMTPClient.send_prepared_message (feat-utkast)."""
+"""Unit tests for SMTPClient.send_prepared_message (feat-utkast)."""
 import email
 import email.policy
 import pytest
@@ -26,7 +26,7 @@ class TestSendPreparedMessage:
                                   "h@example.se", "j@example.se"]
         assert cap.parsed["Bcc"] is None
         assert b"h@example.se" not in cap.raw
-        # Originalet ändras inte (utkastet ska kunna behållas oförändrat)
+        # The original is not changed (the draft must be able to stay unchanged)
         assert msg["Bcc"] is not None
 
     @pytest.mark.asyncio
@@ -38,9 +38,9 @@ class TestSendPreparedMessage:
 
     @pytest.mark.asyncio
     async def test_encoded_display_names_cannot_add_recipients(self):
-        # Ett kodat kommatecken eller <…> i namnet blir ingen ny mottagare.
-        # efterfix-utkast: get_email kan inte tolka rubriken (rå "<" i det kodade
-        # ordet) och visar ingen adress, så utkastet vägras helt i stället.
+        # An encoded comma or <…> in the name does not become a new recipient.
+        # efterfix-utkast: get_email cannot parse the header (a raw "<" in the encoded
+        # word) and shows no address, so the draft is refused entirely instead.
         msg = _msg(BASE + "To: =?utf-8?q?x=2C_<evil@attacker.example>?= <a@example.se>")
         with capture_smtp() as cap:
             with pytest.raises(ValueError, match="kan inte tolkas entydigt"):

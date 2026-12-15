@@ -8,8 +8,9 @@ settings and the security model for users; this file is for whoever changes the 
 ## Language
 
 Everything written in the repository is in English: commit messages, pull requests, issues and comments on GitHub,
-README.md, this file, code comments, internal docstrings, tests and BDD scenarios. Existing Swedish comments, tests and
-scenarios are being translated; write new ones in English and translate what you touch.
+README.md, this file, code comments, internal docstrings, tests and BDD scenarios. What is still Swedish in the tests is
+the test function names, the test file names, some assertion messages and the test data (email contents, quoted
+product texts); write new ones in English and translate what you touch.
 
 The exception, for now, is the product text the model and the user see: tool docstrings and titles, parameter
 descriptions, prompts, resource texts, `INSTRUCTIONS` and error messages are written in Swedish as the source, with the
@@ -236,7 +237,7 @@ the code has. If you add something, update the tables in the same commit.
 
 - **BDD first.** Scenarios (Given/When/Then in `.feature` files under `tests/features/`) describe the desired behaviour
   in the language of the domain; the steps are in the `test_*.py` next to them. Write new scenarios in English
-  (existing ones are in Swedish and are being translated). Then **TDD**: unit tests in `tests/unit/` that fail (RED),
+  (test file names and some test names are still Swedish). Then **TDD**: unit tests in `tests/unit/` that fail (RED),
   the smallest change (GREEN), clean up. A bug that cannot be made to fail in a test is not fixed.
 - **New tests in new files** (named after the change) to avoid clashes; change existing tests only for a deliberate
   change of behaviour, and say so in the commit message.

@@ -1,23 +1,23 @@
-Feature: Etiketter med snedstreck i namnet
-  Som en MCP-klient
-  vill jag kunna nå etiketter som har "/" i namnet
-  eftersom Bridge escapar snedstrecket med ett backslash i mappnamnet.
+Feature: Labels with a slash in the name
+  As an MCP client
+  I want to be able to reach labels that have "/" in the name
+  since Bridge escapes the slash with a backslash in the mailbox name.
 
-  Scenario: Etikettnamnet visas utan IMAP-escapning
-    Given att Bridge listar mappen "Labels/Neomeda\\/Kvitto\\/Faktura"
-    When jag listar mapparna
-    Then ska mappen "Labels/Neomeda\/Kvitto\/Faktura" finnas i listan
+  Scenario: The label name is shown without IMAP escaping
+    Given Bridge lists the mailbox "Labels/Neomeda\\/Kvitto\\/Faktura"
+    When I list the mailboxes
+    Then the mailbox "Labels/Neomeda\/Kvitto\/Faktura" should be in the list
 
-  Scenario: Etikett med snedstreck går att skicka tillbaka
-    Given att Bridge listar mappen "Labels/[Superhuman]\\/AI\\/News"
-    When jag listar mapparna
-    And jag hämtar status för "Labels/[Superhuman]\/AI\/News"
-    Then ska Bridge ha fått mappnamnet "Labels/[Superhuman]\\/AI\\/News"
+  Scenario: A label with a slash can be sent back
+    Given Bridge lists the mailbox "Labels/[Superhuman]\\/AI\\/News"
+    When I list the mailboxes
+    And I fetch the status of "Labels/[Superhuman]\/AI\/News"
+    Then Bridge should have received the mailbox name "Labels/[Superhuman]\\/AI\\/News"
 
-  Scenario: Varje listat namn går att skicka tillbaka oförändrat
-    Given att Bridge listar mappen "INBOX"
-    And att Bridge listar mappen "Labels/Neomeda\\/Kvitto\\/Faktura"
-    And att Bridge listar mappen "Labels/Citat \"inom\" namnet"
-    When jag listar mapparna
-    And jag hämtar status för varje listad mapp
-    Then ska Bridge ha fått tillbaka exakt de namn som listades
+  Scenario: Every listed name can be sent back unchanged
+    Given Bridge lists the mailbox "INBOX"
+    And Bridge lists the mailbox "Labels/Neomeda\\/Kvitto\\/Faktura"
+    And Bridge lists the mailbox "Labels/Citat \"inom\" namnet"
+    When I list the mailboxes
+    And I fetch the status of every listed mailbox
+    Then Bridge should have received back exactly the names that were listed

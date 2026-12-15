@@ -1,5 +1,5 @@
-"""get_attachment(save=False) rensar textbilagor och märker innehållet som
-opålitligt (granskning 3, injektion F4)."""
+"""get_attachment(save=False) cleans text attachments and marks the content as
+untrusted (review 3, injection F4)."""
 import asyncio
 from unittest.mock import AsyncMock, MagicMock
 
@@ -25,7 +25,7 @@ def test_text_attachment_is_sanitized(attachment_env):  # noqa: F811
     assert result["content"] == "Hej världen"
     assert result["sanitized"] == {"content": 3}
     assert result["untrusted_content_notice"] == UNTRUSTED_CONTENT_NOTICE
-    # size och sha256 gäller bilagans bytes som de ligger i mejlet
+    # size and sha256 apply to the attachment's bytes as they are in the email
     assert result["size"] == len(data)
 
 

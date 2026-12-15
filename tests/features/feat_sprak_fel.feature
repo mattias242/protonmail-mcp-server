@@ -1,32 +1,32 @@
-Feature: Felmeddelanden på inställt språk (PROTONMAIL_LANGUAGE)
-  Som användare som har servern på engelska
-  vill jag förstå varför ett verktyg vägrades eller misslyckades,
-  så att jag kan rätta anropet eller inställningen själv.
+Feature: Error messages in the configured language (PROTONMAIL_LANGUAGE)
+  As a user who has the server in English
+  I want to understand why a tool was refused or failed,
+  so that I can correct the call or the setting myself.
 
-  Scenario: Standardspråket ger svenska felmeddelanden
-    Given servern körs med felmeddelanden utan språkinställning
-    And kontot är skrivskyddat
-    When LLM:en flyttar ett mejl
-    Then ska felet börja med "Kontot är skrivskyddat för den här servern"
+  Scenario: The default language gives Swedish error messages
+    Given the server runs with error messages without a language setting
+    And the account is read-only
+    When the LLM moves an email
+    Then the error should start with "Kontot är skrivskyddat för den här servern"
 
-  Scenario: På engelska är en vägran engelsk
-    Given servern körs med felmeddelanden på språket "en"
-    And kontot är skrivskyddat
-    When LLM:en flyttar ett mejl
-    Then ska felet börja med "The account is read-only for this server"
-    And ska felet nämna "PROTONMAIL_READ_ONLY=true"
-    And ska felet nämna "move_email"
+  Scenario: In English a refusal is English
+    Given the server runs with error messages in the language "en"
+    And the account is read-only
+    When the LLM moves an email
+    Then the error should start with "The account is read-only for this server"
+    And the error should mention "PROTONMAIL_READ_ONLY=true"
+    And the error should mention "move_email"
 
-  Scenario: På engelska är ett valideringsfel engelskt och värdet oförändrat
-    Given servern körs med felmeddelanden på språket "en"
-    When LLM:en läser ett mejl med UID "12a"
-    Then ska felet nämna "Invalid UID"
-    And ska felet nämna "12a"
+  Scenario: In English a validation error is English and the value unchanged
+    Given the server runs with error messages in the language "en"
+    When the LLM reads an email with UID "12a"
+    Then the error should mention "Invalid UID"
+    And the error should mention "12a"
 
-  Scenario: På engelska är felet när Bridge inte går att nå engelskt
-    Given servern körs med felmeddelanden på språket "en"
-    And Bridge går inte att nå
-    When LLM:en listar mapparna
-    Then ska felet nämna "Cannot reach ProtonMail Bridge"
-    And ska felet nämna "Start the Bridge app"
-    And ska felet inte nämna "Kan inte nå"
+  Scenario: In English the error when Bridge cannot be reached is English
+    Given the server runs with error messages in the language "en"
+    And Bridge cannot be reached
+    When the LLM lists the mailboxes
+    Then the error should mention "Cannot reach ProtonMail Bridge"
+    And the error should mention "Start the Bridge app"
+    And the error should not mention "Kan inte nå"

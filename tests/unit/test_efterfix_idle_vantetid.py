@@ -1,4 +1,4 @@
-"""Enhetstester: väntetiden nollställs först när en IDLE-omgång gått klart (G4I-2)."""
+"""Unit tests: the wait is reset only when an IDLE round has completed (G4I-2)."""
 import asyncio
 
 import pytest

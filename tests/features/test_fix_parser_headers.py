@@ -1,4 +1,4 @@
-"""BDD-tester för avkodning av rubriker (fix-parser)."""
+"""BDD tests for the decoding of headers (fix-parser)."""
 import asyncio
 
 from pytest_bdd import scenarios, given, when, then, parsers
@@ -9,25 +9,25 @@ from protonmail_mcp.tools.messages import get_email
 scenarios("fix_parser_headers.feature")
 
 
-@given(parsers.parse('ett mejl med rubrikraden "{line}"'), target_fixture="raw")
+@given(parsers.parse('an email with the header line "{line}"'), target_fixture="raw")
 def mail_with_header(mock_ctx, line):
     raw = f"From: a@b.se\r\n{line}\r\n\r\nbody\r\n".encode()
     mock_ctx.request_context.lifespan_context.imap.get_message.return_value = raw
     return raw
 
 
-@when("jag hämtar mejlet med get_email", target_fixture="result")
+@when("I fetch the email with get_email", target_fixture="result")
 def fetch_mail(mock_ctx, raw):
     return asyncio.run(get_email(mock_ctx, uid="1", mailbox="INBOX"))
 
 
-@then(parsers.parse('ska ämnet vara "{subject}"'))
+@then(parsers.parse('the subject should be "{subject}"'))
 def subject_is(result, subject):
     assert result["subject"] == subject
 
 
 @given(
-    parsers.parse('en IMAP-sida med tre mejl där det mittersta har ämnet "{subject}"'),
+    parsers.parse('an IMAP page with three emails where the middle one has the subject "{subject}"'),
     target_fixture="fetch_lines",
 )
 def imap_page(subject):
@@ -38,23 +38,23 @@ def imap_page(subject):
     return lines
 
 
-@when("sidans metadata parsas", target_fixture="listing")
+@when("the page's metadata is parsed", target_fixture="listing")
 def parse_page(fetch_lines):
     return _parse_fetch_metadata(fetch_lines)
 
 
-@then(parsers.parse("ska {count:d} mejl listas"))
+@then(parsers.parse("{count:d} emails should be listed"))
 def listed_count(listing, count):
     assert len(listing) == count
 
 
-@then(parsers.parse('det mittersta mejlets ämne ska vara "{subject}"'))
+@then(parsers.parse('the middle email\'s subject should be "{subject}"'))
 def middle_subject(listing, subject):
     assert listing[1]["subject"] == subject
 
 
 @given(
-    parsers.parse('ett mejl med råa UTF-8-rubriker från "{sender}" med ämnet "{subject}"'),
+    parsers.parse('an email with raw UTF-8 headers from "{sender}" with the subject "{subject}"'),
     target_fixture="raw",
 )
 def mail_with_raw_utf8(mock_ctx, sender, subject):
@@ -67,31 +67,31 @@ def mail_with_raw_utf8(mock_ctx, sender, subject):
     return raw
 
 
-@then(parsers.parse('avsändaren ska vara "{sender}"'))
+@then(parsers.parse('the sender should be "{sender}"'))
 def sender_is(result, sender):
     assert result["from"] == sender
 
 
-@then("alla fält ska gå att serialisera som JSON")
+@then("every field should be serialisable as JSON")
 def json_serializable(result):
     import json
 
     json.dumps(result, ensure_ascii=False).encode("utf-8")
 
 
-@then(parsers.parse('ska mottagarna vara "{first}" och "{second}"'))
+@then(parsers.parse('the recipients should be "{first}" and "{second}"'))
 def recipients_are(result, first, second):
     assert result["to"] == [first, second]
 
 
-@given(parsers.parse('ett mejl från "{sender}" i INBOX'), target_fixture="raw")
+@given(parsers.parse('an email from "{sender}" in INBOX'), target_fixture="raw")
 def mail_from(mock_ctx, sender):
     raw = f"From: {sender}\r\nSubject: Fråga\r\nMessage-ID: <q@x.se>\r\n\r\nhej\r\n".encode()
     mock_ctx.request_context.lifespan_context.imap.get_message.return_value = raw
     return raw
 
 
-@when("jag svarar på mejlet med reply_to_email", target_fixture="sent_to")
+@when("I reply to the email with reply_to_email", target_fixture="sent_to")
 def reply(mock_ctx, raw):
     from protonmail_mcp.tools.reply import reply_to_email
 
@@ -101,14 +101,14 @@ def reply(mock_ctx, raw):
     return smtp.send_email.call_args.kwargs["to"]
 
 
-@then(parsers.parse('ska svaret skickas till adressen "{addr}"'))
+@then(parsers.parse('the reply should be sent to the address "{addr}"'))
 def reply_goes_to(sent_to, addr):
     from email.utils import parseaddr
 
     assert parseaddr(sent_to)[1] == addr
 
 
-@then("mottagaren ska godkännas av SMTP-klientens adresskontroll")
+@then("the recipient should be accepted by the SMTP client's address check")
 def smtp_accepts(sent_to):
     from protonmail_mcp.smtp_client import _validate_email_addr
 
@@ -116,7 +116,7 @@ def smtp_accepts(sent_to):
 
 
 @given(
-    parsers.parse('ett mejl med Message-ID "{msgid}" och rubriken "{header}" i INBOX'),
+    parsers.parse('an email with Message-ID "{msgid}" and the header "{header}" in INBOX'),
     target_fixture="raw",
 )
 def mail_with_refs(mock_ctx, msgid, header):
@@ -125,7 +125,7 @@ def mail_with_refs(mock_ctx, msgid, header):
     return raw
 
 
-@then(parsers.parse('ska svarets References vara "{refs}"'))
+@then(parsers.parse('the reply\'s References should be "{refs}"'))
 def reply_references(mock_ctx, sent_to, refs):
     kwargs = mock_ctx.request_context.lifespan_context.smtp.send_email.call_args.kwargs
     assert kwargs["additional_headers"]["References"] == refs

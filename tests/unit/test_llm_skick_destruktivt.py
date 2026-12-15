@@ -1,12 +1,12 @@
-"""PROTONMAIL_ALLOW_DESTRUCTIVE: spärren mot det som flyttar, raderar eller ersätter.
+"""PROTONMAIL_ALLOW_DESTRUCTIVE: the block on what moves, deletes or replaces.
 
-Samma två lager som skrivskyddet (test_llm_skick_skrivskydd.py):
-1. Verktygen genom MCP-servern: de destruktiva vägras innan något når Bridge.
-   Vilka verktyg som är destruktiva avgörs av deras MCP-klassning
-   (destructiveHint, utom skicken som PROTONMAIL_SEND_MODE styr), så att ett
-   nytt destruktivt verktyg inte kan glömmas i policy.DESTRUCTIVE_TOOLS.
-2. Skrivfunktionerna i IMAP-klienten anropade direkt: även ett verktyg som
-   glömt policyn kan inte flytta, radera, byta namn eller ersätta.
+The same two layers as the write protection (test_llm_skick_skrivskydd.py):
+1. The tools through the MCP server: the destructive ones are refused before anything reaches Bridge.
+   Which tools are destructive is decided by their MCP classification
+   (destructiveHint, except the sends, which PROTONMAIL_SEND_MODE governs), so that a
+   new destructive tool cannot be forgotten in policy.DESTRUCTIVE_TOOLS.
+2. The write functions in the IMAP client called directly: even a tool that
+   forgot the policy cannot move, delete, rename or replace.
 """
 import logging
 from email.message import EmailMessage
@@ -37,7 +37,7 @@ def _draft() -> bytes:
     return msg.as_bytes()
 
 
-# --- Inställningen -----------------------------------------------------------------
+# --- The setting -------------------------------------------------------------------
 
 def test_default_allows_destructive():
     assert make_settings().allow_destructive is True
@@ -51,7 +51,7 @@ def test_from_environment(monkeypatch, raw, expected):
     assert Settings(username="u", password="p", _env_file=None).allow_destructive is expected
 
 
-# --- Vilka verktyg spärren gäller --------------------------------------------------
+# --- Which tools the block applies to ----------------------------------------------
 
 def _destructive_by_annotation() -> set[str]:
     from protonmail_mcp.server import mcp
@@ -88,7 +88,7 @@ async def test_destructive_tool_refused_before_bridge(tool):
     settings = make_settings(allow_destructive=False)
     spy = BridgeSpy()
     with spy_smtp_patch(spy), pytest.raises(ToolError) as exc:
-        # Argumenten spelar ingen roll: vägran kommer före tolkningen
+        # The arguments do not matter: the refusal comes before the parsing
         await call_tool(tool, {}, make_app(settings, spy), settings)
     text = str(exc.value)
     assert GUARD in text
@@ -102,12 +102,12 @@ async def test_destructive_tool_refused_before_bridge(tool):
     sorted((policy.WRITE_TOOLS | policy.DRAFT_TOOLS | policy.SEND_TOOLS) - policy.DESTRUCTIVE_TOOLS),
 )
 def test_other_writes_drafts_and_sends_pass(tool):
-    policy.check_tool(make_settings(allow_destructive=False), tool)  # kastar inte
+    policy.check_tool(make_settings(allow_destructive=False), tool)  # does not raise
 
 
 @pytest.mark.parametrize("tool", sorted(policy.DESTRUCTIVE_TOOLS))
 def test_destructive_tools_pass_by_default(tool):
-    policy.check_tool(make_settings(), tool)  # kastar inte
+    policy.check_tool(make_settings(), tool)  # does not raise
 
 
 def test_read_only_is_reported_first():
@@ -131,10 +131,10 @@ def test_error_points_to_what_is_still_allowed():
 
 
 def test_mock_settings_are_not_treated_as_refusing():
-    """En attrapp (MagicMock) som settings ska inte räknas som avstängd."""
+    """A fake (MagicMock) as settings must not count as switched off."""
     from unittest.mock import MagicMock
 
-    policy.check_tool(MagicMock(read_only=False, send_mode="send"), "delete_email")  # kastar inte
+    policy.check_tool(MagicMock(read_only=False, send_mode="send"), "delete_email")  # does not raise
 
 
 # --- Lager 2: skrivfunktionerna i IMAP-klienten -----------------------------------
@@ -164,7 +164,7 @@ async def test_imap_refuses_destructive_without_contact(name):
 
 @pytest.mark.parametrize("name", sorted(DESTRUCTIVE_IMAP_CALLS))
 async def test_imap_unlocked_path_is_also_refused(name):
-    """Även anrop via __wrapped__ (utan _serialized-låset) går genom policyn."""
+    """Calls via __wrapped__ (without the _serialized lock) go through the policy too."""
     spy = BridgeSpy()
     imap = spy_imap(make_settings(allow_destructive=False), spy)
     functions = {
@@ -184,9 +184,9 @@ async def test_imap_unlocked_path_is_also_refused(name):
     assert spy.imap_calls == []
 
 
-# Skrivningar som inte förstör något: spärren släpper igenom dem, så de når
-# (attrappens) Bridge. remove_sent_draft hör till skicket, som skickläget styr:
-# det skickade utkastet finns kvar i Sent.
+# Writes that destroy nothing: the block lets them through, so they reach
+# (the fake) Bridge. remove_sent_draft belongs to the send, which the send mode governs:
+# the sent draft is still in Sent.
 OTHER_IMAP_CALLS = {
     "set_flags": lambda imap: imap.set_flags("INBOX", "5", r"(\Seen)", True),
     "bulk_set_flags": lambda imap: imap_bulk.set_flags(imap, "INBOX", ["5"], r"(\Seen)", True),
@@ -204,7 +204,7 @@ async def test_imap_lets_other_writes_through(name):
     imap = spy_imap(make_settings(allow_destructive=False), spy)
     with pytest.raises(AssertionError, match="Bridge"):
         await OTHER_IMAP_CALLS[name](imap)
-    assert spy.imap_calls  # nådde Bridge, alltså inte vägrad av policyn
+    assert spy.imap_calls  # reached Bridge, so not refused by the policy
 
 
 async def test_refusal_is_audited(caplog):

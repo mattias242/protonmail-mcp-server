@@ -1,4 +1,4 @@
-"""imap_labels.set_starred: stjärnmärkning med \\Flagged (Starred i Proton)."""
+"""imap_labels.set_starred: starring with \\Flagged (Starred in Proton)."""
 import pytest
 
 from protonmail_mcp import imap_labels

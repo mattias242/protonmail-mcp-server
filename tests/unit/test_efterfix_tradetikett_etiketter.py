@@ -1,4 +1,4 @@
-"""imap_labels (efterfix-tradetikett): delvis nekad EXPUNGE, Message-ID med kommentar och etikettnamn med fel versal."""
+"""imap_labels (efterfix-tradetikett): a partly refused EXPUNGE, a Message-ID with a comment and label names with the wrong case."""
 import pytest
 
 from protonmail_mcp import imap_labels
@@ -11,7 +11,7 @@ def imap_and_bridge(monkeypatch):
 
 
 def _expunge_only(bridge, done: set[str], text: str = "backend error"):
-    """Bridge tar bort de UID:n i done ur vyn och svarar sedan NO på UID EXPUNGE."""
+    """Bridge removes the UIDs in done from the view and then answers NO to UID EXPUNGE."""
     original = bridge.client.uid.side_effect
 
     async def uid(command, *args):
@@ -73,7 +73,7 @@ class TestPartialExpunge:
         inner = bridge.client.uid.side_effect
 
         async def uid(command, *args):
-            # Kontrollen efter EXPUNGE (UID FETCH (UID)) nekas också
+            # The check after EXPUNGE (UID FETCH (UID)) is refused too
             if command.upper() == "FETCH" and args[1] == "(UID)" and bridge.sent("UID EXPUNGE"):
                 return _no("fetch refused")
             return await inner(command, *args)
@@ -107,7 +107,7 @@ class TestMessageIdFromHeader:
         header = b"Message-ID: <r\xc3\xa4ksm\xf6rg\xe5s@evil.example>\r\n\r\n"
         mid = imap_labels._parse_identities(_identity_lines(header))["5"]["message_id"]
         assert mid is not None
-        mid.encode("utf-8")  # inga surrogattecken som får aioimaplib att kasta mitt i kommandot
+        mid.encode("utf-8")  # no surrogates that make aioimaplib raise in the middle of the command
 
     def test_id_without_angle_brackets_is_kept(self):
         header = b"Message-ID: abc@x\r\n\r\n"

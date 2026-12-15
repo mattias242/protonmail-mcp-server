@@ -1,4 +1,4 @@
-"""Enhetstester för has_attachment i search_messages/search_emails (feat-sok)."""
+"""Unit tests for has_attachment in search_messages/search_emails (feat-sok)."""
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -29,7 +29,7 @@ def _uids(result):
 
 
 class TestAttachmentUids:
-    """Tolkning av FETCH (UID BODYSTRUCTURE) — formatet är Bridges, avläst live."""
+    """Parsing of FETCH (UID BODYSTRUCTURE) — the format is Bridge's, read live."""
 
     def test_attachment_disposition(self):
         lines = [
@@ -62,7 +62,7 @@ class TestAttachmentUids:
         assert _attachment_uids(lines) == {"9"}
 
     def test_filename_as_literal(self):
-        # Ett filnamn med specialtecken kan komma som literal; raden delas då upp
+        # A file name with special characters can come as a literal; the line is then split up
         lines = [
             b'1 FETCH (UID 12 BODYSTRUCTURE (("text" "html" NIL NIL NIL "7bit" 1 1 NIL NIL NIL NIL)'
             b'("application" "pdf" ("name" {5}',
@@ -137,7 +137,7 @@ class TestTool:
 
 
 class TestBeyondLocalWindow:
-    """Fler kandidater än det lokala fönstret: äldre kandidater kontrolleras i delar."""
+    """More candidates than the local window: older candidates are checked in parts."""
 
     @pytest.fixture(autouse=True)
     def small_window(self, monkeypatch):

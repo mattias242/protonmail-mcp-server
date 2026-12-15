@@ -1,53 +1,53 @@
-Feature: Granskningslogg över skick och ändringar
-  Som användare som låter en LLM arbeta med mitt konto
-  vill jag i efterhand kunna se vad som skickades och ändrades, och när,
-  utan att loggen själv läcker innehållet i mina mejl eller lösenordet.
-  Raden på stderr (som klienten ofta sparar i sin loggfil) har bara antalet
-  mottagare; adresserna — även Bcc — finns bara i den uttryckliga granskningsfilen.
+Feature: An audit log of sends and changes
+  As a user who lets an LLM work with my account
+  I want to be able to see afterwards what was sent and changed, and when,
+  without the log itself leaking the content of my emails or the password.
+  The line on stderr (which the client often saves in its log file) has only the number of
+  recipients; the addresses — Bcc too — are only in the explicit audit file.
 
-  Scenario: Ett skick loggas som en JSON-rad utan ämne, brödtext eller lösenord
-    Given en SMTP-klient för ett konto utan begränsningar
-    When koden skickar ett mejl till "anna@exempel.se" med ämnet "Hemligt ämne" och texten "Hemlig text"
-    Then ska granskningsloggen ha en rad med åtgärden "send" och resultatet "ok"
-    And ska raden ha antalet mottagare 1 men inte adressen "anna@exempel.se", och mejlets Message-ID
-    And ska raden inte innehålla "Hemligt ämne", "Hemlig text" eller lösenordet
+  Scenario: A send is logged as a JSON line without subject, body or password
+    Given an SMTP client for an account without limits
+    When the code sends an email to "anna@exempel.se" with the subject "Hemligt ämne" and the text "Hemlig text"
+    Then the audit log should have a line with the action "send" and the result "ok"
+    And the line should have the recipient count 1 but not the address "anna@exempel.se", and the email's Message-ID
+    And the line should not contain "Hemligt ämne", "Hemlig text" or the password
 
-  Scenario: Ett vägrat skick loggas med resultatet fel
-    Given en SMTP-klient för ett konto med inställningen "allowed_recipients" satt till "@exempel.se"
-    When koden skickar ett mejl till "ond@annat.se" med ämnet "Hej" och texten "Hej"
-    Then ska granskningsloggen ha en rad med åtgärden "send" och resultatet "error"
-    And ska raden ha antalet mottagare 1 men inte adressen "ond@annat.se"
+  Scenario: A refused send is logged with the result error
+    Given an SMTP client for an account with the setting "allowed_recipients" set to "@exempel.se"
+    When the code sends an email to "ond@annat.se" with the subject "Hej" and the text "Hej"
+    Then the audit log should have a line with the action "send" and the result "error"
+    And the line should have the recipient count 1 but not the address "ond@annat.se"
 
-  Scenario: En flytt via ett verktyg loggas med verktyg, mapp och UID
-    Given Bridge har mejlen med UID "5" i varje mapp
-    When LLM:en flyttar UID "5" i "INBOX" till "Archive"
-    Then ska granskningsloggen ha en rad med åtgärden "move_message" och resultatet "ok"
-    And ska raden ha verktyget "move_email", mappen "INBOX" och UID:na "5"
+  Scenario: A move via a tool is logged with tool, mailbox and UID
+    Given Bridge has the emails with UID "5" in every mailbox
+    When the LLM moves UID "5" in "INBOX" to "Archive"
+    Then the audit log should have a line with the action "move_message" and the result "ok"
+    And the line should have the tool "move_email", the mailbox "INBOX" and the UIDs "5"
 
-  Scenario: En massflytt där ett mejl saknas loggas med vilka som lyckades
-    Given Bridge har mejlen med UID "5" i varje mapp
-    When koden flyttar UID:na "5,6" i "INBOX" till "Archive" med massflytt
-    Then ska granskningsloggen ha en rad med åtgärden "move" och resultatet "error"
-    And ska raden ange att UID "5" lyckades och UID "6" misslyckades
+  Scenario: A bulk move where an email is missing is logged with those that succeeded
+    Given Bridge has the emails with UID "5" in every mailbox
+    When the code moves the UIDs "5,6" in "INBOX" to "Archive" with a bulk move
+    Then the audit log should have a line with the action "move" and the result "error"
+    And the line should say that UID "5" succeeded and UID "6" failed
 
-  Scenario: Ett verktyg som vägras av skrivskyddet loggas
-    Given servern körs med inställningen "read_only" satt till "true"
-    When LLM:en anropar verktyget "delete_email"
-    Then ska granskningsloggen ha en rad med åtgärden "tool_call" och resultatet "error"
-    And ska raden ha verktyget "delete_email"
+  Scenario: A tool refused by the write protection is logged
+    Given the server runs with the setting "read_only" set to "true"
+    When the LLM calls the tool "delete_email"
+    Then the audit log should have a line with the action "tool_call" and the result "error"
+    And the line should have the tool "delete_email"
 
-  Scenario: Med PROTONMAIL_AUDIT_LOG skrivs raderna även till en fil som bara ägaren kan läsa
-    Given granskningsloggen ska skrivas till en fil som inte finns än
-    And en SMTP-klient för ett konto utan begränsningar
-    When koden skickar ett mejl till "anna@exempel.se" med ämnet "Hej" och texten "Hej"
-    Then ska filen ha rättigheterna 0600
-    And ska filen innehålla en JSON-rad med åtgärden "send"
-    And ska filens rad ha mottagarna "anna@exempel.se"
+  Scenario: With PROTONMAIL_AUDIT_LOG the lines are also written to a file only the owner can read
+    Given the audit log is to be written to a file that does not exist yet
+    And an SMTP client for an account without limits
+    When the code sends an email to "anna@exempel.se" with the subject "Hej" and the text "Hej"
+    Then the file should have mode 0600
+    And the file should contain a JSON line with the action "send"
+    And the file's line should have the recipients "anna@exempel.se"
 
-  Scenario: Granskningsloggen skrivs aldrig genom en symlänk
-    Given granskningsloggen ska skrivas till en symlänk som pekar på en annan fil
-    And en SMTP-klient för ett konto utan begränsningar
-    When koden skickar ett mejl till "anna@exempel.se" med ämnet "Hej" och texten "Hej"
-    Then ska mejlet ha skickats till "anna@exempel.se"
-    And ska filen som symlänken pekar på vara orörd
-    And ska en varning om granskningsloggen ha loggats
+  Scenario: The audit log is never written through a symlink
+    Given the audit log is to be written to a symlink that points to another file
+    And an SMTP client for an account without limits
+    When the code sends an email to "anna@exempel.se" with the subject "Hej" and the text "Hej"
+    Then the email should have been sent to "anna@exempel.se"
+    And the file the symlink points to should be untouched
+    And a warning about the audit log should have been logged

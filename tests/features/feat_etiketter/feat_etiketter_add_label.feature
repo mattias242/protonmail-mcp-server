@@ -1,52 +1,52 @@
-Feature: Lägga till en etikett på ett mejl
-  Som en MCP-klient
-  vill jag kunna sätta en etikett på ett mejl
-  utan att mejlet flyttas ur mappen där det ligger.
+Feature: Add a label to an email
+  As an MCP client
+  I want to be able to put a label on an email
+  without the email being moved out of the mailbox it is in.
 
-  Scenario: Etiketten läggs till med UID COPY och mejlet ligger kvar i Inkorgen
-    Given att etiketten "Labels/Kvitton" finns
-    And att mejlet med UID "42" och Message-ID "<a@x>" ligger i "INBOX"
-    When jag lägger till etiketten "Kvitton" på UID "42" i "INBOX"
-    Then ska verktyget svara att det lyckades
-    And ska Bridge ha fått "UID COPY" med "42 "Labels/Kvitton""
-    And ska mejlet med Message-ID "<a@x>" ligga i "INBOX"
-    And ska mejlet med Message-ID "<a@x>" ligga i "Labels/Kvitton"
-    And ska Bridge inte ha fått "UID MOVE"
+  Scenario: The label is added with UID COPY and the email stays in the Inbox
+    Given the label "Labels/Kvitton" exists
+    And the email with UID "42" and Message-ID "<a@x>" is in "INBOX"
+    When I add the label "Kvitton" to UID "42" in "INBOX"
+    Then the tool should answer that it succeeded
+    And Bridge should have received "UID COPY" with "42 "Labels/Kvitton""
+    And the email with Message-ID "<a@x>" should be in "INBOX"
+    And the email with Message-ID "<a@x>" should be in "Labels/Kvitton"
+    And Bridge should not have received "UID MOVE"
 
-  Scenario: Etikettnamnet får anges med prefixet Labels/
-    Given att etiketten "Labels/Kvitton" finns
-    And att mejlet med UID "42" och Message-ID "<a@x>" ligger i "INBOX"
-    When jag lägger till etiketten "Labels/Kvitton" på UID "42" i "INBOX"
-    Then ska verktyget svara att det lyckades
-    And ska Bridge ha fått "UID COPY" med "42 "Labels/Kvitton""
+  Scenario: The label name may be given with the prefix Labels/
+    Given the label "Labels/Kvitton" exists
+    And the email with UID "42" and Message-ID "<a@x>" is in "INBOX"
+    When I add the label "Labels/Kvitton" to UID "42" in "INBOX"
+    Then the tool should answer that it succeeded
+    And Bridge should have received "UID COPY" with "42 "Labels/Kvitton""
 
-  Scenario: En etikett som inte finns ger fel som hänvisar till create_folder
-    Given att mejlet med UID "42" och Message-ID "<a@x>" ligger i "INBOX"
-    When jag lägger till etiketten "Saknas" på UID "42" i "INBOX"
-    Then ska verktyget ge ett fel som nämner "create_folder("Labels/Saknas")"
-    And ska Bridge inte ha fått något skrivkommando
+  Scenario: A label that does not exist gives an error that points to create_folder
+    Given the email with UID "42" and Message-ID "<a@x>" is in "INBOX"
+    When I add the label "Saknas" to UID "42" in "INBOX"
+    Then the tool should give an error that mentions "create_folder("Labels/Saknas")"
+    And Bridge should not have received any write command
 
-  Scenario: Ett UID som inte finns i mappen ger fel i stället för "lyckades"
-    Given att etiketten "Labels/Kvitton" finns
-    When jag lägger till etiketten "Kvitton" på UID "99999" i "INBOX"
-    Then ska verktyget ge ett fel som nämner "Inget meddelande med UID 99999 i INBOX"
-    And ska Bridge inte ha fått något skrivkommando
+  Scenario: A UID that does not exist in the mailbox gives an error instead of "succeeded"
+    Given the label "Labels/Kvitton" exists
+    When I add the label "Kvitton" to UID "99999" in "INBOX"
+    Then the tool should give an error that mentions "Inget meddelande med UID 99999 i INBOX"
+    And Bridge should not have received any write command
 
-  Scenario: Starred är ingen etikett utan stjärnmärkning
-    Given att mejlet med UID "42" och Message-ID "<a@x>" ligger i "INBOX"
-    When jag lägger till etiketten "Starred" på UID "42" i "INBOX"
-    Then ska verktyget ge ett fel som nämner "flag_email"
-    And ska Bridge inte ha fått något skrivkommando
+  Scenario: Starred is not a label but starring
+    Given the email with UID "42" and Message-ID "<a@x>" is in "INBOX"
+    When I add the label "Starred" to UID "42" in "INBOX"
+    Then the tool should give an error that mentions "flag_email"
+    And Bridge should not have received any write command
 
-  Scenario: En mapp är ingen etikett
-    Given att mejlet med UID "42" och Message-ID "<a@x>" ligger i "INBOX"
-    When jag lägger till etiketten "Folders/Projekt" på UID "42" i "INBOX"
-    Then ska verktyget ge ett fel som nämner "move_email"
-    And ska Bridge inte ha fått något skrivkommando
+  Scenario: A folder is not a label
+    Given the email with UID "42" and Message-ID "<a@x>" is in "INBOX"
+    When I add the label "Folders/Projekt" to UID "42" in "INBOX"
+    Then the tool should give an error that mentions "move_email"
+    And Bridge should not have received any write command
 
-  Scenario: Om Bridge nekar får klienten veta varför
-    Given att etiketten "Labels/Kvitton" finns
-    And att mejlet med UID "42" och Message-ID "<a@x>" ligger i "INBOX"
-    And att Bridge nekar COPY med "backend error"
-    When jag lägger till etiketten "Kvitton" på UID "42" i "INBOX"
-    Then ska verktyget ge ett fel som nämner "backend error"
+  Scenario: If Bridge refuses, the client learns why
+    Given the label "Labels/Kvitton" exists
+    And the email with UID "42" and Message-ID "<a@x>" is in "INBOX"
+    And Bridge refuses COPY with "backend error"
+    When I add the label "Kvitton" to UID "42" in "INBOX"
+    Then the tool should give an error that mentions "backend error"

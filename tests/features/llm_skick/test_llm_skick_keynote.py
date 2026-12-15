@@ -1,4 +1,4 @@
-"""BDD-steg för llm_skick_keynote.feature: load_for_sending mot en riktig bilagekatalog."""
+"""BDD steps for llm_skick_keynote.feature: load_for_sending against a real attachment directory."""
 import io
 import zipfile
 
@@ -32,27 +32,27 @@ def outcome():
     return {}
 
 
-@given(parsers.parse('bilagekatalogen har en Keynote-presentation "{name}"'))
+@given(parsers.parse('the attachment directory has a Keynote presentation "{name}"'))
 def keynote(root, name):
     (root / name).write_bytes(_zip({"Index/Document.iwa": b"\x00" * 64, "Metadata/Properties.plist": b"<plist/>"}))
 
 
-@given(parsers.parse('bilagekatalogen har en privat nyckel "{name}"'))
+@given(parsers.parse('the attachment directory has a private key "{name}"'))
 def private_key(root, name):
     (root / name).write_bytes(PRIVATE_KEY)
 
 
-@given(parsers.parse('bilagekatalogen har textfilen "{name}" med innehållet "{content}"'))
+@given(parsers.parse('the attachment directory has the text file "{name}" with the content "{content}"'))
 def text_file(root, name, content):
     (root / name).write_text(content)
 
 
-@given(parsers.parse('bilagekatalogen har en Keynote-liknande fil "{name}" som innehåller en privat nyckel'))
+@given(parsers.parse('the attachment directory has a Keynote-like file "{name}" that contains a private key'))
 def zip_with_key(root, name):
     (root / name).write_bytes(_zip({"nyckel.pem": PRIVATE_KEY}, compression=zipfile.ZIP_STORED))
 
 
-@when(parsers.parse('filen "{name}" görs till bilaga'))
+@when(parsers.parse('the file "{name}" is turned into an attachment'))
 def make_attachment(root, outcome, name):
     try:
         outcome["parts"] = load_for_sending([name], AttachmentStore(root))
@@ -60,12 +60,12 @@ def make_attachment(root, outcome, name):
         outcome["error"] = exc
 
 
-@then(parsers.parse('ska bilagan "{name}" skapas'))
+@then(parsers.parse('the attachment "{name}" should be created'))
 def attachment_created(outcome, name):
     assert "error" not in outcome, outcome.get("error")
     assert [part.get_filename() for part in outcome["parts"]] == [name]
 
 
-@then(parsers.parse('ska bilagan vägras med ett fel som nämner "{text}"'))
+@then(parsers.parse('the attachment should be refused with an error that mentions "{text}"'))
 def attachment_refused(outcome, text):
     assert text in str(outcome.get("error"))

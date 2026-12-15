@@ -1,4 +1,4 @@
-"""Enhetstester: config.py läser projektrotens .env, och CWD:s .env har företräde (punkt 15)."""
+"""Unit tests: config.py reads the project root's .env, and the CWD's .env takes precedence (point 15)."""
 from pathlib import Path
 
 from protonmail_mcp.config import Settings

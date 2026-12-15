@@ -1,6 +1,6 @@
-"""Mottagaradresser med dolda tecken (Cf, taggtecken, bidi, nollbredd …)
-vägras i _validate_email_addr, som alla skick- och utkastvägar går igenom
-(granskning 3, injektion F6)."""
+"""Recipient addresses with hidden characters (Cf, tag characters, bidi, zero width …)
+are refused in _validate_email_addr, which every send and draft path goes through
+(review 3, injection F6)."""
 from email.message import EmailMessage
 
 import pytest
@@ -18,11 +18,11 @@ HIDDEN = [
     "boss⁠@company.com",  # WORD JOINER
     "boss﻿@company.com",  # BOM
     "boss‎@company.com",  # LRM
-    "boss@compa​ny.com",  # i domänen
-    "boss️@company.com",  # variationsväljare
+    "boss@compa​ny.com",  # in the domain
+    "boss️@company.com",  # a variation selector
     "boss\x7f@company.com",  # kontrolltecken
-    "bossㅤ@company.com",  # hangul-fyllnad (ritas som tomrum)
-    "Boss <boss\U000E0041@company.com>",  # med visningsnamn
+    "bossㅤ@company.com",  # hangul filler (drawn as blank space)
+    "Boss <boss\U000E0041@company.com>",  # with a display name
 ]
 
 

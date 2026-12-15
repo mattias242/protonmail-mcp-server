@@ -1,4 +1,4 @@
-"""BDD-steg för fix_svar_skicka.feature (SMTP-klienten bygger och skickar)."""
+"""BDD steps for fix_svar_skicka.feature (the SMTP client builds and sends)."""
 import asyncio
 
 import pytest
@@ -20,7 +20,7 @@ def outcome():
     return {}
 
 
-@given(parsers.parse('en SMTP-klient för kontot "{account}"'), target_fixture="client")
+@given(parsers.parse('an SMTP client for the account "{account}"'), target_fixture="client")
 def smtp_client(account):
     return make_client(account)
 
@@ -34,14 +34,14 @@ def _send(client, outcome, **kwargs):
         outcome["error"] = exc
 
 
-@when(parsers.re(r'jag skickar ett mail till "(?P<to>[^"]+)"'))
+@when(parsers.re(r'I send an email to "(?P<to>[^"]+)"'))
 def send_to(client, captured, outcome, to):
     _send(client, outcome, to=to)
 
 
 @when(
     parsers.parse(
-        'jag skickar ett mail till "{to}" med kopia till "{cc}" och svarsadress "{reply_to}"'
+        'I send an email to "{to}" with a copy to "{cc}" and the reply address "{reply_to}"'
     )
 )
 def send_to_cc_reply_to(client, captured, outcome, to, cc, reply_to):
@@ -50,90 +50,89 @@ def send_to_cc_reply_to(client, captured, outcome, to, cc, reply_to):
 
 @then(
     parsers.re(
-        r'ska headern "(?P<name>[^"]+)" innehålla "(?P<display>[^"]*)" '
-        r'med adressen "(?P<addr>[^"]+)"'
+        r'the header "(?P<name>[^"]+)" should contain "(?P<display>[^"]*)" with the address "(?P<addr>[^"]+)"'
     )
 )
 def header_contains(captured, name, display, addr):
     assert (display, addr) in header_addresses(captured.parsed, name)
 
 
-@then(parsers.parse('SMTP-mottagarna ska vara "{recipients}"'))
+@then(parsers.parse('the SMTP recipients should be "{recipients}"'))
 def smtp_recipients(captured, recipients):
     assert captured.recipients == [r.strip() for r in recipients.split(",")]
 
 
-@when(parsers.parse('jag skickar ett mail utan mottagare men med hemlig kopia till "{bcc}"'))
+@when(parsers.parse('I send an email without recipients but with a blind copy to "{bcc}"'))
 def send_bcc_only(client, captured, outcome, bcc):
     _send(client, outcome, to=[], bcc=bcc)
 
 
-@then(parsers.parse('ska mejlet sakna headern "{name}"'))
+@then(parsers.parse('the email should lack the header "{name}"'))
 def header_missing(captured, name):
     assert name not in captured.parsed
 
 
-@then(parsers.parse('ska Message-ID sluta med "{suffix}"'))
+@then(parsers.parse('the Message-ID should end with "{suffix}"'))
 def message_id_suffix(captured, suffix):
     assert str(captured.parsed["Message-ID"]).endswith(suffix)
 
 
-@when(parsers.parse('jag skickar ett mail till "{to}" med ett ämne på {length:d} tecken'))
+@when(parsers.parse('I send an email to "{to}" with a subject of {length:d} characters'))
 def send_long_subject(client, captured, outcome, to, length):
     outcome["subject"] = ("Långt ämne " * (length // 11 + 1))[:length]
     _send(client, outcome, to=to, subject=outcome["subject"])
 
 
-@when(parsers.parse('jag skickar ett mail till "{to}" med ämnet "{subject}"'))
+@when(parsers.parse('I send an email to "{to}" with the subject "{subject}"'))
 def send_with_subject(client, captured, outcome, to, subject):
     _send(client, outcome, to=to, subject=subject.replace("\\n", "\n"))
 
 
-@then("ska mejlet ha skickats")
+@then("the email should have been sent")
 def was_sent(captured, outcome):
     assert "error" not in outcome, outcome.get("error")
     assert outcome["result"] is True
     assert len(captured.sent) == 1
 
 
-@then("ska ämnet vara oförändrat efter överföringen")
+@then("the subject should be unchanged after the transfer")
 def subject_round_trips(captured, outcome):
     assert str(captured.parsed["Subject"]) == outcome["subject"]
 
 
-@then("ska ingen headerrad vara längre än 998 tecken")
+@then("no header line should be longer than 998 characters")
 def header_lines_short(captured):
     head = captured.raw.split(b"\r\n\r\n", 1)[0]
     assert max(len(line) for line in head.split(b"\r\n")) <= 998
 
 
-@then(parsers.parse('ska sändningen avvisas med ett fel som nämner "{text}"'))
+@then(parsers.parse('the send should be rejected with an error that mentions "{text}"'))
 def rejected_with(outcome, text):
     assert text in str(outcome.get("error"))
 
 
-@then("inget mejl ska ha skickats")
+@then("no email should have been sent")
 def nothing_sent(captured):
     assert captured.sent == []
 
 
-@given(parsers.parse('att servern vägrar mottagaren "{addr}" med {code:d} "{text}"'))
+@given(parsers.parse('the server refuses the recipient "{addr}" with {code:d} "{text}"'))
 def server_refuses(captured, addr, code, text):
     captured.refused[addr] = (code, text)
 
 
-@when(parsers.parse('jag skickar ett mail till "{first}" och "{second}"'))
+@when(parsers.parse('I send an email to "{first}" and "{second}"'))
 def send_to_two(client, captured, outcome, first, second):
     _send(client, outcome, to=[first, second])
 
 
-@then(parsers.parse('ska felet nämna "{text}"'))
+@then(parsers.parse('the error should mention "{text}"'))
 def error_mentions(outcome, text):
     assert "error" in outcome, "inget fel kastades"
     assert text in str(outcome["error"])
 
 
-@then(parsers.parse('ska felet tala om att mejlet gick fram till "{addr}"'))
+@then(parsers.parse('the error should say that the email reached "{addr}"'))
 def error_lists_delivered(outcome, addr):
     err = outcome["error"]
     assert err.delivered == [addr]

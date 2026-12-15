@@ -24,8 +24,8 @@ from .mailbox_names import decode_modified_utf7, describe_mailbox, encode_modifi
 
 logger = logging.getLogger(__name__)
 
-# Format: (\Flags) "delimiter" "name"  eller  (\Flags) "delimiter" name;
-# avgränsaren kan också vara NIL. Namnet är en quoted-string (RFC 3501) eller en atom.
+# Format: (\Flags) "delimiter" "name"  or  (\Flags) "delimiter" name;
+# the delimiter can also be NIL. The name is a quoted-string (RFC 3501) or an atom.
 _LIST_RE = re.compile(
     r'^\(([^)]*)\)\s+(?:"(?:[^"\\]|\\.)*"|NIL)\s+(?:"((?:[^"\\]|\\.)*)"|([^\s"]+))$',
     re.IGNORECASE,
@@ -33,27 +33,27 @@ _LIST_RE = re.compile(
 _QUOTED_ESCAPE_RE = re.compile(r'\\(.)')
 _UID_RE = re.compile(r'\bUID\s+(\d+)\b')
 _FLAGS_RE = re.compile(r'FLAGS\s+\(([^)]*)\)')
-# aioimaplib tar bort "* " före otaggade svar, men tål det om det står kvar
+# aioimaplib removes "* " before untagged responses, but copes if it is still there
 _FETCH_START_RE = re.compile(r'^(?:\*\s+)?\d+\s+FETCH\s+\(', re.IGNORECASE)
 _LITERAL_END_RE = re.compile(r'\{\d+\}$')
 _EXISTS_RE = re.compile(r'^(?:\*\s+)?(\d+)\s+EXISTS\b', re.IGNORECASE)
-# Statuslistan sist på STATUS-raden: '"namn" (MESSAGES 5 UNSEEN 1)'. Bara den
-# tolkas — mappnamnet före kan själv innehålla t.ex. "Messages 0".
+# The status list last on the STATUS line: '"name" (MESSAGES 5 UNSEEN 1)'. Only it
+# is parsed — the mailbox name before it can itself contain e.g. "Messages 0".
 _STATUS_ITEMS_RE = re.compile(r'\(([^()]*)\)\s*$')
-# aioimaplib tolkar svaret rekursivt, en stackram per rad; ~3000 brev i ett
-# FETCH-svar ger RecursionError och en låst anslutning
+# aioimaplib parses the response recursively, one stack frame per line; ~3000 emails
+# in one FETCH response give RecursionError and a locked connection
 _FETCH_CHUNK_SIZE = 200
-# Så många av de nyaste kandidaterna jämförs lokalt mot avkodat ämne och
-# avsändare (Bridge söker bara i okodade headers). 1000 brev tar ~4 s.
+# This many of the newest candidates are compared locally against the decoded
+# subject and sender (Bridge only searches undecoded headers). 1000 emails take ~4 s.
 _LOCAL_SCAN_LIMIT = 1000
-# Metadata per brev i list_emails och search_emails: samma fält i båda
+# Metadata per email in list_emails and search_emails: the same fields in both
 _METADATA_ITEMS = "(UID FLAGS BODY.PEEK[HEADER.FIELDS (DATE FROM TO SUBJECT MESSAGE-ID)])"
-# fullmatch: "$" släpper igenom ett avslutande "\n", och "\d" matchar Unicode-siffror
+# fullmatch: "$" lets a trailing "\n" through, and "\d" matches Unicode digits
 _VALID_UID_RE = re.compile(r'[0-9]+')
-# Bara kontrolltecken (CR, LF, NUL m.fl.) kan bryta ut ur en quoted-string.
-# Backslash och citattecken escapas av _quote_mailbox; "%", "*" och ".." är
-# giltiga namn hos Proton och har ingen särskild betydelse utanför LIST-mönster.
-# Ensamma surrogater går inte att koda till modified UTF-7.
+# Only control characters (CR, LF, NUL etc.) can break out of a quoted-string.
+# Backslash and quotes are escaped by _quote_mailbox; "%", "*" and ".." are
+# valid names in Proton and have no special meaning outside LIST patterns.
+# Lone surrogates cannot be encoded to modified UTF-7.
 _VALID_MAILBOX_RE = re.compile(r'[^\x00-\x1F\x7F\uD800-\uDFFF]{1,255}')
 
 
@@ -69,16 +69,16 @@ def _validate_mailbox(name: str) -> str:
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 _ISO_DATE_RE = re.compile(r'^(\d{4})-(\d{2})-(\d{2})$')
 _IMAP_DATE_RE = re.compile(r'^(\d{1,2})-([A-Za-z]{3})-(\d{4})$')
-# Kontrolltecken (CR, LF, NUL m.fl.) kan avsluta ett IMAP-kommando i förtid
+# Control characters (CR, LF, NUL etc.) can end an IMAP command early
 _CONTROL_CHAR_RE = re.compile(r'[\x00-\x1F\x7F]')
 
 
 def _to_imap_date(value: str, field: str = "datum") -> str:
-    """Accepterar bara YYYY-MM-DD eller DD-Mon-YYYY, returnerar alltid DD-Mon-YYYY.
+    """Accept only YYYY-MM-DD or DD-Mon-YYYY, always return DD-Mon-YYYY.
 
-    Allt annat ger ValueError, eftersom värdet skickas ociterat i SEARCH: ett
-    okänt format får servern att svara BAD, och ett påhängt CRLF blir ett eget
-    kommando. Månadsnamnen är engelska oavsett locale (RFC 3501 date-month).
+    Anything else gives ValueError, since the value is sent unquoted in SEARCH:
+    an unknown format makes the server answer BAD, and an appended CRLF becomes a
+    command of its own. The month names are English whatever the locale (RFC 3501 date-month).
     """
     text = value.strip()
     iso = _ISO_DATE_RE.match(text)
@@ -104,7 +104,7 @@ def _to_imap_date(value: str, field: str = "datum") -> str:
 
 
 def _validate_uid(uid: str) -> str:
-    """Kastar ValueError om uid inte är ett rent heltal (förhindrar IMAP sequence-set-injektion)."""
+    """Raise ValueError if uid is not a plain integer (prevents IMAP sequence-set injection)."""
     if not _VALID_UID_RE.fullmatch(uid):
         raise ValueError(i18n.t(
                 'Ogiltigt UID: {uid!r} — måste vara ett heltal',
@@ -114,16 +114,16 @@ def _validate_uid(uid: str) -> str:
 
 
 def _escape_imap_string(value: str) -> str:
-    """Escapar dubbla citattecken och backslash i ett IMAP quoted-string (RFC 3501)."""
+    """Escape double quotes and backslashes in an IMAP quoted-string (RFC 3501)."""
     return value.replace("\\", "\\\\").replace('"', '\\"')
 
 
 def _imap_quoted(value: str, field: str) -> str:
-    """Gör ett användarvärde till en IMAP quoted-string, eller kastar ValueError.
+    """Turn a user value into an IMAP quoted-string, or raise ValueError.
 
-    Alla fritextvärden som interpoleras i ett IMAP-kommando ska gå hit.
-    Escaping räcker inte: ett CR/LF i värdet avslutar kommandot, och resten
-    av raden körs som ett eget kommando (aioimaplib kontrollerar inget).
+    Every free-text value interpolated into an IMAP command must go through here.
+    Escaping is not enough: a CR/LF in the value ends the command, and the rest
+    of the line runs as a command of its own (aioimaplib checks nothing).
     """
     if _CONTROL_CHAR_RE.search(value):
         raise ValueError(i18n.t(
@@ -135,14 +135,14 @@ def _imap_quoted(value: str, field: str) -> str:
 
 
 def _quote_mailbox(name: str) -> str:
-    """Validerar, kodar och citerar ett läsbart mailbox-namn för IMAP.
+    """Validate, encode and quote a readable mailbox name for IMAP.
 
-    Namnet kodas till modified UTF-7 (RFC 3501 §5.1.3), så att "Labels/Näs"
-    skickas som "Labels/N&AOQ-s", och citeras som quoted-string.
+    The name is encoded to modified UTF-7 (RFC 3501 §5.1.3), so that "Labels/Näs"
+    is sent as "Labels/N&AOQ-s", and quoted as a quoted-string.
 
-    Mailbox-namn som innehaller tecken utanfor IMAP:s "atom"-syntax (t.ex.
-    hakparenteser eller mellanslag) maste skickas citerade, annars misslyckas
-    SELECT/STATUS/CREATE/COPY/RENAME tyst eller med fel mot vissa IMAP-servrar.
+    Mailbox names that contain characters outside IMAP's "atom" syntax (e.g.
+    square brackets or spaces) must be sent quoted, otherwise
+    SELECT/STATUS/CREATE/COPY/RENAME fail silently or with an error against some IMAP servers.
     """
     _validate_mailbox(name)
     return f'"{_escape_imap_string(encode_modified_utf7(name))}"'
@@ -155,12 +155,12 @@ def _decode(b: bytes | bytearray | str) -> str:
 
 
 def _response_text(resp) -> str:
-    """Serverns förklaring i ett IMAP-svar, t.ex. "no such mailbox"."""
+    """The server's explanation in an IMAP response, e.g. "no such mailbox"."""
     return " ".join(_decode(line) for line in resp.lines).strip()
 
 
 def _exists(resp) -> int | None:
-    """EXISTS-räknaren ur ett SELECT-svar, eller None om den saknas."""
+    """The EXISTS count from a SELECT response, or None if it is missing."""
     for line in resp.lines:
         if isinstance(line, bytearray):
             continue
@@ -178,16 +178,16 @@ def _parse_seqnums(resp) -> list[str]:
 
 
 def _parse_list_line(line: str) -> str | None:
-    """Extraherar det läsbara mappnamnet ur en IMAP LIST-rad. Returnerar None om raden inte matchar."""
+    """Extract the readable mailbox name from an IMAP LIST line. Returns None if the line does not match."""
     entry = _parse_list_entry(line)
     return entry[1] if entry else None
 
 
 def _parse_list_entry(line: str) -> tuple[list[str], str] | None:
-    """Extraherar attributen och det läsbara mappnamnet ur en IMAP LIST-rad.
+    """Extract the attributes and the readable mailbox name from an IMAP LIST line.
 
-    Namnet avescapas och avkodas från modified UTF-7, så att _quote_mailbox
-    ger tillbaka exakt samma namn. Returnerar None om raden inte matchar.
+    The name is unescaped and decoded from modified UTF-7, so that _quote_mailbox
+    gives back exactly the same name. Returns None if the line does not match.
     """
     line = line.strip()
     if not line or line.startswith("command"):
@@ -208,14 +208,14 @@ def _parse_list_entry(line: str) -> tuple[list[str], str] | None:
 
 
 def _parse_headers(raw: bytes) -> dict[str, str]:
-    """Parsar raw RFC822-headers till en dict med lowercase-nycklar."""
-    # HeaderParser vecklar ut vikta rader (RFC 5322 §2.2.3); värdena
-    # lämnas annars råa, eftersom get_email_headers används för analys;
-    # osynliga tecken rensas i verktygslagret (email_parser.clean_raw_headers).
-    # Radvis strip i stället för re.sub(r"\s*\r?\n\s*"), som tar kvadratisk
-    # tid på en lång blankteckenföljd utan radbrytning (100 000 blanksteg: 50 s).
-    # Rå 8-bitars text (RFC 6532) avkodas före parsningen — BytesHeaderParser
-    # gör den annars till ersättningstecken.
+    """Parse raw RFC822 headers into a dict with lower-case keys."""
+    # HeaderParser unfolds folded lines (RFC 5322 §2.2.3); the values are
+    # otherwise left raw, since get_email_headers is used for analysis;
+    # invisible characters are removed in the tool layer (email_parser.clean_raw_headers).
+    # Strip per line instead of re.sub(r"\s*\r?\n\s*"), which takes quadratic
+    # time on a long run of whitespace without a line break (100,000 spaces: 50 s).
+    # Raw 8-bit text (RFC 6532) is decoded before parsing — BytesHeaderParser
+    # otherwise turns it into replacement characters.
     result: dict[str, str] = {}
     for k, v in HeaderParser().parsestr(_decode_header_bytes(raw)).items():
         parts = (part.strip() for part in str(v).split("\n"))
@@ -233,24 +233,24 @@ def _close_transport(client: aioimaplib.IMAP4) -> None:
 
 
 async def _with_timeout(aw, seconds: float):
-    """Väntar in aw högst seconds sekunder (asyncio.timeout); TimeoutError annars.
+    """Await aw for at most seconds seconds (asyncio.timeout); TimeoutError otherwise.
 
-    Det inre anropet väntas in direkt i den egna uppgiften, så ett avbrott
-    utifrån når alltid fram som CancelledError, även när det kommer i samma
-    ögonblick som anropet blir klart. (asyncio.wait_for i Python 3.10/3.11
-    svalde just det avbrottet, bpo-42130; testerna i
-    test_efterfix_l7_avbrott*.py vaktar mot att det kommer tillbaka.)
+    The inner call is awaited directly in the task itself, so a cancellation
+    from outside always arrives as CancelledError, even when it comes at the
+    same moment as the call finishes. (asyncio.wait_for in Python 3.10/3.11
+    swallowed exactly that cancellation, bpo-42130; the tests in
+    test_efterfix_l7_avbrott*.py guard against it coming back.)
     """
     async with asyncio.timeout(seconds):
         return await aw
 
 
 def _serialized(method):
-    """Kör IMAP-operationen under klientens lås.
+    """Run the IMAP operation under the client's lock.
 
-    MCP-servern kan ta emot flera verktygsanrop samtidigt, men en IMAP-session
-    har ett tillstånd (inloggad, vald mapp). Utan lås kan två anrop logga in
-    samtidigt eller byta mapp åt varandra mitt i en FETCH.
+    The MCP server can receive several tool calls at once, but an IMAP session
+    has state (logged in, selected mailbox). Without a lock two calls could log
+    in at the same time or switch mailboxes for each other in the middle of a FETCH.
     """
     @functools.wraps(method)
     async def wrapper(self, *args, **kwargs):
@@ -258,24 +258,24 @@ def _serialized(method):
             try:
                 return await method(self, *args, **kwargs)
             except (asyncio.CancelledError, asyncio.TimeoutError, OSError, aioimaplib.AioImapException):
-                # Efter timeout eller avbrott har aioimaplib kvar hängande kommandon
-                # och protokollet är i okänt tillstånd — börja om med ny anslutning.
+                # After a timeout or cancellation aioimaplib has pending commands left
+                # and the protocol is in an unknown state — start over with a new connection.
                 self._discard_connection()
                 raise
     return wrapper
 
 
 class _BridgeProtocol(aioimaplib.IMAP4ClientProtocol):
-    """aioimaplib:s protokoll med två rättelser.
+    """aioimaplib's protocol with two corrections.
 
-    1. aioimaplib 2.0.1 gör line.replace(b'* ', b'') på hela den otaggade
-       raden, så LIST-raden för "Folders/* Viktigt" blev "Folders/Viktigt"
-       och namnet gick sedan inte att öppna. Här tas bara det inledande "* "
-       bort; resten av _untagged_response är densamma som i aioimaplib.
-    2. När anslutningen bryts (Bridge startas om) avbryts väntande kommandon
-       direkt med ConnectionError, och nya kommandon skickas inte ut på den
-       döda transporten. Annars väntar de ut hela timeouten och felet blir
-       aioimaplib:s råa CommandTimeout.
+    1. aioimaplib 2.0.1 does line.replace(b'* ', b'') on the whole untagged
+       line, so the LIST line for "Folders/* Viktigt" became "Folders/Viktigt"
+       and the name could then not be opened. Here only the leading "* " is
+       removed; the rest of _untagged_response is the same as in aioimaplib.
+    2. When the connection breaks (Bridge is restarted), waiting commands are
+       aborted at once with ConnectionError, and new commands are not sent on
+       the dead transport. Otherwise they wait out the whole timeout and the
+       error becomes aioimaplib's raw CommandTimeout.
     """
 
     lost: ConnectionError | None = None
@@ -284,8 +284,8 @@ class _BridgeProtocol(aioimaplib.IMAP4ClientProtocol):
         reason = f": {exc}" if exc else ""
         self.lost = ConnectionError(i18n.t('Anslutningen till ProtonMail Bridge bröts{reason}', reason=reason))
         for command in [self.pending_sync_command, *self.pending_async_commands.values()]:
-            # Command saknar ett publikt sätt att misslyckas; _exception är det
-            # aioimaplib självt använder för CommandTimeout
+            # Command has no public way to fail; _exception is what
+            # aioimaplib itself uses for CommandTimeout
             if command is not None and not command._event.is_set():
                 command._exception = ConnectionError(
                     i18n.t(
@@ -320,7 +320,7 @@ class _BridgeProtocol(aioimaplib.IMAP4ClientProtocol):
         if command is not None:
             command.append_to_resp(text)
             return command
-        # NOOP är asynkront, och servern kan skicka oombedda otaggade svar
+        # NOOP is asynchronous, and the server can send unsolicited untagged responses
         command = self.pending_async_commands.get("NOOP")
         if command is not None:
             command.append_to_resp(line)
@@ -330,33 +330,33 @@ class _BridgeProtocol(aioimaplib.IMAP4ClientProtocol):
 
 
 def _use_bridge_protocol(client) -> None:
-    """Låter en nyskapad aioimaplib.IMAP4 använda _BridgeProtocol.
+    """Let a newly created aioimaplib.IMAP4 use _BridgeProtocol.
 
-    IMAP4 skapar protokollet själv, och anslutningen tar det via
-    `lambda: self.protocol`, så klassbytet på instansen gäller hela vägen.
-    Testattrapper (MagicMock) lämnas orörda.
+    IMAP4 creates the protocol itself, and the connection takes it via
+    `lambda: self.protocol`, so the class swap on the instance holds all the way.
+    Test stand-ins (MagicMock) are left untouched.
     """
     protocol = getattr(client, "protocol", None)
     if type(protocol) is aioimaplib.IMAP4ClientProtocol:
         protocol.__class__ = _BridgeProtocol
 
 
-# aioimaplib:s tillstånd före inloggning och efter utloggning (övriga: AUTH, SELECTED)
+# aioimaplib's states before login and after logout (the others: AUTH, SELECTED)
 _NOT_LOGGED_IN_STATES = (aioimaplib.STARTED, aioimaplib.CONNECTED, aioimaplib.NONAUTH, aioimaplib.LOGOUT)
 
 
 class IMAPAuthenticationError(Exception):
-    """Bridge nekade inloggningen (fel användarnamn/Bridge-lösenord, eller kontot inte laddat)."""
+    """Bridge refused the login (wrong user name/Bridge password, or the account not loaded)."""
 
 
 class IMAPClient:
-    # aioimaplib:s timeout per kommando (hälsning, LOGIN, SELECT, SEARCH, ...).
-    # Sätts från PROTONMAIL_IMAP_TIMEOUT: SEARCH i All Mail tar 5–9 s mot Bridge.
+    # aioimaplib's timeout per command (greeting, LOGIN, SELECT, SEARCH, ...).
+    # Set from PROTONMAIL_IMAP_TIMEOUT: SEARCH in All Mail takes 5–9 s against Bridge.
     timeout: float = 30.0
-    # UID STORE/COPY/EXPUNGE, som aioimaplib 2.0.1 kör helt utan timeout.
-    # COPY till en etikett kräver ett anrop till Proton-API:t, därav lika lång tid.
+    # UID STORE/COPY/EXPUNGE, which aioimaplib 2.0.1 runs without any timeout.
+    # COPY to a label needs a call to the Proton API, hence the same time.
     uid_timeout: float = 30.0
-    # Hälsokontrollen före varje anrop; svarar inte NOOP ansluter vi på nytt
+    # The health check before every call; if NOOP does not answer we reconnect
     noop_timeout: float = 5.0
 
     def __init__(self, settings: Settings) -> None:
@@ -370,23 +370,23 @@ class IMAPClient:
         logger.info("Ansluter till IMAP %s:%d (plain)", host, port)
 
         def forget_on_connection_lost(_exc: Exception | None) -> None:
-            # Bridge omstartad eller nere: släpp klienten så att nästa anrop
-            # ansluter direkt i stället för att vänta ut NOOP-timeouten. Mitt
-            # i ett anrop (låset taget) får klienten vara kvar: dess kommandon
-            # ger ConnectionError (_BridgeProtocol), och _serialized släpper
-            # den — annars blir nästa self._client.x ett AttributeError.
+            # Bridge restarted or down: let go of the client so that the next call
+            # connects at once instead of waiting out the NOOP timeout. In the
+            # middle of a call (lock held) the client may stay: its commands give
+            # ConnectionError (_BridgeProtocol), and _serialized lets go of it —
+            # otherwise the next self._client.x becomes an AttributeError.
             if self._client is client:
                 logger.warning("Anslutningen till ProtonMail Bridge bröts")
                 if not self._lock.locked():
                     self._client = None
 
-        # Bridge v3 på port 1143 kräver plain IMAP (inte direkt SSL/TLS)
+        # Bridge v3 on port 1143 requires plain IMAP (not direct SSL/TLS)
         client = aioimaplib.IMAP4(
             host=host, port=port, timeout=self.timeout, conn_lost_cb=forget_on_connection_lost
         )
         _use_bridge_protocol(client)
-        # self._client sätts först när inloggningen lyckats. Annars fastnar en
-        # klient i NONAUTH, där NOOP lyckas men allt annat avvisas, för alltid.
+        # self._client is only set when the login has succeeded. Otherwise a
+        # client gets stuck in NONAUTH, where NOOP succeeds but everything else is rejected, forever.
         try:
             await self._wait_for_socket(client, host, port)
             try:
@@ -418,18 +418,18 @@ class IMAPClient:
                     )
                 )
         except BaseException:
-            # Även CancelledError: stäng socketen så att ingen halvinloggad session blir kvar
+            # Also CancelledError: close the socket so that no half-logged-in session remains
             _close_transport(client)
             raise
         self._client = client
         logger.info("IMAP inloggad som %s", self._settings.username)
 
     async def _wait_for_socket(self, client: aioimaplib.IMAP4, host: str, port: int) -> None:
-        """Väntar in TCP-anslutningen så att "connection refused" syns direkt.
+        """Await the TCP connection so that "connection refused" shows at once.
 
-        Annars väntar wait_hello_from_server ut hela timeouten och felet från
-        aioimaplib:s anslutningstask hämtas aldrig. _client_task är privat i
-        aioimaplib, därav den försiktiga åtkomsten.
+        Otherwise wait_hello_from_server waits out the whole timeout and the error
+        from aioimaplib's connection task is never fetched. _client_task is private
+        in aioimaplib, hence the careful access.
         """
         task = getattr(client, "_client_task", None)
         if not isinstance(task, asyncio.Future):
@@ -453,7 +453,7 @@ class IMAPClient:
                 _close_transport(client)
 
     def _discard_connection(self) -> None:
-        """Släpper anslutningen och stänger dess socket; nästa anrop ansluter på nytt."""
+        """Let go of the connection and close its socket; the next call reconnects."""
         client, self._client = self._client, None
         if client is not None:
             _close_transport(client)
@@ -461,9 +461,9 @@ class IMAPClient:
     async def _select(self, mailbox: str):
         resp = await self._client.select(_quote_mailbox(mailbox))
         if resp.result != "OK":
-            # Bridge (och aioimaplib) står kvar i förra mappen efter ett misslyckat
-            # SELECT, tvärtemot RFC 3501 §6.3.1, så nästa kommando skulle träffa fel
-            # mapp. CLOSE skulle expungera där och UNSELECT saknas — kasta anslutningen.
+            # Bridge (and aioimaplib) stay in the previous mailbox after a failed
+            # SELECT, contrary to RFC 3501 §6.3.1, so the next command would hit the
+            # wrong mailbox. CLOSE would expunge there and UNSELECT is missing — discard the connection.
             self._discard_connection()
             detail = _response_text(resp)
             raise ValueError(
@@ -475,14 +475,14 @@ class IMAPClient:
         return resp
 
     async def _refuse_container(self, mailbox: str) -> None:
-        """Kastar ValueError om mailbox är en \\Noselect-behållare (Folders, Labels).
+        """Raise ValueError if mailbox is a \\Noselect container (Folders, Labels).
 
-        Bridge svarar OK med 0 mejl på SELECT och STATUS av behållarna, så de
-        ser ut som tomma mappar. Attributen finns bara i LIST, och LIST frågas
-        bara när mappen ser tom ut, så vanliga anrop kostar ingen extra rundresa.
-        Kontrollen bygger på serverns egna attribut — samma källa som
-        selectable i list_mailboxes — i stället för en lista med kända namn.
-        Nekas LIST går det inte att avgöra, och då får det tomma svaret stå.
+        Bridge answers OK with 0 emails to SELECT and STATUS of the containers, so
+        they look like empty mailboxes. The attributes are only in LIST, and LIST
+        is only asked when the mailbox looks empty, so ordinary calls cost no extra
+        round trip. The check relies on the server's own attributes — the same
+        source as selectable in list_mailboxes — instead of a list of known names.
+        If LIST is refused it cannot be decided, and then the empty answer stands.
         """
         resp = await self._client.list('""', _quote_mailbox(mailbox))
         if resp.result != "OK":
@@ -490,7 +490,7 @@ class IMAPClient:
             return
         for line in resp.lines:
             entry = _parse_list_entry(_decode(line))
-            # "*" och "%" i namnet är jokertecken i LIST: bara exakt samma namn räknas
+            # "*" and "%" in the name are wildcards in LIST: only exactly the same name counts
             if entry and entry[1] == mailbox and not describe_mailbox(mailbox, entry[0])["selectable"]:
                 raise ValueError(
                     i18n.t(
@@ -502,7 +502,7 @@ class IMAPClient:
                 )
 
     async def _uid(self, command: str, *args: str):
-        """UID STORE/COPY/EXPUNGE med timeout. UID FETCH har redan aioimaplib:s egen."""
+        """UID STORE/COPY/EXPUNGE with a timeout. UID FETCH already has aioimaplib's own."""
         try:
             return await _with_timeout(self._client.uid(command, *args), self.uid_timeout)
         except asyncio.TimeoutError:
@@ -511,7 +511,7 @@ class IMAPClient:
             ) from None
 
     async def _ensure_connected(self) -> None:
-        # NOOP är tillåtet i NONAUTH, så NOOP ensam visar inte att klienten är inloggad
+        # NOOP is allowed in NONAUTH, so NOOP alone does not show that the client is logged in
         protocol = getattr(self._client, "protocol", None) if self._client is not None else None
         state = getattr(protocol, "state", None)
         if state in _NOT_LOGGED_IN_STATES:
@@ -531,10 +531,10 @@ class IMAPClient:
             await self.connect()
 
     async def _list(self, pattern: str) -> list[tuple[list[str], str]]:
-        """LIST "" <pattern> som (attribut, läsbart namn). pattern är redan citerat.
+        """LIST "" <pattern> as (attributes, readable name). pattern is already quoted.
 
-        Kastar ValueError om Bridge inte svarar OK: ett nekat LIST får inte se
-        ut som en brevlåda utan mappar.
+        Raises ValueError if Bridge does not answer OK: a refused LIST must not
+        look like a mailbox without folders.
         """
         resp = await self._client.list('""', pattern)
         _require_ok(resp, i18n.t('Listningen av mappar'))
@@ -569,8 +569,8 @@ class IMAPClient:
 
         total_pages = math.ceil(exists / page_size) if exists > 0 else 0
 
-        # Beräkna sekvensintervall för nyaste-först paginering. En sida förbi
-        # slutet är tom — annars skulle max(1, ...) nedan ge det äldsta brevet.
+        # Compute the sequence range for newest-first pagination. A page past
+        # the end is empty — otherwise max(1, ...) below would give the oldest email.
         offset = (page - 1) * page_size
         if offset >= exists:
             return {
@@ -585,7 +585,7 @@ class IMAPClient:
         start = max(1, stop - page_size + 1)
 
         fetch_resp = await self._client.fetch(f"{start}:{stop}", _METADATA_ITEMS)
-        # Ett nekat FETCH får inte se ut som en tom sida
+        # A refused FETCH must not look like an empty page
         _require_ok(fetch_resp, i18n.t('Hämtningen av sida {page} i {mailbox}', page=page, mailbox=mailbox))
 
         msgs = _sort_newest_first(_parse_fetch_metadata(fetch_resp.lines))
@@ -604,8 +604,8 @@ class IMAPClient:
         await self._ensure_connected()
         await self._select(mailbox)
         resp = await self._client.uid("fetch", safe_uid, "BODY.PEEK[]")
-        # NO/BAD är ett serverfel, inte "finns inte": None betyder bara att
-        # svaret var OK men saknade meddelandet
+        # NO/BAD is a server error, not "does not exist": None only means
+        # that the response was OK but lacked the message
         _require_ok(resp, i18n.t('Hämtningen av UID {safe_uid} i {mailbox}', safe_uid=safe_uid, mailbox=mailbox))
         # lines[0] = "SEQNUM FETCH (BODY[] {SIZE}"
         # lines[1] = bytearray with raw email
@@ -635,36 +635,36 @@ class IMAPClient:
         smaller_than: int | None = None,
         has_attachment: bool | None = None,
     ) -> dict[str, Any]:
-        """Söker i mappen och returnerar de nyaste träffarna med metadata.
+        """Search the mailbox and return the newest hits with metadata.
 
-        Bridge jämför SUBJECT, FROM, TO och CC mot de okodade headervärdena,
-        så "ä" eller ett ord i ett B-kodat ämne ger aldrig träff på servern.
-        Servern söker därför bara på datum, flaggor, storlek och brödtext, och
-        ämne/avsändare/mottagare jämförs lokalt mot avkodade värden för de
-        _LOCAL_SCAN_LIMIT nyaste kandidaterna. Är alla termer ASCII får servern
-        dessutom leta bland äldre brev, där den åtminstone hittar träffar i
-        okodade headers.
+        Bridge compares SUBJECT, FROM, TO and CC against the undecoded header
+        values, so "ä" or a word in a B-encoded subject never matches on the
+        server. The server therefore only searches on date, flags, size and body
+        text, and subject/sender/recipients are compared locally against decoded
+        values for the _LOCAL_SCAN_LIMIT newest candidates. If every term is
+        ASCII, the server may also look among older emails, where it at least
+        finds hits in undecoded headers.
 
-        text (IMAP TEXT, hela meddelandet) och body (IMAP BODY, brödtexten)
-        söks på servern; se _text_search_criteria för hur åäö hanteras.
+        text (IMAP TEXT, the whole message) and body (IMAP BODY, the body text)
+        are searched on the server; see _text_search_criteria for how åäö is handled.
 
-        has_attachment avgörs lokalt ur BODYSTRUCTURE: en del med
-        Content-Disposition attachment är en bilaga, en inbäddad (inline) bild
-        är det inte. Bridge bygger alla mejl med bilagor som multipart/mixed
-        (verifierat live), så BODYSTRUCTURE hämtas bara för multipart-mejl, och
-        med has_attachment=True söker servern bara bland dem.
+        has_attachment is decided locally from BODYSTRUCTURE: a part with
+        Content-Disposition attachment is an attachment, an inline image is not.
+        Bridge builds every email with attachments as multipart/mixed (verified
+        live), so BODYSTRUCTURE is only fetched for multipart emails, and with
+        has_attachment=True the server only searches among them.
 
-        Returnerar dict med messages (nyaste först, högst max_results), total
-        (antal hittade träffar; en undre gräns när complete är False),
-        has_more, complete (alla kandidater kontrollerades) och note.
+        Returns a dict with messages (newest first, at most max_results), total
+        (number of hits found; a lower bound when complete is False),
+        has_more, complete (all candidates were checked) and note.
         """
-        # Validera allt innan något skickas till servern
+        # Validate everything before anything is sent to the server
         if max_results < 1:
             raise ValueError(i18n.t(
                     'max_results måste vara >= 1 (fick {max_results})',
                     max_results=max_results,
                 ))
-        terms: list[tuple[str, str]] = []  # (fält i metadata, sökterm)
+        terms: list[tuple[str, str]] = []  # (field in metadata, search term)
         text_criteria: list[str] = []
         if from_addr:
             text_criteria += ["FROM", _imap_quoted(from_addr, "from_addr")]
@@ -694,7 +694,7 @@ class IMAPClient:
             criteria += _text_search_criteria("TEXT", text, "text")
         if body:
             criteria += _text_search_criteria("BODY", body, "body")
-        _flag_criteria(has_attachment, "", "")  # kastar ValueError om det inte är bool/None
+        _flag_criteria(has_attachment, "", "")  # raises ValueError if it is not bool/None
         if has_attachment is True:
             criteria += ["HEADER", "Content-Type", '"multipart"']
         _quote_mailbox(mailbox)
@@ -718,10 +718,10 @@ class IMAPClient:
         ascii_terms = all(term.isascii() for _, term in terms)
         unchecked = 0
         if not complete and ascii_terms and len(matches) <= max_results:
-            # Utan ämnes-/adressvillkor är kandidaterna själva de äldre träffarna
+            # Without subject/address conditions the candidates themselves are the older hits
             raw_hits = await self._search_seqnums(criteria + text_criteria) if text_criteria else candidates
             older = [n for n in raw_hits if int(n) < int(window[0])]
-            # Nyaste först, tills det finns fler träffar än max_results
+            # Newest first, until there are more hits than max_results
             while older and len(matches) <= max_results:
                 chunk, older = older[-_FETCH_CHUNK_SIZE:], older[:-_FETCH_CHUNK_SIZE]
                 matches += await local_filter(chunk)
@@ -752,10 +752,10 @@ class IMAPClient:
         )
 
     async def _search_seqnums(self, criteria: list[str]) -> list[str]:
-        """Kör SEARCH och returnerar sekvensnumren i stigande ordning (äldst först)."""
+        """Run SEARCH and return the sequence numbers in ascending order (oldest first)."""
         command = " ".join(criteria) or "ALL"
-        # Skyddsnät: värdena är redan validerade, men ett kontrolltecken här
-        # skulle avsluta kommandot i förtid och göra resten till ett nytt
+        # Safety net: the values are already validated, but a control character here
+        # would end the command early and turn the rest into a new one
         if _CONTROL_CHAR_RE.search(command):
             raise ValueError(i18n.t(
                     'Otillåtet tecken i IMAP-sökkommandot: {command!r}',
@@ -763,7 +763,7 @@ class IMAPClient:
                 ))
         resp = await self._client.search(command)
         if resp.result != "OK":
-            # Annars ser t.ex. ett ogiltigt datum ut som "inga träffar"
+            # Otherwise e.g. an invalid date looks like "no hits"
             raise ValueError(i18n.t(
                     'Sökningen misslyckades ({result}): {response_text}',
                     result=resp.result,
@@ -772,10 +772,10 @@ class IMAPClient:
         return sorted(_parse_seqnums(resp), key=int)
 
     async def _fetch_metadata(self, seqnums: list[str], content_type: bool = False) -> list[dict[str, Any]]:
-        """Hämtar UID, FLAGS och sökheaders i delar om högst _FETCH_CHUNK_SIZE.
+        """Fetch UID, FLAGS and search headers in chunks of at most _FETCH_CHUNK_SIZE.
 
-        content_type: hämta även Content-Type (nyckeln "content_type"), som
-        _filter_attachments behöver och tar bort igen.
+        content_type: also fetch Content-Type (the key "content_type"), which
+        _filter_attachments needs and removes again.
         """
         fields = "DATE FROM TO CC SUBJECT MESSAGE-ID" + (" CONTENT-TYPE" if content_type else "")
         extra = ("cc", "content-type") if content_type else ("cc",)
@@ -800,10 +800,10 @@ class IMAPClient:
     async def _filter_attachments(
         self, msgs: list[dict[str, Any]], has_attachment: bool | None
     ) -> list[dict[str, Any]]:
-        """Behåller mejlen med (True) eller utan (False) bilaga; None behåller alla.
+        """Keep the emails with (True) or without (False) an attachment; None keeps all.
 
-        Bara multipart-mejl kan ha bilagor hos Bridge, så BODYSTRUCTURE hämtas
-        bara för dem. Nyckeln content_type tas bort ur metadata.
+        Only multipart emails can have attachments in Bridge, so BODYSTRUCTURE is
+        only fetched for them. The key content_type is removed from the metadata.
         """
         if has_attachment is not None:
             multipart = [m["uid"] for m in msgs if "multipart" in m.get("content_type", "").lower()]
@@ -814,7 +814,7 @@ class IMAPClient:
         return msgs
 
     async def _fetch_attachment_uids(self, uids: list[str]) -> set[str]:
-        """UID:n bland uids (i vald mapp) som har minst en bilaga enligt BODYSTRUCTURE."""
+        """The UIDs among uids (in the selected mailbox) that have at least one attachment per BODYSTRUCTURE."""
         found: set[str] = set()
         for start in range(0, len(uids), _FETCH_CHUNK_SIZE):
             chunk = uids[start:start + _FETCH_CHUNK_SIZE]
@@ -839,22 +839,22 @@ class IMAPClient:
     @_serialized
     @policy.write_operation("move_message", destructive=True)
     async def move_message(self, mailbox: str, uid: str, target: str) -> bool | dict[str, Any]:
-        """Flyttar ett mejl med UID MOVE. Kastar ValueError om flytten avvisas eller misslyckas.
+        """Move an email with UID MOVE. Raises ValueError if the move is rejected or fails.
 
-        Till en etikett (Labels/…) läggs etiketten till och mejlet ligger kvar
-        i källmappen. Starred avvisas som mål: Bridge tar då bort mejlet ur
-        källmappen (stjärnmärkning är flaggan \\Flagged). Ligger mejlet redan i
-        Trash/Drafts och det är målet görs ingenting, se _move.
+        To a label (Labels/…) the label is added and the email stays in the
+        source mailbox. Starred is rejected as a target: Bridge then removes the
+        email from the source mailbox (starring is the flag \\Flagged). If the
+        email is already in Trash/Drafts and that is the target, nothing is done, see _move.
         """
         return await self._move(mailbox, uid, target)
 
     async def _move(self, mailbox: str, uid: str, target: str) -> bool | dict[str, Any]:
-        """UID MOVE av ett mejl. True, eller ett svar med "note" om mejlet redan låg i target.
+        """UID MOVE of one email. True, or an answer with "note" if the email was already in target.
 
-        Ligger mejlet redan i Trash/Drafts (samma Proton-mejl i en annan vy,
-        t.ex. Sent-kopian av ett mejl till sig själv) skickas ingen flytt:
-        Bridge skulle då radera det permanent (imap_bulk.already_in_target).
-        Svaret blir {"ok": [uid], "failed": [], "note": förklaring}.
+        If the email is already in Trash/Drafts (the same Proton email in another
+        view, e.g. the Sent copy of an email to yourself), no move is sent: Bridge
+        would then delete it permanently (imap_bulk.already_in_target).
+        The answer becomes {"ok": [uid], "failed": [], "note": explanation}.
         """
         safe_uid = _validate_uid(uid)
         _quote_mailbox(mailbox)
@@ -863,7 +863,7 @@ class IMAPClient:
         await self._ensure_connected()
         await self._select(mailbox)
         await self._require_uid(mailbox, safe_uid)
-        from . import imap_bulk  # imap_bulk bygger på den här modulen
+        from . import imap_bulk  # imap_bulk builds on this module
 
         skipped, unclear = await imap_bulk.already_in_target(self, mailbox, [safe_uid], target)
         if unclear:
@@ -880,12 +880,12 @@ class IMAPClient:
     @_serialized
     @policy.write_operation("delete_message", destructive=True)
     async def delete_message(self, mailbox: str, uid: str, permanent: bool = False) -> bool | dict[str, Any]:
-        """Flyttar ett mejl till Trash, eller raderar det permanent ur Trash/Drafts.
+        """Move an email to Trash, or delete it permanently from Trash/Drafts.
 
-        Ligger mejlet redan i Trash (i en annan vy) flyttas det inte, se _move.
+        If the email is already in Trash (in another view) it is not moved, see _move.
 
-        Permanent radering görs med UID STORE \\Deleted + UID EXPUNGE på just
-        det UID:t, aldrig med EXPUNGE på hela mappen.
+        Permanent deletion is done with UID STORE \\Deleted + UID EXPUNGE on exactly
+        that UID, never with EXPUNGE on the whole mailbox.
         """
         safe_uid = _validate_uid(uid)
         key = _mailbox_key(mailbox)
@@ -904,7 +904,7 @@ class IMAPClient:
                     mailbox=mailbox,
                 )
             )
-        from . import imap_bulk  # imap_bulk bygger på den här modulen
+        from . import imap_bulk  # imap_bulk builds on this module
 
         await self._ensure_connected()
         await self._select(mailbox)
@@ -917,10 +917,10 @@ class IMAPClient:
         return True
 
     async def _require_uid(self, mailbox: str, uid: str) -> None:
-        """Kontrollerar att UID:t finns i den valda mappen.
+        """Check that the UID exists in the selected mailbox.
 
-        Bridge svarar OK på UID STORE/MOVE/EXPUNGE även för UID:n som inte
-        finns, så utan kontrollen skulle verktygen rapportera lyckat för ingenting.
+        Bridge answers OK to UID STORE/MOVE/EXPUNGE even for UIDs that do not
+        exist, so without the check the tools would report success for nothing.
         """
         resp = await self._uid("fetch", uid, "(UID)")
         _require_ok(resp, i18n.t('Kontrollen av UID {uid} i {mailbox}', uid=uid, mailbox=mailbox))
@@ -966,12 +966,12 @@ class IMAPClient:
     @_serialized
     @policy.write_operation("delete_folder", destructive=True)
     async def delete_folder(self, name: str, force: bool = False) -> bool:
-        """Tar bort en mapp eller etikett; vägrar om den inte är tom, utom med force.
+        """Delete a folder or label; refuses if it is not empty, except with force.
 
-        Bridge tar bort mappen även när den innehåller mejl, och för en etikett
-        försvinner den då från alla mejl — därför kontrolleras STATUS först.
-        Bridge tittar inte heller på undermappar, så en mapp med undermappar
-        räknas inte som tom (LIST "<namn>/*").
+        Bridge deletes the folder even when it contains emails, and for a label it
+        then disappears from every email — so STATUS is checked first. Bridge does
+        not look at subfolders either, so a folder with subfolders does not count
+        as empty (LIST "<name>/*").
         """
         kind = _check_user_folder(name)
         quoted = _quote_mailbox(name)
@@ -1004,9 +1004,9 @@ class IMAPClient:
         return True
 
     async def _refuse_subfolders(self, name: str, kind: str) -> None:
-        """Kastar ValueError om mappen har undermappar, tomma eller inte."""
-        # Kodat och citerat som namnet; "*" och "%" i själva namnet är också
-        # jokertecken i LIST, därav prefixkontrollen på svaret
+        """Raise ValueError if the folder has subfolders, empty or not."""
+        # Encoded and quoted like the name; "*" and "%" in the name itself are also
+        # wildcards in LIST, hence the prefix check on the answer
         pattern = _quote_mailbox(name)[:-1] + '/*"'
         prefix = name + "/"
         children = sorted(n for _, n in await self._list(pattern) if n.startswith(prefix))
@@ -1066,10 +1066,10 @@ class IMAPClient:
 
 
 def _header_matches(value: str, term: str) -> bool:
-    """Skiftlägesoberoende delsträngsmatchning, som IMAP SEARCH, på avkodad text.
+    """Case-insensitive substring match, like IMAP SEARCH, on decoded text.
 
-    NFC-normalisering gör att ett "ä" skrivet som a + kombinerande trema
-    (vanligt från macOS) hittar ett förkomponerat "ä" och tvärtom.
+    NFC normalisation means that an "ä" written as a + combining diaeresis
+    (common from macOS) finds a precomposed "ä" and vice versa.
     """
     def fold(text: str) -> str:
         return unicodedata.normalize("NFC", text).casefold()
@@ -1077,9 +1077,9 @@ def _header_matches(value: str, term: str) -> bool:
 
 
 def _flag_criteria(value: bool | None, true_key: str, false_key: str, negate_true: bool = False) -> list[str]:
-    """SEARCH-nyckel för ett tristate-filter: True, False eller None (inget villkor).
+    """SEARCH key for a tristate filter: True, False or None (no condition).
 
-    negate_true: nyckeln för True är false_key (unseen=True → UNSEEN).
+    negate_true: the key for True is false_key (unseen=True → UNSEEN).
     """
     if value is None:
         return []
@@ -1094,7 +1094,7 @@ def _flag_criteria(value: bool | None, true_key: str, false_key: str, negate_tru
 
 
 def _validate_size(value: object, field: str) -> int:
-    """Storleksgräns i byte för LARGER/SMALLER: ett heltal >= 0 (inte bool)."""
+    """Size limit in bytes for LARGER/SMALLER: an integer >= 0 (not bool)."""
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         raise ValueError(i18n.t(
                 '{field} måste vara ett heltal >= 0 (byte), fick {value!r}',
@@ -1104,12 +1104,12 @@ def _validate_size(value: object, field: str) -> int:
     return value
 
 
-# Högst så många skiftlägesvarianter av ett sökord med åäö skickas till Bridge
+# At most this many case variants of a search word with åäö are sent to Bridge
 _CASE_VARIANTS = 4
 
 
 def _quoted_printable(text: str) -> str:
-    """Tecken utanför ASCII som Bridge skriver dem i quoted-printable: ö → =C3=B6."""
+    """Non-ASCII characters as Bridge writes them in quoted-printable: ö → =C3=B6."""
     return "".join(
         ch if ch.isascii() else "".join(f"={b:02X}" for b in ch.encode("utf-8"))
         for ch in text
@@ -1117,28 +1117,28 @@ def _quoted_printable(text: str) -> str:
 
 
 def _text_search_criteria(key: str, value: str, field: str) -> list[str]:
-    """SEARCH-kriterier för TEXT eller BODY som hittar sökordet även med åäö.
+    """SEARCH criteria for TEXT or BODY that find the search word even with åäö.
 
-    Bridge (Gluon) jämför sökordet med det okodade meddelandet. Textdelarna
-    skriver Bridge som quoted-printable i UTF-8 (verifierat live: 150 av 150
-    textdelar), så "behöver" står som "beh=C3=B6ver" och hittas aldrig som det
-    skrivs. Ett ord utan åäö skickas som det är. Ett ord med åäö skickas både
-    som det är (8-bitars text) och quoted-printable-kodat, i några
-    skiftlägesvarianter: Bridge viker bara ASCII, och "Ö" (=C3=96) är andra
-    byte än "ö" (=C3=B6). Varianterna kombineras med OR.
+    Bridge (Gluon) compares the search word with the undecoded message. Bridge
+    writes the text parts as quoted-printable in UTF-8 (verified live: 150 of
+    150 text parts), so "behöver" is stored as "beh=C3=B6ver" and is never found
+    as written. A word without åäö is sent as it is. A word with åäö is sent both
+    as it is (8-bit text) and quoted-printable encoded, in a few case variants:
+    Bridge only folds ASCII, and "Ö" (=C3=96) is different bytes from "ö"
+    (=C3=B6). The variants are combined with OR.
 
-    Begränsningar (dokumenteras i verktyget): ett ord som quoted-printable
-    radbryter mitt i ("beh=\r\növer") hittas inte, inte heller ord i
-    base64-kodade delar eller HTML-entiteter (&ouml;).
+    Limitations (documented in the tool): a word that quoted-printable wraps in
+    the middle ("beh=\r\növer") is not found, nor are words in base64-encoded
+    parts or HTML entities (&ouml;).
     """
-    _imap_quoted(value, field)  # kontrolltecken avvisas innan något byggs
+    _imap_quoted(value, field)  # control characters are rejected before anything is built
     term = unicodedata.normalize("NFC", value)
     if term.isascii():
         return [key, _imap_quoted(term, field)]
     forms: list[str] = []
     for variant in (term, term.lower(), term.capitalize(), term.upper())[:_CASE_VARIANTS]:
         for form in (variant, _quoted_printable(variant)):
-            # Bridge viker ASCII själv: varianter som bara skiljer i ASCII är dubbletter
+            # Bridge folds ASCII itself: variants that only differ in ASCII are duplicates
             if not any(_ascii_fold(form) == _ascii_fold(f) for f in forms):
                 forms.append(form)
     keys = [[key, _imap_quoted(form, field)] for form in forms]
@@ -1154,18 +1154,18 @@ def _ascii_fold(text: str) -> str:
     return "".join(ch.lower() if ch.isascii() else ch for ch in text)
 
 
-# Content-Disposition i BODYSTRUCTURE: ("attachment" ("filename" "x.pdf")) eller ("attachment" NIL).
-# Kräver "(" före, så ett filnamn eller en parameter som heter "attachment" inte räknas.
+# Content-Disposition in BODYSTRUCTURE: ("attachment" ("filename" "x.pdf")) or ("attachment" NIL).
+# Requires "(" before, so that a file name or a parameter called "attachment" does not count.
 _ATTACHMENT_DISPOSITION_RE = re.compile(r'\(\s*"attachment"\s+(?:\(|NIL\b)', re.IGNORECASE)
 _QUOTED_STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"')
 
 
 def _attachment_uids(lines: list) -> set[str]:
-    """UID:n i ett FETCH (UID BODYSTRUCTURE)-svar som har en del med disposition attachment.
+    """The UIDs in a FETCH (UID BODYSTRUCTURE) response that have a part with disposition attachment.
 
-    Ett FETCH-svar kan delas upp av literaler (t.ex. ett filnamn med
-    specialtecken); literalens innehåll ersätts med en tom sträng så att
-    strukturen runt den behålls.
+    A FETCH response can be split by literals (e.g. a file name with special
+    characters); the literal's content is replaced with an empty string so that
+    the structure around it is kept.
     """
     responses: list[str] = []
     for line in lines:
@@ -1205,30 +1205,30 @@ def _search_result(
 
 
 def _sort_newest_first(msgs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Sorterar på UID fallande. UID speglar ankomstordning i mappen, till
-    skillnad från Date-headern som avsändaren själv sätter."""
+    """Sort by UID descending. The UID reflects the arrival order in the mailbox,
+    unlike the Date header, which the sender sets."""
     return sorted(msgs, key=lambda m: int(m["uid"]) if m["uid"].isdigit() else -1, reverse=True)
 
 
 def _decode_header_bytes(raw: bytes) -> str:
-    """Headerblock som text: UTF-8 om det går, annars latin-1 (förlorar inget)."""
+    """A header block as text: UTF-8 if possible, otherwise latin-1 (loses nothing)."""
     try:
         return raw.decode("utf-8")
     except UnicodeDecodeError:
         return raw.decode("latin-1")
 
 
-# Avsändarstyrd text i listningar: adressrader rensas utom adresserna själva,
-# fritext helt. Identifierare visas bara som ASCII-<msg-id> (clean_msg_ids).
-# Övriga rubriker (Content-Type …) lämnas.
+# Sender-controlled text in listings: address lines are cleaned except the addresses
+# themselves, free text entirely. Identifiers are only shown as ASCII <msg-id>s
+# (clean_msg_ids). Other headers (Content-Type …) are left alone.
 _METADATA_ADDRESS_HEADERS = frozenset({"from", "to", "cc", "bcc", "reply-to", "sender"})
 _METADATA_TEXT_HEADERS = frozenset({"subject", "date"})
 _METADATA_ID_HEADERS = frozenset({"message-id", "in-reply-to", "references"})
 
 
 def _metadata_value(hdrs, name: str, clean: FieldCleaner | None = None) -> str:
-    """Ett rubrikvärde för listningen, rensat efter sorts rubrik. Det som
-    rensas (och osynliga tecken som lämnas i adresser) räknas i clean."""
+    """A header value for the listing, cleaned by kind of header. What is cleaned
+    (and invisible characters left in addresses) is counted in clean."""
     clean = clean if clean is not None else FieldCleaner()
     if name in _METADATA_ID_HEADERS:
         return clean.add(name, clean_msg_ids(hdrs.get(name)))
@@ -1241,15 +1241,16 @@ def _metadata_value(hdrs, name: str, clean: FieldCleaner | None = None) -> str:
 
 
 def _parse_fetch_metadata(lines: list, extra_headers: tuple[str, ...] = ()) -> list[dict[str, Any]]:
-    """Parsar FETCH-svar med UID, FLAGS och header-fält.
+    """Parse FETCH responses with UID, FLAGS and header fields.
 
-    extra_headers är fler headers (gemener) som tas med avkodade, med "-"
-    utbytt mot "_" i nyckeln: ("cc", "in-reply-to") → "cc", "in_reply_to".
+    extra_headers are more headers (lower case) that are included decoded, with
+    "-" replaced by "_" in the key: ("cc", "in-reply-to") → "cc", "in_reply_to".
 
-    Bara svar som har header-literalen tas med: en oombedd flaggändring från
-    en annan klient (`* 1 FETCH (UID 999 FLAGS (\\Seen))`) hamnar i samma svar
-    men är inget brev. Samma UID tas bara med en gång. UID och FLAGS kan stå
-    både före och efter literalen — Bridge lägger UID efter vid UID FETCH.
+    Only responses that have the header literal are included: an unsolicited
+    flag change from another client (`* 1 FETCH (UID 999 FLAGS (\\Seen))`) ends
+    up in the same response but is not an email. The same UID is only included
+    once. UID and FLAGS can come both before and after the literal — Bridge puts
+    UID after it on UID FETCH.
     """
     messages = []
     seen_uids: set[str] = set()
@@ -1267,7 +1268,7 @@ def _parse_fetch_metadata(lines: list, extra_headers: tuple[str, ...] = ()) -> l
         if i < len(lines) and isinstance(lines[i], bytearray):
             headers_raw = bytes(lines[i])
             i += 1
-        # Resten av svaret efter literalen, t.ex. ")" eller " UID 11319)"
+        # The rest of the response after the literal, e.g. ")" or " UID 11319)"
         tail_s = ""
         if i < len(lines) and not isinstance(lines[i], bytearray):
             candidate = _decode(lines[i]).strip()
@@ -1283,9 +1284,9 @@ def _parse_fetch_metadata(lines: list, extra_headers: tuple[str, ...] = ()) -> l
         seen_uids.add(uid)
         flags_m = _FLAGS_RE.search(meta)
 
-        # email-parsern hanterar vikta rader; decode_header_value avkodar
-        # RFC 2047-ord (åäö, emoji) och slår ihop radbrytningar. Rå 8-bitars
-        # headers (RFC 6532) avkodas först, annars blir "ö" till "��"
+        # The email parser handles folded lines; decode_header_value decodes
+        # RFC 2047 words (åäö, emoji) and joins line breaks. Raw 8-bit headers
+        # (RFC 6532) are decoded first, otherwise "ö" becomes "��"
         hdrs = HeaderParser().parsestr(_decode_header_bytes(headers_raw))
 
         clean = FieldCleaner()
@@ -1296,15 +1297,15 @@ def _parse_fetch_metadata(lines: list, extra_headers: tuple[str, ...] = ()) -> l
             "from": _metadata_value(hdrs, "from", clean),
             "to": _metadata_value(hdrs, "to", clean),
             "date": (date := _metadata_value(hdrs, "date", clean)),
-            "date_iso": iso_date(date),  # jämförbart och sorterbart för klienten
+            "date_iso": iso_date(date),  # comparable and sortable for the client
             "message_id": _metadata_value(hdrs, "message-id", clean),
         }
         for name in extra_headers:
             meta[name.replace("-", "_")] = _metadata_value(hdrs, name, clean)
-        # Varning (fasta texter, som i get_email) bara när det finns något:
-        # taggtecken/bidi som rensats, osynliga tecken i en adress eller ett
-        # injektionsmönster i ämnet eller ett visningsnamn
-        # Ämne och adressrader (visningsnamnen) läses av injektionsheuristiken
+        # A warning (fixed texts, as in get_email) only when there is something:
+        # tag/bidi characters that were removed, invisible characters in an address
+        # or an injection pattern in the subject or a display name.
+        # The subject and the address lines (the display names) are read by the injection heuristic
         texts = [meta["subject"], meta["from"], meta["to"], meta.get("cc") or ""]
         if reasons := suspicious_reasons(texts, clean):
             meta["suspicious_content"] = reasons
@@ -1327,23 +1328,23 @@ def _mailbox_key(name: str) -> str:
 
 
 def _is_label_view(name: str) -> bool:
-    """Etiketter (Labels/…) och Starred: ett mejl där ligger också i någon mapp."""
+    """Labels (Labels/…) and Starred: an email there is also in some folder."""
     key = _mailbox_key(name)
     return key == "starred" or key.startswith("labels/")
 
 
-# Mappar där Bridge raderar permanent när ett mejl som redan finns där läggs dit igen
+# Mailboxes where Bridge deletes permanently when an email that is already there is put there again
 _READD_DELETES = ("trash", "drafts")
-# Nekar Bridge en permanent radering med Code=2501 kan mejlet ändå försvinna när
-# Bridge hämtar nästa händelse från Proton (EventPeriod 20 s + jitter 20 s i
-# Bridges internal/user/user.go). Så länge väntar raderingen, med en kontroll
-# per intervall.
+# If Bridge refuses a permanent deletion with Code=2501, the email can still
+# disappear when Bridge fetches the next event from Proton (EventPeriod 20 s +
+# jitter 20 s in Bridge's internal/user/user.go). The deletion waits that long,
+# with one check per interval.
 _GONE_TIMEOUT = 45.0
 _GONE_INTERVAL = 3.0
 
 
 def _check_move(source: str, target: str) -> None:
-    """Avvisar flyttar som Bridge nekar eller som kan radera mejlet permanent."""
+    """Reject moves that Bridge refuses or that can delete the email permanently."""
     src, dst = _mailbox_key(source), _mailbox_key(target)
     if src == dst:
         raise ValueError(
@@ -1363,8 +1364,8 @@ def _check_move(source: str, target: str) -> None:
     if {src, dst} == {"inbox", "sent"}:
         raise ValueError(i18n.t('Bridge tillåter inte flytt mellan INBOX och Sent.'))
     if dst == "starred":
-        # Bridge räknar Starred som systemetikett: UID MOVE dit tar bort mejlet
-        # ur källmappen, så det bara ligger kvar i Starred och All Mail
+        # Bridge counts Starred as a system label: UID MOVE there removes the email
+        # from the source mailbox, so it only remains in Starred and All Mail
         raise ValueError(
             i18n.t(
                 'Starred är inget mål för flytt: Bridge tar då bort mejlet ur {source}. Stjärnmärkning '
@@ -1385,15 +1386,15 @@ def _check_move(source: str, target: str) -> None:
         )
 
 
-# Ett "/" som inte är escapat med backslash skiljer nivåer åt i namnet
+# A "/" that is not escaped with a backslash separates levels in the name
 _LEVEL_SEP_RE = re.compile(r'(?<!\\)/')
 
 
 def _check_user_folder(name: str) -> str:
-    """Kontrollerar att namnet är en egen mapp eller etikett hos Proton.
+    """Check that the name is a folder or label of your own in Proton.
 
-    Returnerar "mapp" för Folders/… och "etikett" för Labels/…. Bridge nekar
-    CREATE/RENAME/DELETE för allt annat, utan förklaring.
+    Returns "mapp" for Folders/… and "etikett" for Labels/…. Bridge refuses
+    CREATE/RENAME/DELETE for everything else, without an explanation.
     """
     for prefix, kind in (("Folders/", "mapp"), ("Labels/", "etikett")):
         if name.startswith(prefix) and name[len(prefix):]:
@@ -1417,12 +1418,12 @@ def _check_user_folder(name: str) -> str:
 
 
 def _definite(kind: str) -> str:
-    """\"mappen\" eller \"etiketten\" (kind från _check_user_folder) på det inställda språket."""
+    """\"mappen\" or \"etiketten\" (kind from _check_user_folder) in the configured language."""
     return i18n.t("mappen") if kind == "mapp" else i18n.t("etiketten")
 
 
 def _parent_hint(name: str) -> str:
-    """Förklaring när en undermapp inte kunde skapas: föräldern måste finnas."""
+    """The explanation when a subfolder could not be created: the parent must exist."""
     parts = _LEVEL_SEP_RE.split(name)
     if name.startswith("Folders/") and len(parts) > 2:
         return i18n.t(' (för en undermapp måste {parent} redan finnas)', parent='/'.join(parts[:-1]))
@@ -1430,10 +1431,10 @@ def _parent_hint(name: str) -> str:
 
 
 def _status_items(resp) -> dict[str, int]:
-    """Statuslistan ur ett STATUS-svar, t.ex. {"messages": 5, "unseen": 1}.
+    """The status list from a STATUS response, e.g. {"messages": 5, "unseen": 1}.
 
-    Bara den avslutande parentesen på raden tolkas, aldrig mappnamnet före
-    den, och aldrig en literal (bytearray), som också bara kan vara namnet.
+    Only the closing parenthesis on the line is parsed, never the mailbox name
+    before it, and never a literal (bytearray), which can also only be the name.
     """
     items: dict[str, int] = {}
     for line in resp.lines:
@@ -1450,5 +1451,5 @@ def _status_items(resp) -> dict[str, int]:
 
 
 def _status_messages(resp) -> int | None:
-    """MESSAGES ur ett STATUS-svar, eller None om det saknas."""
+    """MESSAGES from a STATUS response, or None if it is missing."""
     return _status_items(resp).get("messages")

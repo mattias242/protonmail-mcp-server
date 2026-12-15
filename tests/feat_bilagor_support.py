@@ -1,4 +1,4 @@
-"""Testverktyg för feat-bilagor: bilagekatalog i tmp och mejl med bilagor."""
+"""Test helpers for feat-bilagor: an attachment directory in tmp and emails with attachments."""
 from __future__ import annotations
 
 import re
@@ -9,8 +9,8 @@ from protonmail_mcp.config import get_settings
 
 
 def unescape(text: str) -> str:
-    """Tolka \\n, \\t, \\xNN och \\uNNNN i en sträng från en .feature-fil
-    (Gherkin har inga escape-sekvenser) utan att röra åäö."""
+    """Interpret \\n, \\t, \\xNN and \\uNNNN in a string from a .feature file
+    (Gherkin has no escape sequences) without touching åäö."""
     def repl(m: re.Match) -> str:
         token = m.group(0)
         if token == "\\n":
@@ -26,8 +26,8 @@ def unescape(text: str) -> str:
 
 @pytest.fixture
 def attachment_env(tmp_path, monkeypatch):
-    """Sätt PROTONMAIL_ATTACHMENT_DIR till en tmp-katalog (som inte finns än)
-    och returnera (katalog, katalog utanför). Inställningarna läses om."""
+    """Set PROTONMAIL_ATTACHMENT_DIR to a tmp directory (that does not exist yet)
+    and return (directory, a directory outside). The settings are read again."""
     root = tmp_path / "bilagor"
     outside = tmp_path / "utanfor"
     outside.mkdir()

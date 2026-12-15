@@ -1,14 +1,14 @@
-Feature: Svar och vidarebefordran på ett mejl som inte finns ger ett handlingsbart fel
-  Som modell som svarar på mejl
-  vill jag få veta att UID:t inte finns i mappen
-  i stället för ett tyst false, så att jag rättar mailbox i stället för att gissa.
+Feature: Replying to and forwarding an email that does not exist gives an actionable error
+  As a model that replies to emails
+  I want to know that the UID does not exist in the mailbox
+  instead of a silent false, so that I correct mailbox instead of guessing.
 
-  Scenario Outline: Ett UID från fel mapp
-    Given att mappen "INBOX" inte har något mejl med UID "99"
-    When jag anropar <verktyg> med uid "99" i mappen "INBOX"
-    Then ska anropet misslyckas med texten "Inget meddelande med UID 99 i INBOX"
-    And ska felet säga att UID:n gäller per mapp
-    And ska inget mejl ha skickats
+  Scenario Outline: A UID from the wrong mailbox
+    Given the mailbox "INBOX" has no message with UID "99"
+    When I call <verktyg> with uid "99" in the mailbox "INBOX"
+    Then the call should fail with the text "Inget meddelande med UID 99 i INBOX"
+    And the error should say that UIDs are per mailbox
+    And no email should have been sent
 
     Examples:
       | verktyg        |

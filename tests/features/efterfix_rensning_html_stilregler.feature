@@ -1,14 +1,14 @@
-Feature: Enkla regler i <style> som gömmer text tolkas
-  Som användare av en LLM som läser min e-post
-  vill jag att text som en klassregel i mejlets <style> gömmer inte heller når modellen
-  så att en avsändare inte kan gömma instruktioner med .x{display:none}.
+Feature: Simple rules in <style> that hide text are interpreted
+  As a user of an LLM that reads my email
+  I want text that a class rule in the email's <style> hides not to reach the model either
+  so that a sender cannot hide instructions with .x{display:none}.
 
-  Scenario: En klassregel med display:none gömmer elementet
-    Given ett HTML-mejl med innehållet '<style>.pre{display:none !important}</style><p>Hej</p><div class="pre">SECRET</div>'
-    When jag hämtar mejlet som text med get_email
-    Then ska brödtexten vara "Hej"
+  Scenario: A class rule with display:none hides the element
+    Given an HTML email with the content '<style>.pre{display:none !important}</style><p>Hej</p><div class="pre">SECRET</div>'
+    When I fetch the email as text with get_email
+    Then the body should be "Hej"
 
-  Scenario: En regel inuti @media tolkas inte
-    Given ett HTML-mejl med innehållet '<style>@media (max-width:600px){.m{display:none}}</style><p class="m">Hej</p>'
-    When jag hämtar mejlet som text med get_email
-    Then ska brödtexten vara "Hej"
+  Scenario: A rule inside @media is not interpreted
+    Given an HTML email with the content '<style>@media (max-width:600px){.m{display:none}}</style><p class="m">Hej</p>'
+    When I fetch the email as text with get_email
+    Then the body should be "Hej"

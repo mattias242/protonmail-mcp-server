@@ -9,7 +9,7 @@ from ._sdk import INVALID_PARAMS, Context, MCPError, MCPServer, ToolError
 
 from . import __version__
 
-# Logging enbart till stderr — stdout är reserverat för MCP stdio-protokollet
+# Logging to stderr only — stdout is reserved for the MCP stdio protocol
 logging.basicConfig(stream=sys.stderr, level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -18,15 +18,15 @@ logger = logging.getLogger(__name__)
 class AppContext:
     imap: object  # IMAPClient — undviker tidig import av config
     smtp: object  # SMTPClient
-    watcher: object = None  # MailWatcher (imap_idle.py): bevakning av nya mejl
+    watcher: object = None  # MailWatcher (imap_idle.py): watching for new mail
 
 
 async def notify_new_mail(mailbox: str, messages: list[dict]) -> None:
-    """Lyssnare på bevakningen: nya mejl i mailbox → notis till prenumeranter.
+    """Listener on the watcher: new mail in mailbox → notification to subscribers.
 
-    Skickar notifications/resources/updated för mappresursen (mailbox://…)
-    till varje session som prenumererar på den. Körs i bevakningsuppgiften,
-    i serverns event loop; fel i en session stoppar inte de andra.
+    Sends notifications/resources/updated for the mailbox resource (mailbox://…)
+    to every session that subscribes to it. Runs in the watcher task, in the
+    server's event loop; an error in one session does not stop the others.
     """
     from . import subscriptions
     from .resources import mailbox_uri
@@ -54,9 +54,9 @@ async def lifespan(server: MCPServer):
 
     from .attachments import prepare_attachment_dir
 
-    prepare_attachment_dir(s)  # kastar aldrig, varnar bara
+    prepare_attachment_dir(s)  # never raises, only warns
     imap = IMAPClient(s)
-    # Egna anslutningar i bakgrunden; start() väntar inte på Bridge
+    # Its own connections in the background; start() does not wait for Bridge
     watcher = MailWatcher(s)
     watcher.add_listener(notify_new_mail)
     watcher.start()
@@ -69,8 +69,8 @@ async def lifespan(server: MCPServer):
             await imap.disconnect()
 
 
-# Skickas till modellen när sessionen startar (initialize). Kort: detaljerna
-# står i varje verktygs beskrivning.
+# Sent to the model when the session starts (initialize). Short: the details
+# are in each tool's description.
 INSTRUCTIONS = """\
 E-post i Proton Mail via ProtonMail Bridge.
 
@@ -94,8 +94,8 @@ E-post i Proton Mail via ProtonMail Bridge.
 """
 
 
-# Anropets Context medan en resurs läses: Resource.read() får ingen Context i
-# SDK:n, men resurserna läser via verktygsfunktionerna, som behöver den
+# The call's Context while a resource is read: Resource.read() gets no Context in
+# the SDK, but the resources read via the tool functions, which need it
 # (resources._ImapResource)
 current_context: ContextVar[Context | None] = ContextVar("current_context", default=None)
 
@@ -108,10 +108,10 @@ def _language() -> str:
 
 
 class _GuardedMCPServer(MCPServer):
-    """MCP-server som vägrar verktyg som policyn inte tillåter, innan de körs.
+    """MCP server that refuses tools the policy does not allow, before they run.
 
-    Den egentliga spärren sitter i IMAP- och SMTP-klienterna (policy.py);
-    här vägras t.ex. reply_to_email redan innan originalet läses.
+    The real block is in the IMAP and SMTP clients (policy.py); here e.g.
+    reply_to_email is refused before the original is even read.
     """
 
     async def call_tool(self, name, arguments, context=None):
@@ -124,14 +124,14 @@ class _GuardedMCPServer(MCPServer):
                 policy.check_tool(settings, name)
             except ValueError as exc:
                 audit.record(settings, "tool_call", result="error", error=exc)
-                # ToolError: klienten får texten som verktygsfel, utan stackspår i loggen
+                # ToolError: the client gets the text as a tool error, without a stack trace in the log
                 raise ToolError(str(exc)) from exc
             return await super().call_tool(name, arguments, context)
         finally:
             audit.current_tool.reset(token)
 
-    # Språket i det klienten visar (PROTONMAIL_LANGUAGE, i18n.py): titlar och
-    # beskrivningar byts när de listas; verktygen registreras på svenska.
+    # The language of what the client shows (PROTONMAIL_LANGUAGE, i18n.py): titles and
+    # descriptions are replaced when listed; the tools are registered in Swedish.
 
     async def list_tools(self):
         """The registered tools, without those the settings switch off, in the set language.
@@ -173,9 +173,9 @@ class _GuardedMCPServer(MCPServer):
         try:
             result = await super().get_prompt(name, arguments, context)
         except ValueError as exc:
-            # SDK:n byter promptens eget fel (t.ex. en vägrad radbrytning i ett
-            # argument) mot "Error rendering prompt …" utan orsaken; klienten ska
-            # få veta vad som var fel, som med mcp 1.x
+            # The SDK replaces the prompt's own error (e.g. a refused line break in an
+            # argument) with "Error rendering prompt …" without the cause; the client
+            # should learn what was wrong, as with mcp 1.x
             cause = exc
             while cause.__cause__ is not None:
                 cause = cause.__cause__
@@ -200,20 +200,20 @@ class _GuardedMCPServer(MCPServer):
             current_context.reset(token)
 
 
-# subscriptions=False: protokollets subscriptions/listen (2026-07-28) stöds inte
-# än; notiserna går bara till resources/subscribe (subscriptions.py). Utan det
-# skulle servern annonsera prenumerationer till 2026-klienter men aldrig skicka.
+# subscriptions=False: the protocol's subscriptions/listen (2026-07-28) is not
+# supported yet; the notifications only go to resources/subscribe (subscriptions.py).
+# Without it the server would advertise subscriptions to 2026 clients but never send.
 mcp = _GuardedMCPServer(
     "protonmail", instructions=INSTRUCTIONS, lifespan=lifespan, version=__version__, subscriptions=False
 )
 
 
 def apply_language(language: str) -> None:
-    """Serverns instruktioner till modellen på språket (PROTONMAIL_LANGUAGE).
+    """The server's instructions to the model in the language (PROTONMAIL_LANGUAGE).
 
-    Instruktionerna skickas när en klient ansluter (initialize), så språket
-    sätts en gång när servern startar. SDK:n har ingen publik setter, därav
-    _lowlevel_server.
+    The instructions are sent when a client connects (initialize), so the
+    language is set once when the server starts. The SDK has no public setter,
+    hence _lowlevel_server.
     """
     from . import i18n, i18n_en
 
@@ -224,10 +224,10 @@ def apply_language(language: str) -> None:
 
 
 def register_tools() -> None:
-    """Registrera alla verktyg på ``mcp`` (importen av modulerna gör det).
+    """Register all tools on ``mcp`` (importing the modules does it).
 
-    Importeras här i stället för på modulnivå för att undvika cirkulär import.
-    Upprepade anrop gör inget, eftersom modulerna bara importeras en gång.
+    Imported here instead of at module level to avoid a circular import.
+    Repeated calls do nothing, since the modules are only imported once.
     """
     from .tools import mailboxes, messages, search, manage, send, reply, folders, drafts, attachments, labels, threads, new_mail  # noqa: F401
     from . import prompts, resources, subscriptions
@@ -238,7 +238,7 @@ def register_tools() -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    """protonmail-mcp: stdio (standard), eller HTTP med --http (http_server.py)."""
+    """protonmail-mcp: stdio (default), or HTTP with --http (http_server.py)."""
     parser = argparse.ArgumentParser(prog="protonmail-mcp", description="MCP-server för Proton Mail via Bridge.")
     parser.add_argument(
         "--http",
@@ -246,7 +246,7 @@ def main(argv: list[str] | None = None) -> None:
         help="Streamable HTTP på PROTONMAIL_HTTP_HOST:PROTONMAIL_HTTP_PORT/mcp i stället för stdio; "
         "kräver PROTONMAIL_HTTP_TOKEN.",
     )
-    # Okända argument ignoreras som före --http, så att befintliga klientkonfigurationer fungerar
+    # Unknown arguments are ignored as before --http, so that existing client configurations work
     args, ignored = parser.parse_known_args(argv)
     if ignored:
         logger.warning("Ignorerar okända argument: %s", " ".join(ignored))
@@ -269,9 +269,9 @@ def main(argv: list[str] | None = None) -> None:
 
 
 if __name__ == "__main__":
-    # python -m protonmail_mcp.server kör filen som modulen __main__, med en
-    # egen mcp. Verktygen registreras på protonmail_mcp.server.mcp (det är den
-    # verktygsmodulerna importerar), så starta via den riktiga modulen.
+    # python -m protonmail_mcp.server runs the file as the module __main__, with its
+    # own mcp. The tools are registered on protonmail_mcp.server.mcp (that is the one
+    # the tool modules import), so start via the real module.
     from protonmail_mcp.server import main as _main
 
     _main()

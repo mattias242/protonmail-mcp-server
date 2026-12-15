@@ -1,18 +1,18 @@
-Feature: En session som slutat läsa glöms efter några tidsgränser i rad
-  Som drift av MCP-servern
-  vill jag att en klientsession som inte längre tar emot notiser till slut glöms
-  i stället för att varje ny notis väntar ut hela tidsgränsen för den, för alltid,
-  medan andra sessioner fortsätter få sina notiser.
+Feature: A session that has stopped reading is forgotten after a few time limits in a row
+  As the operator of the MCP server
+  I want a client session that no longer receives notifications to be forgotten in the end
+  instead of every new notification waiting out the whole time limit for it, forever,
+  while other sessions keep getting their notifications.
 
-  Scenario: En hängande session glöms efter tre tidsgränser i rad
-    Given att en session som slutat läsa och en session som läser prenumererar på mappresursen för "INBOX"
-    When servern meddelar att mappresursen för "INBOX" har ändrats tills den hängande sessionen nått tre tidsgränser i rad
-    Then ska den hängande sessionens prenumerationer vara borttagna
-    And ska det loggas att sessionen glömts
-    And ska sessionen som läser fortfarande prenumerera och ha fått varje notis
+  Scenario: A hanging session is forgotten after three time limits in a row
+    Given a session that has stopped reading and a session that reads subscribe to the mailbox resource for "INBOX"
+    When the server reports that the mailbox resource for "INBOX" has changed until the hanging session has hit three time limits in a row
+    Then the hanging session's subscriptions should be removed
+    And it should be logged that the session was forgotten
+    And the session that reads should still subscribe and have got every notification
 
-  Scenario: En enstaka tidsgräns glömmer inte sessionen
-    Given att en session prenumererar på mappresursen för "INBOX"
-    And att notisen till den hinner ta för lång tid två gånger, sedan lyckas, och sedan tar för lång tid två gånger till
-    When servern meddelar att mappresursen för "INBOX" har ändrats fem gånger
-    Then ska sessionen fortfarande prenumerera på mappresursen för "INBOX"
+  Scenario: A single time limit does not forget the session
+    Given a session subscribes to the mailbox resource for "INBOX"
+    And the notification to it takes too long twice, then succeeds, and then takes too long twice more
+    When the server reports that the mailbox resource for "INBOX" has changed five times
+    Then the session should still subscribe to the mailbox resource for "INBOX"

@@ -1,4 +1,4 @@
-"""Teckenkodning i rubriker och brödtext (PE1, PE11)."""
+"""Character encoding in headers and body (PE1, PE11)."""
 import email
 
 import pytest
@@ -15,9 +15,9 @@ def _mail(content_type: str, body: bytes) -> bytes:
 
 
 class TestEncodedWordCharset:
-    """Givet ett kodat ord med en teckenkodning Python inte kan använda
-    När rubriken avkodas
-    Så blir det läsbar text i stället för ett undantag."""
+    """Given an encoded word with a character encoding Python cannot use
+    When the header is decoded
+    Then it becomes readable text instead of an exception."""
 
     @pytest.mark.parametrize(
         "value, expected",
@@ -51,9 +51,9 @@ class TestEncodedWordCharset:
 
 
 class TestBodyCharset:
-    """Givet en brödtext märkt med en ovanlig eller felaktig teckenkodning
-    När mejlet parsas
-    Så kraschar det inte och texten blir rimlig."""
+    """Given a body marked with an unusual or wrong character encoding
+    When the email is parsed
+    Then it does not crash and the text is reasonable."""
 
     def test_idna_charset_body_does_not_crash(self):
         result = parse_email(_mail("text/plain; charset=idna", b"hej"))
@@ -68,8 +68,8 @@ class TestBodyCharset:
         assert result["body_plain"] == "hej"
 
     def test_utf16_without_bom_falls_back(self):
-        # Jämnt antal byte, annars misslyckas utf-16 ändå och testet går
-        # igenom utan BOM-kontrollen (G1)
+        # An even number of bytes, otherwise utf-16 fails anyway and the test passes
+        # without the BOM check (G1)
         data = "hej då!".encode()
         assert len(data) % 2 == 0
         result = parse_email(_mail("text/plain; charset=utf-16", data))
@@ -93,7 +93,7 @@ class TestBodyCharset:
 
 
 class TestRfc2047Rules:
-    """Avkodaren följer RFC 2047 §6.2 och klarar uppdelade tecken."""
+    """The decoder follows RFC 2047 §6.2 and handles split characters."""
 
     @pytest.mark.parametrize(
         "value, expected",
@@ -103,7 +103,7 @@ class TestRfc2047Rules:
             ("(=?ISO-8859-1?Q?a?= =?ISO-8859-1?Q?b?=)", "(ab)"),
             ("(=?ISO-8859-1?Q?a?=\r\n    =?ISO-8859-1?Q?b?=)", "(ab)"),
             ("=?utf-8?b?w6U=?= och =?utf-8?q?=C3=B6?=", "å och ö"),
-            # "å" (c3 a5) delat mellan två kodade ord
+            # "å" (c3 a5) split between two encoded words
             ("=?utf-8?q?=C3?= =?utf-8?q?=A5?=", "å"),
             ("Re: =?iso-8859-1?q?m=F6te?=", "Re: möte"),
         ],

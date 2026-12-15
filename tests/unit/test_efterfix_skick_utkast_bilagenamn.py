@@ -20,7 +20,7 @@ def test_kept_attachment_names_are_cleaned():
     raw = _draft(("faktura‮fdp.exe\U000E0049\U000E0047", "application/octet-stream"))
     fields, summary = _kept_from_old(raw, None)
     assert summary["kept_attachments"] == ["fakturafdp.exe"]
-    # själva bilagan följer med oförändrad
+    # the attachment itself comes along unchanged
     (part,) = fields["attachments"]
     assert part.get_filename() == "faktura‮fdp.exe\U000E0049\U000E0047"
 

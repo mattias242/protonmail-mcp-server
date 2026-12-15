@@ -1,4 +1,4 @@
-"""Promptargument: Unicode-radbrytningar och C1-kontrolltecken vägras (efterfix-resurser, R4-5)."""
+"""Prompt arguments: Unicode line breaks and C1 control characters are refused (efterfix-resurser, R4-5)."""
 import pytest
 
 from protonmail_mcp import prompts

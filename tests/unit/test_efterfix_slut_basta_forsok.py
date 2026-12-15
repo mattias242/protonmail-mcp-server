@@ -1,12 +1,12 @@
-"""G5K-5: ett fel i ett "bästa försök"-steg får inte fälla ett anrop vars huvudoperation lyckats.
+"""G5K-5: an error in a "best effort" step must not fail a call whose main operation succeeded.
 
-- unflag_email: stjärnan är borta när Starred-steget körs. En timeout eller
-  ett anslutningsfel där ska loggas och nämnas i svaret ("note"), inte bli
-  ett fel för hela verktyget.
-- Permanent radering efter Code=2501: en timeout i kontrollen i All Mail
-  eller i återställningen ska inte kasta bort det som redan avgjorts; de mejl
-  som inte gick att avgöra hamnar i failed med förklaring.
-I båda fallen kastas anslutningen (protokollet är i okänt läge efter en timeout).
+- unflag_email: the star is gone when the Starred step runs. A timeout or
+  a connection error there is to be logged and mentioned in the response ("note"), not become
+  an error for the whole tool.
+- Permanent deletion after Code=2501: a timeout in the check in All Mail
+  or in the recovery must not throw away what has already been decided; the emails
+  that could not be decided end up in failed with an explanation.
+In both cases the connection is discarded (the protocol is in an unknown state after a timeout).
 """
 import asyncio
 from unittest.mock import MagicMock
@@ -149,7 +149,7 @@ class TestPermanentDeleteChecks:
             if command.upper() == "EXPUNGE":
                 expunged.append(args)
             elif command.upper() == "FETCH" and expunged and args[1] == "(UID)" and len(expunged) == 1:
-                # Kontrollerna under väntan (efter -FLAGS och första kontrollen)
+                # The checks during the wait (after -FLAGS and the first check)
                 if getattr(uid, "checks", 0) >= 1:
                     raise asyncio.TimeoutError()
                 uid.checks = getattr(uid, "checks", 0) + 1

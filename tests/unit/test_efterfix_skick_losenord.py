@@ -1,5 +1,5 @@
-"""_scrub maskerar lösenordet även URL-kodat, efter blankstegsnormalisering
-och före kapning (granskning 3, policy F5 — härdning)."""
+"""_scrub masks the password URL-encoded too, after whitespace normalisation
+and before truncation (review 3, policy F5 — hardening)."""
 from types import SimpleNamespace
 from urllib.parse import quote, quote_plus
 
@@ -36,7 +36,7 @@ def test_detail_masks_after_whitespace_collapse():
 
 
 def test_detail_masks_before_clipping():
-    text = "x" * (_errors._MAX_DETAIL_CHARS - 12) + " " + PW  # kapas mitt i lösenordet
+    text = "x" * (_errors._MAX_DETAIL_CHARS - 12) + " " + PW  # truncated in the middle of the password
     assert _clean(_describe(ConnectionError(text)))
 
 

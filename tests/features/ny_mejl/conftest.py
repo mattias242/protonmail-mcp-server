@@ -1,7 +1,7 @@
-"""Gemensamma steg för verktygsscenarierna för nya mejl (ny-mejl).
+"""Shared steps for the tool scenarios for new email (ny-mejl).
 
-Verktygen körs med en riktig delad IMAPClient och en riktig MailWatcher mot
-låtsas-Bridgen i tests/ny_mejl_fakeidle.py.
+The tools run with a real shared IMAPClient and a real MailWatcher against
+the fake Bridge in tests/ny_mejl_fakeidle.py.
 """
 import asyncio
 import time
@@ -63,7 +63,7 @@ def _app(env, enabled):
     env.ctx = SimpleNamespace(request_context=SimpleNamespace(lifespan_context=env.app))
 
 
-@given("en Bridge med IDLE där INBOX har mejlen 1, 2 och 3")
+@given("a Bridge with IDLE where INBOX has the emails 1, 2 and 3")
 def bridge(env):
     env.fake = FakeIdleBridge()
     env.fake.add_box("INBOX", [1, 2, 3])
@@ -71,41 +71,40 @@ def bridge(env):
     run(env, env.fake.start())
 
 
-@given("att servern bevakar INBOX")
+@given("the server watches INBOX")
 def watching(env):
     _app(env, enabled=True)
     eventually(env, lambda: env.app.watcher.is_watching("INBOX"))
 
 
-@given("att bevakningen är avstängd")
+@given("watching is switched off")
 def not_watching(env):
     _app(env, enabled=False)
 
 
-@when(parsers.parse('ett mejl med ämnet "{subject}" kommer till INBOX och bevakningen har sett det'))
+@when(parsers.parse('an email with the subject "{subject}" arrives in INBOX and the watcher has seen it'))
 def deliver_seen(env, subject):
     uid = env.fake.deliver("INBOX", subject=subject)
     eventually(env, lambda: str(uid) in [m["uid"] for m in env.app.watcher.recent_events("INBOX")])
 
 
-@when(parsers.parse('ett mejl med ämnet "{subject}" kommer till INBOX'))
+@when(parsers.parse('an email with the subject "{subject}" arrives in INBOX'))
 def deliver(env, subject):
     env.fake.deliver("INBOX", subject=subject)
 
 
-@when("jag anropar check_new_emails för INBOX")
+@when("I call check_new_emails for INBOX")
 def check(env):
     env.result = run(env, new_mail.check_new_emails(env.ctx, mailbox="INBOX"))
 
 
-@when(parsers.parse('jag anropar check_new_emails för INBOX med since_uid "{uid}"'))
+@when(parsers.parse('I call check_new_emails for INBOX with since_uid "{uid}"'))
 def check_since(env, uid):
     env.result = run(env, new_mail.check_new_emails(env.ctx, mailbox="INBOX", since_uid=uid))
 
 
 @when(parsers.parse(
-    'jag väntar på nya mejl i INBOX i högst {timeout:d} sekunder och ett mejl med ämnet "{subject}" '
-    "kommer efter {delay:f} sekunder"
+    'I wait for new emails in INBOX for at most {timeout:d} seconds and an email with the subject "{subject}" arrives after {delay:f} seconds'
 ))
 def wait_with_mail(env, timeout, subject, delay):
     async def scenario():
@@ -122,14 +121,14 @@ def wait_with_mail(env, timeout, subject, delay):
     run(env, scenario())
 
 
-@when(parsers.parse("jag väntar på nya mejl i INBOX i högst {timeout:d} sekunder"))
+@when(parsers.parse("I wait for new emails in INBOX for at most {timeout:d} seconds"))
 def wait_plain(env, timeout):
     begin = time.monotonic()
     env.result = run(env, new_mail.wait_for_new_email(env.ctx, mailbox="INBOX", timeout_seconds=timeout))
     env.elapsed = time.monotonic() - begin
 
 
-@when(parsers.parse("jag väntar på nya mejl i INBOX i högst {timeout:d} sekunder och listar INBOX under tiden"))
+@when(parsers.parse("I wait for new emails in INBOX for at most {timeout:d} seconds and list INBOX meanwhile"))
 def wait_and_list(env, timeout):
     async def scenario():
         async def waiter():
@@ -146,7 +145,7 @@ def wait_and_list(env, timeout):
     run(env, scenario())
 
 
-@when(parsers.parse("jag anropar wait_for_new_email med timeout_seconds {timeout:d}"))
+@when(parsers.parse("I call wait_for_new_email with timeout_seconds {timeout:d}"))
 def call_out_of_range(env, timeout):
     env.imap_mock = AsyncMock()
     from protonmail_mcp import config
@@ -165,7 +164,7 @@ def _uids(env):
     return [m["uid"] for m in env.result["messages"]]
 
 
-@then(parsers.parse('ska svaret innehålla UID:n "{uids}" med mailbox "{mailbox}"'))
+@then(parsers.parse('the response should contain the UIDs "{uids}" with mailbox "{mailbox}"'))
 def has_uids(env, uids, mailbox):
     assert _uids(env) == uids.split(","), env.result
     assert all(m["mailbox"] == mailbox for m in env.result["messages"])
@@ -174,34 +173,34 @@ def has_uids(env, uids, mailbox):
         assert {"uid", "mailbox", "from", "to", "subject", "date", "message_id", "flags"} <= set(m)
 
 
-@then("ska svaret inte innehålla några mejl")
+@then("the response should contain no emails")
 def no_messages(env):
     assert env.result["messages"] == [], env.result
 
 
-@then("ska svaret säga att INBOX bevakas")
+@then("the response should say that INBOX is watched")
 def says_watching(env):
     assert env.result["watching"] is True
     assert env.result["source"] == "watcher"
 
 
-@then("ska svaret säga att INBOX inte bevakas")
+@then("the response should say that INBOX is not watched")
 def says_not_watching(env):
     assert env.result["watching"] is False
     assert env.result["source"] == "imap"
 
 
-@then("ska svaret ha tiden för senaste händelsen")
+@then("the response should have the time of the latest event")
 def has_last_event(env):
     assert env.result["last_event"] and "T" in env.result["last_event"]
 
 
-@then(parsers.parse('ska anteckningen nämna "{text}"'))
+@then(parsers.parse('the note should mention "{text}"'))
 def note_mentions(env, text):
     assert text in (env.result["note"] or ""), env.result
 
 
-@then("ska Bridge bara ha fått hämtningar med BODY.PEEK")
+@then("Bridge should only have received fetches with BODY.PEEK")
 def only_peek(env):
     fetches = env.fake.fetch_lines()
     assert fetches
@@ -209,35 +208,35 @@ def only_peek(env):
         assert "BODY[" not in line.upper() or "BODY.PEEK[" in line.upper(), line
 
 
-@then("ska inget mejl i INBOX vara markerat som läst")
+@then("no email in INBOX should be marked as read")
 def none_read(env):
     assert all("\\Seen" not in m.flags for m in env.fake.boxes["INBOX"].messages)
 
 
-@then("ska väntan inte ha gått ut")
+@then("the wait should not have timed out")
 def not_timed_out(env):
     assert env.result["timed_out"] is False
 
 
-@then("ska väntan ha gått ut")
+@then("the wait should have timed out")
 def timed_out(env):
     assert env.result["timed_out"] is True
 
 
-@then(parsers.parse("ska väntan ha tagit under {seconds:d} sekunder"))
+@then(parsers.parse("the wait should have taken under {seconds:d} seconds"))
 def quick(env, seconds):
     assert env.elapsed < seconds
 
 
-@then("ska listningen ha blivit klar medan väntan pågick")
+@then("the listing should have finished while the wait was going on")
 def listed_during_wait(env):
     assert env.list_done_at < env.wait_done_at - 1
     assert env.result["timed_out"] is True
 
 
-@then("ska anropet avvisas utan att Bridge kontaktas")
+@then("the call should be rejected without Bridge being contacted")
 def rejected(env):
     assert sdk.wire(env.result).get("isError")
     assert "timeout_seconds" in text_of(env.result)
-    # client_session gör bool(imap); inga andra anrop får ha skett
+    # client_session does bool(imap); no other calls may have happened
     assert [c for c in env.imap_mock.mock_calls if c[0] != "__bool__"] == []

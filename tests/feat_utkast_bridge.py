@@ -1,9 +1,9 @@
-"""Låtsas-Bridge med riktiga meddelanden för utkasttesterna (feat-utkast).
+"""A fake Bridge with real messages for the draft tests (feat-utkast).
 
-Den riktiga IMAPClient används; bara aioimaplib-anslutningen byts ut. Varje
-mapp håller UID → (råa bytes, flaggor), så att APPEND, UID FETCH BODY.PEEK[],
-SEARCH HEADER Message-ID, UID STORE, UID EXPUNGE och UID MOVE beter sig som mot Bridge
-(Drafts: EXPUNGE raderar permanent). Alla kommandon loggas i ordning.
+The real IMAPClient is used; only the aioimaplib connection is replaced. Every
+mailbox holds UID → (raw bytes, flags), so that APPEND, UID FETCH BODY.PEEK[],
+SEARCH HEADER Message-ID, UID STORE, UID EXPUNGE and UID MOVE behave as against Bridge
+(Drafts: EXPUNGE deletes permanently). All commands are logged in order.
 """
 from __future__ import annotations
 
@@ -39,9 +39,9 @@ class FakeDraftsBridge:
         self.next_uid: dict[str, int] = {name: 1 for name in self.mailboxes}
         self.selected: str | None = None
         self.commands: list[tuple] = []
-        # Kommandon (versaler, t.ex. "APPEND" eller "EXPUNGE") som ska få NO
+        # Commands (upper case, e.g. "APPEND" or "EXPUNGE") that are to get NO
         self.refuse: dict[str, str] = {}
-        # Bridge annonserar UIDPLUS och svarar med APPENDUID; kan stängas av
+        # Bridge advertises UIDPLUS and answers with APPENDUID; can be switched off
         self.appenduid = True
 
         client = AsyncMock()
@@ -56,7 +56,7 @@ class FakeDraftsBridge:
         client.protocol.state = "SELECTED"
         self.client = client
 
-    # --- hjälpare för testerna -------------------------------------------
+    # --- helpers for the tests -------------------------------------------
     def add(self, mailbox: str, raw: bytes, flags: tuple[str, ...] = ()) -> str:
         uid = self.next_uid[mailbox]
         self.next_uid[mailbox] += 1
@@ -131,7 +131,7 @@ class FakeDraftsBridge:
         if cmd == "FETCH":
             uid = int(args[0])
             if uid not in box:
-                return _ok(b"FETCH completed")  # Bridge: OK utan data
+                return _ok(b"FETCH completed")  # Bridge: OK without data
             seq = self._ordered().index(uid) + 1
             if "BODY.PEEK[]" in args[1]:
                 raw = box[uid]["raw"]

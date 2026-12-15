@@ -1,15 +1,15 @@
-"""En minimal IMAP-server över TCP som stänger anslutningen på beställning.
+"""A minimal IMAP server over TCP that closes the connection on request.
 
-Används för att visa vad som händer när Bridge startas om mitt i ett anrop:
-efter ett visst kommandos svar ("after") eller i stället för svaret ("instead").
-Bara den första anslutningen bryts; nästa anslutning beter sig normalt.
+Used to show what happens when Bridge is restarted in the middle of a call:
+after a given command's response ("after") or instead of the response ("instead").
+Only the first connection is broken; the next connection behaves normally.
 """
 import asyncio
 
 
 class DroppingBridge:
     def __init__(self, command: str, when: str = "after") -> None:
-        self.command = command          # t.ex. "SEARCH" eller "UID STORE"
+        self.command = command          # e.g. "SEARCH" or "UID STORE"
         self.when = when                # "after" | "instead"
         self.connections = 0
         self.port: int | None = None

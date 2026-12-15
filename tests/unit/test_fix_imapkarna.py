@@ -1,4 +1,4 @@
-"""Enhetstester för IMAP-anslutningens livscykel: SELECT, LOGIN, timeouter och återanslutning."""
+"""Unit tests for the IMAP connection's life cycle: SELECT, LOGIN, timeouts and reconnection."""
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -12,7 +12,7 @@ OK = SimpleNamespace(result="OK", lines=[])
 
 
 def _mock_imap(state: str = "SELECTED") -> AsyncMock:
-    """En aioimaplib.IMAP4-attrapp: asynkrona kommandon, synkront protokoll (tillstånd, transport)."""
+    """An aioimaplib.IMAP4 fake: asynchronous commands, a synchronous protocol (state, transport)."""
     m = AsyncMock()
     m.select.return_value = OK
     m.protocol = MagicMock()
@@ -44,7 +44,7 @@ SELECTING_CALLS = [
 
 
 # ---------------------------------------------------------------------------
-# K6: SELECT-svaret måste kontrolleras
+# K6: the SELECT response must be checked
 # ---------------------------------------------------------------------------
 class TestSelectChecked:
     @pytest.mark.asyncio
@@ -63,7 +63,7 @@ class TestSelectChecked:
 
     @pytest.mark.asyncio
     async def test_failed_select_discards_connection(self, client):
-        """Bridge står kvar i förra mappen efter NO; anslutningen får inte återanvändas."""
+        """Bridge stays in the previous mailbox after NO; the connection must not be reused."""
         imap = client._client
         imap.select.return_value = SimpleNamespace(result="NO", lines=[b"no such mailbox"])
 
@@ -76,7 +76,7 @@ class TestSelectChecked:
     @pytest.mark.asyncio
     async def test_successful_select_keeps_connection(self, client):
         imap = client._client
-        # delete_message kontrollerar att UID:t finns innan UID MOVE
+        # delete_message checks that the UID exists before UID MOVE
         imap.uid.return_value = SimpleNamespace(result="OK", lines=[b"1 FETCH (UID 1)"])
         await client.delete_message("INBOX", "1")
         assert client._client is imap
@@ -84,7 +84,7 @@ class TestSelectChecked:
 
 
 # ---------------------------------------------------------------------------
-# lifecycle-nonauth: en misslyckad inloggning får inte låsa klienten
+# lifecycle-nonauth: a failed login must not lock the client
 # ---------------------------------------------------------------------------
 class TestLoginLifecycle:
     @pytest.fixture
@@ -130,7 +130,7 @@ class TestLoginLifecycle:
 
     @pytest.mark.asyncio
     async def test_ensure_connected_replaces_unauthenticated_client(self, client):
-        """NOOP är tillåtet i NONAUTH, så NOOP ensam kan inte avgöra att klienten är frisk."""
+        """NOOP is allowed in NONAUTH, so NOOP alone cannot tell that the client is healthy."""
         old = _mock_imap(state="NONAUTH")
         client._client = old
         new = _mock_imap(state="AUTH")
@@ -142,14 +142,14 @@ class TestLoginLifecycle:
 
 
 # ---------------------------------------------------------------------------
-# uid-no-timeout: UID STORE/COPY/EXPUNGE får inte hänga med låset taget
+# uid-no-timeout: UID STORE/COPY/EXPUNGE must not hang with the lock taken
 # ---------------------------------------------------------------------------
 async def _never_answers(*_args, **_kwargs):
     await asyncio.Event().wait()
 
 
-# (metod, argument, kommandot som hänger, kommandot felet ska nämna). UID-kontrollen
-# (UID FETCH) svarar, så att det verkligen är skrivkommandot som hänger (T2).
+# (method, arguments, the command that hangs, the command the error is to name). The UID check
+# (UID FETCH) answers, so that it really is the writing command that hangs (T2).
 UID_WRITING_CALLS = [
     ("set_flags", ("INBOX", "1", r"(\Seen)", True), "store", "UID STORE"),
     ("move_message", ("INBOX", "1", "Archive"), "move", "UID MOVE"),
@@ -188,7 +188,7 @@ class TestUidTimeout:
 
     @pytest.mark.asyncio
     async def test_cancelled_operation_discards_connection(self, client):
-        """aioimaplib rensar inte hängande kommandon vid avbrott; anslutningen är då oanvändbar."""
+        """aioimaplib does not clear hanging commands on a cancellation; the connection is then unusable."""
         imap = client._client
         hanging = asyncio.Event()
 
@@ -198,10 +198,10 @@ class TestUidTimeout:
 
         imap.uid.side_effect = never_answers
         task = asyncio.ensure_future(client.set_flags("INBOX", "1", r"(\Seen)", True))
-        # Avbryt först när kommandot verkligen hänger. Med en fast väntetid kunde
-        # avbrottet på en långsam maskin komma samtidigt som NOOP svarade, och då
-        # sväljer asyncio.wait_for i Python < 3.12 det (bpo-42130): operationen
-        # körde vidare och föll efter uid_timeout (30 s) med TimeoutError.
+        # Cancel only when the command really hangs. With a fixed wait the
+        # cancellation could on a slow machine arrive at the same time as NOOP answered, and then
+        # asyncio.wait_for in Python < 3.12 swallows it (bpo-42130): the operation
+        # carried on and failed after uid_timeout (30 s) with TimeoutError.
         await hanging.wait()
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
@@ -218,7 +218,7 @@ class TestUidTimeout:
 
 
 # ---------------------------------------------------------------------------
-# reconnect-leak: den gamla anslutningen ska stängas
+# reconnect-leak: the old connection must be closed
 # ---------------------------------------------------------------------------
 class TestNoLeakedConnections:
     @pytest.mark.asyncio
@@ -249,7 +249,7 @@ class TestNoLeakedConnections:
 
 
 # ---------------------------------------------------------------------------
-# bridge-down-ux: tydligt fel direkt, och död anslutning upptäcks utan NOOP
+# bridge-down-ux: a clear error at once, and a dead connection is detected without NOOP
 # ---------------------------------------------------------------------------
 class TestBridgeDown:
     @pytest.mark.asyncio
@@ -301,7 +301,7 @@ class TestBridgeDown:
 
 
 # ---------------------------------------------------------------------------
-# silent-not-found: STATUS och SEARCH ska inte dölja fel
+# silent-not-found: STATUS and SEARCH must not hide errors
 # ---------------------------------------------------------------------------
 class TestNoSilentFailures:
     @pytest.mark.asyncio
@@ -335,7 +335,7 @@ class TestNoSilentFailures:
 
 
 # ---------------------------------------------------------------------------
-# Tillståndskontrollen återansluter bara i kända ej inloggade tillstånd
+# The state check reconnects only in known not-logged-in states
 # ---------------------------------------------------------------------------
 class TestStateCheck:
     @pytest.mark.asyncio
@@ -351,7 +351,7 @@ class TestStateCheck:
 
     @pytest.mark.asyncio
     async def test_unknown_state_does_not_open_a_new_connection(self, settings):
-        """En attrapp utan modellerat tillstånd får inte leda till en riktig anslutning mot Bridge."""
+        """A fake without a modelled state must not lead to a real connection to Bridge."""
         imap = IMAPClient(settings)
         imap._client = AsyncMock()
         with patch("protonmail_mcp.imap_client.aioimaplib.IMAP4") as ctor:

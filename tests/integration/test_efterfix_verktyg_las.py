@@ -1,9 +1,9 @@
-"""Läs-endast-integrationstester för kontrakten från buggfasen (efterfix-verktyg).
+"""Read-only integration tests for the contracts from the bug phase (efterfix-verktyg).
 
-Bara LIST, STATUS, SELECT, SEARCH och FETCH (BODY.PEEK/FLAGS) — inget test
-här ändrar flaggor, flyttar, raderar, skapar mappar eller skickar mejl.
+Only LIST, STATUS, SELECT, SEARCH and FETCH (BODY.PEEK/FLAGS) — no test
+here changes flags, moves, deletes, creates folders or sends email.
 
-Kör: uv run pytest tests/integration/test_efterfix_verktyg_las.py -m integration
+Run: uv run pytest tests/integration/test_efterfix_verktyg_las.py -m integration
 """
 import re
 import uuid
@@ -16,19 +16,19 @@ from protonmail_mcp.tools.messages import get_email_headers
 
 pytestmark = [pytest.mark.integration]
 
-# Unikt namn som säkert inte finns. Bara läsning: SELECT/STATUS på det skapar inget.
+# A unique name that certainly does not exist. Only reading: SELECT/STATUS on it creates nothing.
 MISSING = f"Folders/efterfix-finns-inte-{uuid.uuid4().hex[:12]}"
 _SWEDISH_WORD_RE = re.compile(r"\w*[åäöÅÄÖ]\w*")
 
 
 async def test_select_of_missing_mailbox_raises(imap_client):
-    """K6: SELECT av en mapp som inte finns ger fel, inte en tom lista."""
+    """K6: SELECT of a mailbox that does not exist gives an error, not an empty list."""
     with pytest.raises(ValueError, match="finns inte"):
         await imap_client.list_messages(MISSING, page=1, page_size=1)
 
 
 async def test_client_recovers_after_failed_select(imap_client):
-    """Efter ett misslyckat SELECT kastas anslutningen; nästa läsning går ändå."""
+    """After a failed SELECT the connection is discarded; the next read still works."""
     with pytest.raises(ValueError):
         await imap_client.list_messages(MISSING, page=1, page_size=1)
     result = await imap_client.list_messages("INBOX", page=1, page_size=1)
@@ -36,13 +36,13 @@ async def test_client_recovers_after_failed_select(imap_client):
 
 
 async def test_status_of_missing_mailbox_raises(imap_client):
-    """STATUS som Bridge svarar NO på ger fel, inte {messages: 0, unseen: 0}."""
+    """A STATUS that Bridge answers NO to gives an error, not {messages: 0, unseen: 0}."""
     with pytest.raises(ValueError, match="finns inte"):
         await imap_client.get_mailbox_status(MISSING)
 
 
 async def test_list_mailboxes_entries_have_contract_keys(imap_client):
-    """Varje mapp har name, type, selectable och special_use."""
+    """Every mailbox has name, type, selectable and special_use."""
     mailboxes = await imap_client.list_mailboxes()
     assert mailboxes
     for mb in mailboxes:
@@ -53,7 +53,7 @@ async def test_list_mailboxes_entries_have_contract_keys(imap_client):
 
 
 async def test_search_with_swedish_characters_finds_known_subject(imap_client):
-    """Ett ord med åäö ur ett ämne i INBOX ger träff på just det brevet."""
+    """A word with åäö from a subject in INBOX gives a hit on exactly that email."""
     known = None
     for page in (1, 2, 3):
         listing = await imap_client.list_messages("INBOX", page=page, page_size=100)
@@ -77,7 +77,7 @@ async def test_search_with_swedish_characters_finds_known_subject(imap_client):
 
 
 async def test_get_email_headers_uses_underscore_keys(imap_client):
-    """K6 (verktygslagret): headers har message_id/reply_to som get_email."""
+    """K6 (the tool layer): headers have message_id/reply_to like get_email."""
     listing = await imap_client.list_messages("INBOX", page=1, page_size=1)
     if not listing["messages"]:
         pytest.skip("INBOX är tom")

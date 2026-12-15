@@ -1,4 +1,4 @@
-"""BDD: väntan efter Code=2501 håller inte IMAP-låset (G5K-4)."""
+"""BDD: the wait after Code=2501 does not hold the IMAP lock (G5K-4)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -12,7 +12,7 @@ scenarios("efterfix_slut_las.feature")
 
 
 @given(parsers.parse(
-    'att Bridge svarar NO med Code=2501 på permanent radering i "{mailbox}" och mejlen blir kvar'
+    'Bridge answers NO with Code=2501 to permanent deletion in "{mailbox}" and the emails remain'
 ))
 def no_and_stays(bridge, mailbox, monkeypatch):
     monkeypatch.setattr(imap_client, "_GONE_TIMEOUT", 1.0)
@@ -21,7 +21,7 @@ def no_and_stays(bridge, mailbox, monkeypatch):
 
 
 @when(parsers.parse(
-    'jag raderar UID-listan "{uids}" i "{mailbox}" permanent och samtidigt markerar UID "{uid}" i "{other}" som läst'
+    'I delete the UID list "{uids}" in "{mailbox}" permanently and at the same time mark UID "{uid}" in "{other}" as read'
 ))
 def delete_and_mark(mock_ctx, bridge, uids, mailbox, uid, other):
     async def both():
@@ -37,7 +37,7 @@ def delete_and_mark(mock_ctx, bridge, uids, mailbox, uid, other):
     bridge.result = asyncio.run(both())
 
 
-@then("ska markeringen ha svarat medan raderingen fortfarande väntade")
+@then("the flag change should have answered while the deletion was still waiting")
 def marked_while_waiting(bridge):
     assert bridge.mark_done_while_waiting
     assert "\\Seen" in bridge.messages["<b@x>"]["flags"]

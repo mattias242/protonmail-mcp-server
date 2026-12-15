@@ -1,11 +1,11 @@
-Feature: En session som kopplar ner glöms direkt
-  Som drift av MCP-servern
-  vill jag att prenumerationerna för en klient som kopplat ner tas bort när sessionen stängs
-  och inte först när nästa notis till den misslyckas
-  eftersom en server som körs länge annars samlar på sig döda sessioner.
+Feature: A session that disconnects is forgotten at once
+  As the operator of the MCP server
+  I want the subscriptions of a client that has disconnected to be removed when the session closes
+  and not only when the next notification to it fails
+  since a long-running server otherwise accumulates dead sessions.
 
-  Scenario: Registret är tomt innan någon notis har skickats
-    Given att en riktig klientsession prenumererar på "mailbox://INBOX" och "email://INBOX/42"
-    When klienten kopplar ner
-    Then ska ingen session finnas kvar i prenumerationsregistret
-    And ska ingen notis ha skickats
+  Scenario: The registry is empty before any notification has been sent
+    Given a real client session subscribes to "mailbox://INBOX" and "email://INBOX/42"
+    When the client disconnects
+    Then no session should remain in the subscription registry
+    And no notification should have been sent

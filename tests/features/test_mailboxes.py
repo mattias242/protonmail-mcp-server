@@ -1,4 +1,4 @@
-"""BDD-tester för att lista brevlådor."""
+"""BDD tests for listing mailboxes."""
 import asyncio
 
 from pytest_bdd import scenarios, given, when, then
@@ -8,12 +8,12 @@ from protonmail_mcp.tools.mailboxes import list_mailboxes
 scenarios("mailboxes.feature")
 
 
-@given("att jag är ansluten till IMAP-servern", target_fixture="mock_ctx")
+@given("I am connected to the IMAP server", target_fixture="mock_ctx")
 def connected_imap(mock_ctx):
     return mock_ctx
 
 
-@when("jag anropar list_mailboxes", target_fixture="result")
+@when("I call list_mailboxes", target_fixture="result")
 def call_list_mailboxes(mock_ctx):
     mock_ctx.request_context.lifespan_context.imap.list_mailboxes.return_value = [
         {"name": "INBOX"},
@@ -23,13 +23,13 @@ def call_list_mailboxes(mock_ctx):
     return asyncio.run(list_mailboxes(mock_ctx))
 
 
-@then("ska resultatet vara en lista med brevlådor")
+@then("the result should be a list of mailboxes")
 def result_is_list(result):
     assert isinstance(result, list)
     assert len(result) > 0
 
 
-@then("varje brevlåda ska ha ett namn")
+@then("every mailbox should have a name")
 def each_mailbox_has_name(result):
     for mailbox in result:
         assert "name" in mailbox

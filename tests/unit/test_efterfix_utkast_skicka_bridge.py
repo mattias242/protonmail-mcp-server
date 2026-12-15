@@ -1,4 +1,4 @@
-"""Enhetstester: send_draft räknar med att Bridge själv tar bort skickade utkast (K2)."""
+"""Unit tests: send_draft expects Bridge itself to remove sent drafts (K2)."""
 import email
 import email.policy
 from types import SimpleNamespace
@@ -96,7 +96,7 @@ class TestSendDraftAfterSend:
 
     @pytest.mark.asyncio
     async def test_failed_delete_of_other_draft_still_warns(self, monkeypatch):
-        # Bara utkastets EGET interna id får Bridge att ta bort det
+        # Only the draft's OWN internal id makes Bridge remove it
         raw = PROTON_DRAFT.replace(b"<abc==@protonmail.internalid>", b"<annat@protonmail.internalid>")
         monkeypatch.setattr(drafts.imap_drafts, "remove_sent_draft",
                             AsyncMock(side_effect=ValueError("NO")))

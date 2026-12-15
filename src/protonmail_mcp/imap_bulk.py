@@ -1,9 +1,9 @@
-"""Gemensamt för IMAP-operationer på flera UID:n i samma mapp.
+"""Shared code for IMAP operations on several UIDs in the same mailbox.
 
-Resultatet har formen {"ok": [uid, ...], "failed": [{"uid": ..., "error": ...}]},
-med UID:na i den ordning de angavs. Formatfel (ogiltigt UID, för många UID:n)
-ger ValueError för hela anropet innan Bridge kontaktas; fel som gäller ett
-enskilt mejl (finns inte, Bridge nekar) hamnar i "failed".
+The result has the form {"ok": [uid, ...], "failed": [{"uid": ..., "error": ...}]},
+with the UIDs in the order they were given. Format errors (invalid UID, too many
+UIDs) give a ValueError for the whole call before Bridge is contacted; errors that
+concern a single email (does not exist, Bridge refuses) end up in "failed".
 """
 import asyncio
 import logging
@@ -34,14 +34,14 @@ logger = logging.getLogger(__name__)
 
 MAX_UIDS = 100
 
-# Fel som ett "bästa försök"-steg fångar: Bridge nekar (ValueError), timeout
-# (TimeoutError är ett OSError), bruten anslutning och aioimaplib:s egna fel.
-# Allt utom ValueError lämnar protokollet i okänt läge: kasta anslutningen.
+# Errors that a "best effort" step catches: Bridge refuses (ValueError), timeout
+# (TimeoutError is an OSError), broken connection and aioimaplib's own errors.
+# Everything except ValueError leaves the protocol in an unknown state: discard the connection.
 BEST_EFFORT_ERRORS = (ValueError, OSError, aioimaplib.AioImapException)
 
 
 def drop_connection_after(imap: IMAPClient, exc: BaseException) -> str:
-    """Kastar anslutningen efter ett fel som inte är ValueError; returnerar felet som text."""
+    """Discard the connection after an error that is not a ValueError; return the error as text."""
     if not isinstance(exc, ValueError):
         imap._discard_connection()
     return str(exc) or type(exc).__name__
@@ -50,7 +50,7 @@ BulkResult = dict[str, Any]
 
 
 def validate_uids(uids: list[str]) -> list[str]:
-    """Validerar varje UID och tar bort dubbletter (första förekomsten behålls)."""
+    """Validate every UID and remove duplicates (the first occurrence is kept)."""
     if not uids:
         raise ValueError(i18n.t('Ange minst ett UID'))
     if len(uids) > MAX_UIDS:
@@ -68,8 +68,8 @@ def validate_uids(uids: list[str]) -> list[str]:
 
 
 def _strict_uid(uid) -> str:
-    # isascii/isdigit utöver _validate_uid: UID:na sätts ihop till ett UID-set,
-    # så ett avslutande radbyte eller en Unicode-siffra får inte slinka igenom
+    # isascii/isdigit on top of _validate_uid: the UIDs are joined into a UID set,
+    # so a trailing line break or a Unicode digit must not slip through
     if not (isinstance(uid, str) and uid.isascii() and uid.isdigit()):
         raise ValueError(i18n.t(
                 'Ogiltigt UID: {uid!r} — måste vara ett heltal',
@@ -79,7 +79,7 @@ def _strict_uid(uid) -> str:
 
 
 def uid_set(uids: list[str]) -> str:
-    """UID-set för ett IMAP-kommando, t.ex. "1,5,9". Varje UID valideras igen."""
+    """UID set for an IMAP command, e.g. "1,5,9". Every UID is validated again."""
     if not uids:
         raise ValueError(i18n.t('Tomt UID-set'))
     return ",".join(_strict_uid(uid) for uid in uids)
@@ -93,7 +93,7 @@ def missing_error(uid: str, mailbox: str) -> str:
 
 
 def result(uids: list[str], ok: list[str], failed: list[dict[str, str]]) -> BulkResult:
-    """Sorterar ok och failed i samma ordning som uids."""
+    """Sort ok and failed in the same order as uids."""
     order = {uid: i for i, uid in enumerate(uids)}
     return {
         "ok": sorted(set(ok), key=order.__getitem__),
@@ -102,18 +102,18 @@ def result(uids: list[str], ok: list[str], failed: list[dict[str, str]]) -> Bulk
 
 
 def single(res: BulkResult) -> bool:
-    """Returform för ett enskilt UID: True, eller ValueError med felet."""
+    """The return form for a single UID: True, or ValueError with the error."""
     if res["failed"]:
         raise ValueError(res["failed"][0]["error"])
     return True
 
 
 async def existing_uids(imap: IMAPClient, mailbox: str, uids: list[str]) -> tuple[list[str], list[dict[str, str]]]:
-    """Delar upp UID:na i de som finns i den valda mappen och de som saknas.
+    """Split the UIDs into those that exist in the selected mailbox and those that are missing.
 
-    Bridge svarar OK på UID STORE/COPY/MOVE/EXPUNGE även för UID:n som inte
-    finns, så utan kontrollen skulle de rapporteras som lyckade. Ett nekat
-    FETCH ger ValueError för hela anropet — då har inget skrivits.
+    Bridge answers OK to UID STORE/COPY/MOVE/EXPUNGE even for UIDs that do not
+    exist, so without the check they would be reported as successful. A refused
+    FETCH gives ValueError for the whole call — then nothing has been written.
     """
     resp = await imap._uid("fetch", uid_set(uids), "(UID)")
     _require_ok(resp, i18n.t('Kontrollen av UID:n i {mailbox}', mailbox=mailbox))
@@ -138,11 +138,11 @@ def _failure(what: str, resp) -> str:
 async def _split_after_failure(
     imap: IMAPClient, mailbox: str, uids: list[str], error: str
 ) -> tuple[list[str], list[dict[str, str]]]:
-    """Efter ett nekat MOVE/EXPUNGE: de UID:n som är kvar i mappen misslyckades.
+    """After a refused MOVE/EXPUNGE: the UIDs that are still in the mailbox failed.
 
-    Bridge kan ha hunnit genomföra en del av kommandot; de UID:n som inte
-    längre finns i mappen räknas som klara. Går det inte att kontrollera
-    räknas alla som misslyckade.
+    Bridge may have carried out part of the command; the UIDs that are no
+    longer in the mailbox count as done. If it cannot be checked, all count
+    as failed.
     """
     try:
         left, _ = await existing_uids(imap, mailbox, uids)
@@ -155,7 +155,7 @@ async def _split_after_failure(
 async def store_flags(
     imap: IMAPClient, mailbox: str, uids: list[str], flags: str, add: bool, what: str
 ) -> BulkResult:
-    """UID STORE ±FLAGS på de UID:n som finns i mailbox, i ett kommando. Kräver låset."""
+    """UID STORE ±FLAGS on the UIDs that exist in mailbox, in one command. Requires the lock."""
     uids = validate_uids(uids)
     _quote_mailbox(mailbox)
     await imap._ensure_connected()
@@ -174,30 +174,31 @@ async def store_flags(
 @_serialized
 @policy.write_operation("set_flags")
 async def set_flags(imap: IMAPClient, mailbox: str, uids: list[str], flags: str, add: bool) -> BulkResult:
-    """Sätter eller tar bort flaggor (t.ex. \\Seen) på flera mejl i samma mapp."""
+    """Set or remove flags (e.g. \\Seen) on several emails in the same mailbox."""
     return await store_flags(imap, mailbox, uids, flags, add, i18n.t('Ändringen av flaggorna'))
 
 
 async def already_in_target(
     imap: IMAPClient, mailbox: str, uids: list[str], target: str
 ) -> tuple[list[str], list[dict[str, str]]]:
-    """(UID:n vars mejl redan ligger i target, failed för UID:n där det inte går att avgöra).
+    """(UIDs whose email is already in target, failed for UIDs where it cannot be decided).
 
-    uids finns i den valda mappen mailbox. Gäller bara när target är Trash
-    eller Drafts: flyttas ett mejl dit som redan ligger där tar Bridge (gluon)
-    först bort det därifrån, och Proton svarar sedan "Message does not exist"
-    (Code=2501) — mejlet är då raderat permanent. Det händer live med ett mejl
-    till sig själv, som är ETT Proton-mejl med både Inbox och Sent: efter att
-    INBOX-kopian flyttats till Trash visar Bridges Sent-vy det i 20–40 s till
-    (händelsehämtningen).
+    uids exist in the selected mailbox mailbox. Only applies when target is Trash
+    or Drafts: if an email is moved there that is already there, Bridge (gluon)
+    first removes it from there, and Proton then answers "Message does not exist"
+    (Code=2501) — the email is then permanently deleted. It happens live with an
+    email to yourself, which is ONE Proton email with both Inbox and Sent: after
+    the INBOX copy has been moved to Trash, Bridge's Sent view shows it for
+    another 20–40 s (the event fetch).
 
-    Mejlen känns igen på X-Pm-Internal-Id (Protons mejl-id), med Message-ID,
-    tid och storlek som reserv när id:t saknas (imap_labels._find_in_label).
-    Fail-closed åt båda håll: finns flera mejl i target som inte går att
-    skilja från källan flyttas mejlet inte, men det räknas inte heller som
-    klart — det hamnar i failed med en förklaring. UID:n som saknar både id
-    och Message-ID kontrolleras inte. Mappen mailbox är vald igen efteråt.
-    Ett nekat FETCH eller SEARCH ger ValueError — då har inget skrivits.
+    The emails are recognised by X-Pm-Internal-Id (Proton's email id), with
+    Message-ID, time and size as a fallback when the id is missing
+    (imap_labels._find_in_label). Fail-closed both ways: if there are several
+    emails in target that cannot be told apart from the source, the email is not
+    moved, but it does not count as done either — it ends up in failed with an
+    explanation. UIDs that lack both id and Message-ID are not checked. The
+    mailbox mailbox is selected again afterwards. A refused FETCH or SEARCH
+    gives ValueError — then nothing has been written.
     """
     if _mailbox_key(target) not in _READD_DELETES or not uids:
         return [], []
@@ -223,7 +224,7 @@ async def already_in_target(
 
 
 def already_there_note(uids: list[str], mailbox: str, target: str) -> str:
-    """Förklaringen i svaret när mejl redan låg i target och lämnades orörda."""
+    """The explanation in the answer when emails were already in target and left untouched."""
     where = "papperskorgen (Trash)" if _mailbox_key(target) == "trash" else target
     which = "det" if len(uids) == 1 else "dem"
     return (
@@ -263,7 +264,7 @@ async def _move_found(imap: IMAPClient, mailbox: str, uids: list[str], target: s
 @_serialized
 @policy.write_operation("move", destructive=True)
 async def move(imap: IMAPClient, mailbox: str, uids: list[str], target: str) -> BulkResult:
-    """Flyttar flera mejl med ett UID MOVE. Samma vakter som move_message, för alla UID:n."""
+    """Move several emails with one UID MOVE. The same guards as move_message, for every UID."""
     uids = validate_uids(uids)
     _quote_mailbox(mailbox)
     _quote_mailbox(target)
@@ -274,11 +275,11 @@ async def move(imap: IMAPClient, mailbox: str, uids: list[str], target: str) -> 
 @_serialized
 @policy.write_operation("delete", destructive=True)
 async def delete(imap: IMAPClient, mailbox: str, uids: list[str], permanent: bool = False) -> BulkResult:
-    """Flyttar flera mejl till Trash, eller raderar dem permanent ur Trash/Drafts.
+    """Move several emails to Trash, or delete them permanently from Trash/Drafts.
 
-    Samma vakter och texter som IMAPClient.delete_message. Permanent radering
-    görs med UID STORE \\Deleted + UID EXPUNGE på just de UID:na, aldrig med
-    EXPUNGE på hela mappen.
+    The same guards and texts as IMAPClient.delete_message. Permanent deletion
+    is done with UID STORE \\Deleted + UID EXPUNGE on exactly those UIDs, never
+    with EXPUNGE on the whole mailbox.
     """
     uids = validate_uids(uids)
     _quote_mailbox(mailbox)
@@ -309,9 +310,9 @@ async def delete(imap: IMAPClient, mailbox: str, uids: list[str], permanent: boo
     return result(uids, ok, failed)
 
 
-# Bridges svar när Proton-API:t säger "Message does not exist" (go-proton-api,
-# UnlabelMessages). Live kom det för en hel omgång permanenta raderingar i
-# Trash, och mejlen försvann ändå ur Trash vid Bridges nästa händelsehämtning.
+# Bridge's answer when the Proton API says "Message does not exist" (go-proton-api,
+# UnlabelMessages). Live it came for a whole batch of permanent deletions in
+# Trash, and the emails still disappeared from Trash at Bridge's next event fetch.
 _DOES_NOT_EXIST = "Code=2501"
 _FLAGS_RE = re.compile(r"FLAGS\s*\(([^)]*)\)", re.IGNORECASE)
 ALL_MAIL = "All Mail"
@@ -321,25 +322,27 @@ TRASH = "Trash"
 async def permanent_delete_found(
     imap: IMAPClient, mailbox: str, found: list[str], what: str
 ) -> tuple[list[str], list[dict[str, str]]]:
-    """UID STORE \\Deleted + UID EXPUNGE på found, som finns i den valda mappen (Trash/Drafts).
+    """UID STORE \\Deleted + UID EXPUNGE on found, which are in the selected mailbox (Trash/Drafts).
 
-    Returnerar (ok, failed). Nekar Bridge EXPUNGE tas \\Deleted bort igen och
-    det kontrolleras vilka UID:n som ändå är borta. Aldrig EXPUNGE utan UID.
+    Returns (ok, failed). If Bridge refuses EXPUNGE, \\Deleted is removed again
+    and it is checked which UIDs are gone anyway. Never EXPUNGE without a UID.
 
-    Är felet Code=2501 ("Message does not exist") har Bridge (connector.go)
-    gjort UnlabelMessages för hela omgången och avbrutit FÖRE DeleteMessage:
-    mejlet som redan var raderat i Proton ger felet, och alla andra mejl i
-    omgången — vanliga som utkast — tappar mappen men raderas inte. De blir
-    kvar i All Mail utan mapp. Därför: identiteten hämtas medan mejlen syns,
-    sedan väntas det högst imap_client._GONE_TIMEOUT sekunder tills de
-    försvunnit ur mappen (Bridge visar ändringen först efter nästa
-    händelsehämtning, var 20:e–40:e sekund), och ett försvunnet mejl räknas
-    som raderat först när det inte heller finns i All Mail. Ligger det kvar
-    där raderas det via Trash (_settle_vanished). Går det inte att avgöra
-    hamnar mejlet i failed med en förklaring, aldrig i ok.
+    If the error is Code=2501 ("Message does not exist"), Bridge (connector.go)
+    has done UnlabelMessages for the whole batch and stopped BEFORE DeleteMessage:
+    the email that was already deleted in Proton gives the error, and every other
+    email in the batch — ordinary ones as well as drafts — loses the folder but is
+    not deleted. They remain in All Mail without a folder. Therefore: the identity
+    is fetched while the emails are visible, then we wait at most
+    imap_client._GONE_TIMEOUT seconds until they have disappeared from the mailbox
+    (Bridge only shows the change after the next event fetch, every 20–40
+    seconds), and a vanished email only counts as deleted when it is not in All
+    Mail either. If it is still there it is deleted via Trash (_settle_vanished).
+    If it cannot be decided, the email ends up in failed with an explanation,
+    never in ok.
 
-    Kräver låset. Under väntan släpps det mellan kontrollerna (_wait_until_gone),
-    så att andra verktyg inte blockeras; anropet som helhet kan ändå ta ~50 s.
+    Requires the lock. During the wait it is released between the checks
+    (_wait_until_gone), so that other tools are not blocked; the call as a whole
+    can still take ~50 s.
     """
     targets = uid_set(found)
     resp = await imap._uid("store", targets, "+FLAGS", r"(\Deleted)")
@@ -348,7 +351,7 @@ async def permanent_delete_found(
     resp = await imap._uid("expunge", targets)
     if resp.result == "OK":
         return found, []
-    # Lämna inte \Deleted kvar: nästa EXPUNGE i mappen skulle annars ta mejlen
+    # Do not leave \Deleted behind: the next EXPUNGE in the mailbox would otherwise take the emails
     await imap._uid("store", targets, "-FLAGS", r"(\Deleted)")
     error = _failure(what, resp)
     if _DOES_NOT_EXIST not in _response_text(resp):
@@ -362,13 +365,13 @@ async def permanent_delete_found(
     return ok, failed + more
 
 
-# I felet från _split_after_failure när det inte gick att kontrollera mappen
+# In the error from _split_after_failure when the mailbox could not be checked
 _UNCHECKED = "kunde inte kontrollera vilka som genomfördes"
 
 
 async def _identities_for_check(imap: IMAPClient, mailbox: str, uids: list[str]) -> dict[str, dict] | str:
-    """Identiteten (imap_labels._parse_identities) för uids i vald mapp, eller felet som text."""
-    from .imap_labels import _fetch_identities_by_uid  # imap_labels bygger på den här modulen
+    """The identity (imap_labels._parse_identities) for uids in the selected mailbox, or the error as text."""
+    from .imap_labels import _fetch_identities_by_uid  # imap_labels builds on this module
 
     try:
         return await _fetch_identities_by_uid(imap, mailbox, uids)
@@ -379,16 +382,17 @@ async def _identities_for_check(imap: IMAPClient, mailbox: str, uids: list[str])
 async def _wait_until_gone(
     imap: IMAPClient, mailbox: str, uids: list[str], error: str
 ) -> tuple[list[str], list[dict[str, str]]]:
-    """Väntar tills UID:na inte längre finns i mailbox, högst _GONE_TIMEOUT sekunder.
+    """Wait until the UIDs are no longer in mailbox, at most _GONE_TIMEOUT seconds.
 
-    Kräver låset. Väntan mellan kontrollerna sker utan låset (_sleep_unlocked),
-    så att andra verktyg inte står still i upp till 45 s; varje kontroll görs
-    med låset. Mappen väljs om inför varje kontroll — ett annat anrop kan ha
-    valt en annan mapp, och Bridges köade ändringar syns först då. \\Deleted är
-    redan borttagen, så en EXPUNGE från ett annat anrop kan inte ta mejlen.
-    Returnerar (borta, failed med error för de som finns kvar).
+    Requires the lock. The wait between the checks happens without the lock
+    (_sleep_unlocked), so that other tools do not stand still for up to 45 s;
+    every check is made with the lock. The mailbox is selected again before each
+    check — another call may have selected another mailbox, and Bridge's queued
+    changes only show then. \\Deleted has already been removed, so an EXPUNGE
+    from another call cannot take the emails.
+    Returns (gone, failed with error for those that remain).
     """
-    from . import imap_client  # läses vid anropet, så att testerna kan korta tiderna
+    from . import imap_client  # read at call time, so that the tests can shorten the times
 
     timeout = imap_client._GONE_TIMEOUT
     deadline = time.monotonic() + timeout
@@ -411,11 +415,11 @@ async def _wait_until_gone(
 
 
 async def _sleep_unlocked(imap: IMAPClient, seconds: float) -> None:
-    """Sover utan klientens lås och har det igen efteråt. Kräver låset.
+    """Sleep without the client's lock and hold it again afterwards. Requires the lock.
 
-    Som get_thread, som tar låset per steg: ett anrop som bara väntar på
-    Bridge ska inte blockera andra verktyg. Avbryts väntan tas låset ändå
-    tillbaka innan avbrottet går vidare, så att _serialized släpper det.
+    Like get_thread, which takes the lock per step: a call that only waits for
+    Bridge should not block other tools. If the wait is cancelled, the lock is
+    still taken back before the cancellation propagates, so that _serialized releases it.
     """
     imap._lock.release()
     try:
@@ -436,13 +440,13 @@ def _maybe_in_all_mail(uid: str, mailbox: str, why: str) -> str:
 async def _settle_vanished(
     imap: IMAPClient, mailbox: str, vanished: list[str], identities: dict[str, dict] | str
 ) -> tuple[list[str], list[dict[str, str]]]:
-    """Avgör om mejlen som försvunnit ur mailbox efter Code=2501 verkligen är raderade.
+    """Decide whether the emails that vanished from mailbox after Code=2501 are really deleted.
 
-    Ett mejl är raderat när det inte heller finns i All Mail. Ligger det
-    kvar där (föräldralöst: live sågs det för ett utkast, och enligt Bridges
-    connector.go gäller det alla mejl i omgången) läggs det i Trash igen med
-    UID COPY från All Mail och raderas där med UID STORE \\Deleted + UID
-    EXPUNGE på just det UID:t (_delete_orphan). Returnerar (ok, failed).
+    An email is deleted when it is not in All Mail either. If it is still there
+    (orphaned: live it was seen for a draft, and per Bridge's connector.go it
+    applies to every email in the batch), it is put back in Trash with UID COPY
+    from All Mail and deleted there with UID STORE \\Deleted + UID EXPUNGE on
+    exactly that UID (_delete_orphan). Returns (ok, failed).
     """
     from .imap_labels import AMBIGUOUS, _find_in_label, searchable
 
@@ -464,7 +468,7 @@ async def _settle_vanished(
     if not sources:
         return [], failed
     try:
-        # Väntan kan ha kastat anslutningen (timeout) eller släppt låset
+        # The wait may have discarded the connection (timeout) or released the lock
         await imap._ensure_connected()
         await imap._select(ALL_MAIL)
         orphans, errors = await _find_in_label(imap, ALL_MAIL, sources)
@@ -488,8 +492,8 @@ async def _settle_vanished(
         try:
             problem = await _delete_orphan(imap, src_uid, all_mail_uid, sources[src_uid])
         except BEST_EFFORT_ERRORS as exc:
-            # Anslutningen kan vara borta (_select kastar den vid fel): sluta här
-            # och redovisa resten, men behåll det som redan är avgjort
+            # The connection may be gone (_select discards it on error): stop here
+            # and report the rest, but keep what has already been decided
             detail = drop_connection_after(imap, exc)
             logger.warning("Återställningen via Trash avbröts: %s", detail)
             why = (
@@ -513,10 +517,10 @@ async def _settle_vanished(
 
 
 async def _delete_orphan(imap: IMAPClient, src_uid: str, all_mail_uid: str, identity: dict) -> str | None:
-    """COPY från All Mail till Trash och permanent radering där. None om det gick."""
+    """COPY from All Mail to Trash and permanent deletion there. None if it worked."""
     from .imap_labels import _find_in_label
 
-    # Väljs om för varje mejl: förra varvet slutade i Trash
+    # Selected again for every email: the previous round ended in Trash
     await imap._select(ALL_MAIL)
     resp = await imap._uid("copy", uid_set([all_mail_uid]), _quote_mailbox(TRASH))
     if resp.result != "OK":

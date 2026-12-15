@@ -1,7 +1,7 @@
-"""Enhetstester får aldrig nå en riktig ProtonMail Bridge.
+"""Unit tests must never reach a real ProtonMail Bridge.
 
-En mock som av misstag faller igenom till en riktig anslutning ska ge ett
-tydligt fel, inte inloggningsförsök mot Bridge på den här maskinen.
+A mock that by mistake falls through to a real connection is to give a
+clear error, not login attempts against Bridge on this machine.
 """
 import asyncio
 

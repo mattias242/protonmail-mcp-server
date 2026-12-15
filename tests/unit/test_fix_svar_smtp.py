@@ -1,4 +1,4 @@
-"""Enhetstester för fix-svar: hur SMTPClient bygger och skickar meddelanden."""
+"""Unit tests for fix-svar: how SMTPClient builds and sends messages."""
 from __future__ import annotations
 
 import pytest
@@ -13,7 +13,7 @@ def _flat_headers(raw: bytes) -> str:
 
 
 # -------------------------------------------------------------------
-# B1: icke-ASCII-namn och IDN i adressheaders
+# B1: non-ASCII names and IDN in address headers
 # -------------------------------------------------------------------
 
 
@@ -28,7 +28,7 @@ async def test_non_ascii_display_name_in_to_is_encoded_per_word():
         ("Åsa Öberg", "asa@x.se"),
         ("Doe, John", "j@x.com"),
     ]
-    # Adressdelen ska stå okodad på tråden, bara namnet får vara encoded-word
+    # The address part is to be unencoded on the wire, only the name may be an encoded-word
     headers = _flat_headers(cap.raw)
     assert "<asa@x.se>" in headers
 
@@ -112,7 +112,7 @@ async def test_bcc_only_send_has_no_empty_to_on_the_wire():
 
 
 # -------------------------------------------------------------------
-# B9: Message-ID ska använda kontots domän, inte maskinens värdnamn
+# B9: the Message-ID is to use the account's domain, not the machine's host name
 # -------------------------------------------------------------------
 
 
@@ -139,7 +139,7 @@ async def test_sent_message_id_uses_settings_username_domain(monkeypatch):
 
 
 # -------------------------------------------------------------------
-# B7: längdgränsen för ämnet är bara en sanitetsgräns
+# B7: the length limit for the subject is only a sanity limit
 # -------------------------------------------------------------------
 
 
@@ -164,9 +164,9 @@ _WORDS = "möte på fredag åtgärd styrelse kvitto beställning ärende Götebo
 
 
 _FOLDING_VICTIMS = [
-    # tappar ett mellanslag med email.policy-foldern i CPython 3.10/3.11
+    # loses a space with the email.policy folder in CPython 3.10/3.11
     "ärende ärende på möte åtgärd skickad åtgärd åtgärd ärende återkoppling kvitto bes",
-    # får ett dubbelt mellanslag med email.policy-foldern i CPython 3.12
+    # gets a double space with the email.policy folder in CPython 3.12
     "Göteborg återkoppling kvitto ärende fredag möte kvitto fredag åtgärd",
 ]
 
@@ -181,16 +181,16 @@ _FOLDING_VICTIMS = [
     ids=lambda s: f"{len(s)}-tecken",
 )
 async def test_long_non_ascii_subject_keeps_its_spaces(subject):
-    """Ombrytningen i email.policy tappar eller dubblar mellanslag i långa
-    icke-ASCII-ämnen (CPython 3.10–3.12, men inte 3.14). Ämnet ska komma fram
-    exakt som det skickades."""
+    """The wrapping in email.policy loses or doubles spaces in long
+    non-ASCII subjects (CPython 3.10–3.12, but not 3.14). The subject is to arrive
+    exactly as it was sent."""
     with capture_smtp() as cap:
         await make_client().send_email(to="a@x.se", subject=subject, body="b")
     assert str(cap.parsed["Subject"]) == subject
 
 
 # -------------------------------------------------------------------
-# smtp-partial-refusal: delvis vägrade mottagare får inte sväljas
+# smtp-partial-refusal: partly refused recipients must not be swallowed
 # -------------------------------------------------------------------
 
 
@@ -207,7 +207,7 @@ async def test_partial_refusal_raises_with_refused_and_delivered():
     assert err.refused == {"bad@x.se": (550, "No such user")}
     assert err.delivered == ["ok@x.se", "ok2@x.se"]
     assert "bad@x.se" in str(err) and "550" in str(err)
-    # Mejlet har faktiskt skickats till de andra — det ska felet säga
+    # The email has in fact been sent to the others — the error is to say so
     assert len(cap.sent) == 1
 
 
@@ -229,8 +229,8 @@ async def test_partial_refusal_does_not_log_addresses(caplog):
                 await make_client().send_email(
                     to=["ok@x.se", "bad@x.se"], subject="s", body="b"
                 )
-    # Granskningsloggen (protonmail_mcp.audit) har adresserna avsiktligt;
-    # SMTP-klientens vanliga logg får inte ha dem
+    # The audit log (protonmail_mcp.audit) has the addresses deliberately;
+    # the SMTP client's ordinary log must not have them
     smtp_log = "\n".join(r.getMessage() for r in caplog.records if r.name == "protonmail_mcp.smtp_client")
     assert "bad@x.se" not in smtp_log
     assert "ok@x.se" not in smtp_log
@@ -244,8 +244,8 @@ async def test_full_acceptance_returns_true():
 
 
 # -------------------------------------------------------------------
-# Adressvalideringen får inte vara kvadratisk: vid svar kommer adresserna
-# ur originalets headers, som avsändaren styr
+# The address validation must not be quadratic: in replies the addresses come
+# from the original's headers, which the sender controls
 # -------------------------------------------------------------------
 
 
@@ -261,7 +261,7 @@ def test_email_validation_is_linear(make):
         with pytest.raises(ValueError):
             _validate_email_addr(addr)
 
-    # n mot 4n i stället för en absolut gräns, som föll på långsamma maskiner
+    # n against 4n instead of an absolute limit, which failed on slow machines
     assert_linear(validate, make, 12_500)
 
 

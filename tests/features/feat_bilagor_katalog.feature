@@ -1,100 +1,100 @@
-Feature: Bilagekatalogen skyddar filsystemet
-  Som användare som låter en AI-klient spara och skicka bilagor
-  vill jag att all filåtkomst stannar i en egen bilagekatalog
-  så att ett mejl eller en felaktig sökväg inte kan läsa eller skriva andra filer.
+Feature: The attachment directory protects the file system
+  As a user who lets an AI client save and send attachments
+  I want all file access to stay in an attachment directory of its own
+  so that an email or a wrong path cannot read or write other files.
 
-  Scenario: Katalogen skapas vid behov med rättigheter bara för ägaren
-    Given en bilagekatalog som inte finns ännu
-    When en bilaga sparas med filnamnet "faktura.pdf"
-    Then ska bilagekatalogen finnas med rättigheterna 700
-    And ska filen "faktura.pdf" finnas i bilagekatalogen
+  Scenario: The directory is created when needed with permissions for the owner only
+    Given an attachment directory that does not exist yet
+    When an attachment is saved with the file name "faktura.pdf"
+    Then the attachment directory should exist with mode 700
+    And the file "faktura.pdf" should exist in the attachment directory
 
-  Scenario: Avsändarens filnamn med sökväg saneras till ett rent filnamn
-    Given en tom bilagekatalog
-    When en bilaga sparas med filnamnet "../../.ssh/authorized_keys"
-    Then ska filen "authorized_keys" finnas i bilagekatalogen
-    And ska inget ha skrivits utanför bilagekatalogen
+  Scenario: The sender's file name with a path is sanitised to a clean file name
+    Given an empty attachment directory
+    When an attachment is saved with the file name "../../.ssh/authorized_keys"
+    Then the file "authorized_keys" should exist in the attachment directory
+    And nothing should have been written outside the attachment directory
 
-  Scenario: Avsändarens filnamn med Windows-sökväg saneras
-    Given en tom bilagekatalog
-    When en bilaga sparas med filnamnet "..\\..\\Windows\\evil.bat"
-    Then ska filen "evil.bat" finnas i bilagekatalogen
+  Scenario: The sender's file name with a Windows path is sanitised
+    Given an empty attachment directory
+    When an attachment is saved with the file name "..\\..\\Windows\\evil.bat"
+    Then the file "evil.bat" should exist in the attachment directory
 
-  Scenario: Kontrolltecken och riktningsmarkörer tas bort ur avsändarens filnamn
-    Given en tom bilagekatalog
-    When en bilaga sparas med filnamnet "rapport‮fdp.exe\n"
-    Then ska filen "rapportfdp.exe" finnas i bilagekatalogen
+  Scenario: Control characters and direction marks are removed from the sender's file name
+    Given an empty attachment directory
+    When an attachment is saved with the file name "rapport‮fdp.exe\n"
+    Then the file "rapportfdp.exe" should exist in the attachment directory
 
-  Scenario: Ett filnamn som bara är punkter blir ett neutralt namn
-    Given en tom bilagekatalog
-    When en bilaga av typen "application/pdf" sparas med filnamnet ".."
-    Then ska filen "bilaga.pdf" finnas i bilagekatalogen
+  Scenario: A file name that is only dots becomes a neutral name
+    Given an empty attachment directory
+    When an attachment of the type "application/pdf" is saved with the file name ".."
+    Then the file "bilaga.pdf" should exist in the attachment directory
 
-  Scenario: Namnkrock ger ett suffix och skriver aldrig över en befintlig fil
-    Given en bilagekatalog som redan innehåller "faktura.pdf" med innehållet "gammal"
-    When en bilaga sparas med filnamnet "faktura.pdf"
-    Then ska filen "faktura (1).pdf" finnas i bilagekatalogen
-    And ska "faktura.pdf" fortfarande ha innehållet "gammal"
+  Scenario: A name clash gives a suffix and never overwrites an existing file
+    Given an attachment directory that already contains "faktura.pdf" with the content "gammal"
+    When an attachment is saved with the file name "faktura.pdf"
+    Then the file "faktura (1).pdf" should exist in the attachment directory
+    And "faktura.pdf" should still have the content "gammal"
 
-  Scenario: En symlänk med bilagans namn följs inte vid sparning
-    Given en tom bilagekatalog
-    And en symlänk "faktura.pdf" i bilagekatalogen som pekar på en fil utanför
-    When en bilaga sparas med filnamnet "faktura.pdf"
-    Then ska filen "faktura (1).pdf" finnas i bilagekatalogen
-    And ska filen utanför vara orörd
+  Scenario: A symlink with the attachment's name is not followed when saving
+    Given an empty attachment directory
+    And a symlink "faktura.pdf" in the attachment directory that points to a file outside
+    When an attachment is saved with the file name "faktura.pdf"
+    Then the file "faktura (1).pdf" should exist in the attachment directory
+    And the file outside should be untouched
 
-  Scenario: En fil i bilagekatalogen kan väljas för att skickas
-    Given en tom bilagekatalog
-    And filen "offert.pdf" i bilagekatalogen
-    When jag väljer filen "offert.pdf" att skicka
-    Then ska den valda filen vara "offert.pdf" i bilagekatalogen
+  Scenario: A file in the attachment directory can be chosen to be sent
+    Given an empty attachment directory
+    And the file "offert.pdf" in the attachment directory
+    When I choose the file "offert.pdf" to send
+    Then the chosen file should be "offert.pdf" in the attachment directory
 
-  Scenario: En absolut sökväg inom bilagekatalogen godtas
-    Given en tom bilagekatalog
-    And filen "offert.pdf" i bilagekatalogen
-    When jag väljer den absoluta sökvägen till "offert.pdf" att skicka
-    Then ska den valda filen vara "offert.pdf" i bilagekatalogen
+  Scenario: An absolute path within the attachment directory is accepted
+    Given an empty attachment directory
+    And the file "offert.pdf" in the attachment directory
+    When I choose the absolute path to "offert.pdf" to send
+    Then the chosen file should be "offert.pdf" in the attachment directory
 
-  Scenario: Path traversal ut ur bilagekatalogen avvisas
-    Given en tom bilagekatalog
-    And en fil "hemlig.txt" utanför bilagekatalogen
-    When jag väljer filen "../hemlig.txt" att skicka
-    Then ska valet avvisas med ett fel som nämner "bilagekatalogen"
+  Scenario: Path traversal out of the attachment directory is rejected
+    Given an empty attachment directory
+    And a file "hemlig.txt" outside the attachment directory
+    When I choose the file "../hemlig.txt" to send
+    Then the choice should be rejected with an error that mentions "bilagekatalogen"
 
-  Scenario: En absolut sökväg utanför bilagekatalogen avvisas
-    Given en tom bilagekatalog
-    And en fil "hemlig.txt" utanför bilagekatalogen
-    When jag väljer den absoluta sökvägen till filen utanför att skicka
-    Then ska valet avvisas med ett fel som nämner "bilagekatalogen"
+  Scenario: An absolute path outside the attachment directory is rejected
+    Given an empty attachment directory
+    And a file "hemlig.txt" outside the attachment directory
+    When I choose the absolute path to the file outside to send
+    Then the choice should be rejected with an error that mentions "bilagekatalogen"
 
-  Scenario: En symlänk som pekar ut ur bilagekatalogen avvisas
-    Given en tom bilagekatalog
-    And en symlänk "genvag.txt" i bilagekatalogen som pekar på en fil utanför
-    When jag väljer filen "genvag.txt" att skicka
-    Then ska valet avvisas med ett fel som nämner "bilagekatalogen"
+  Scenario: A symlink pointing out of the attachment directory is rejected
+    Given an empty attachment directory
+    And a symlink "genvag.txt" in the attachment directory that points to a file outside
+    When I choose the file "genvag.txt" to send
+    Then the choice should be rejected with an error that mentions "bilagekatalogen"
 
-  Scenario: Ett filnamn med kontrolltecken avvisas
-    Given en tom bilagekatalog
-    When jag väljer filen "offert\n.pdf" att skicka
-    Then ska valet avvisas med ett fel som nämner "kontrolltecken"
+  Scenario: A file name with control characters is rejected
+    Given an empty attachment directory
+    When I choose the file "offert\n.pdf" to send
+    Then the choice should be rejected with an error that mentions "kontrolltecken"
 
-  Scenario: En fil som inte finns ger ett begripligt fel
-    Given en tom bilagekatalog
-    When jag väljer filen "saknas.pdf" att skicka
-    Then ska valet avvisas med ett fel som nämner "finns inte"
+  Scenario: A file that does not exist gives an understandable error
+    Given an empty attachment directory
+    When I choose the file "saknas.pdf" to send
+    Then the choice should be rejected with an error that mentions "finns inte"
 
-  Scenario: En katalog kan inte skickas som bilaga
-    Given en tom bilagekatalog
-    And underkatalogen "mapp" i bilagekatalogen
-    When jag väljer filen "mapp" att skicka
-    Then ska valet avvisas med ett fel som nämner "inte en vanlig fil"
+  Scenario: A directory cannot be sent as an attachment
+    Given an empty attachment directory
+    And the subdirectory "mapp" in the attachment directory
+    When I choose the file "mapp" to send
+    Then the choice should be rejected with an error that mentions "inte en vanlig fil"
 
-  Scenario: Bilagekatalogen kan ställas in med PROTONMAIL_ATTACHMENT_DIR
-    Given att PROTONMAIL_ATTACHMENT_DIR pekar på en egen katalog
-    When inställningarna läses
-    Then ska bilagekatalogen vara den katalogen
+  Scenario: The attachment directory can be set with PROTONMAIL_ATTACHMENT_DIR
+    Given PROTONMAIL_ATTACHMENT_DIR points to a directory of its own
+    When the settings are read
+    Then the attachment directory should be that directory
 
-  Scenario: Utan inställning används ~/Downloads/protonmail-mcp
-    Given att PROTONMAIL_ATTACHMENT_DIR inte är satt
-    When inställningarna läses
-    Then ska bilagekatalogen vara "~/Downloads/protonmail-mcp" i hemkatalogen
+  Scenario: Without a setting ~/Downloads/protonmail-mcp is used
+    Given PROTONMAIL_ATTACHMENT_DIR is not set
+    When the settings are read
+    Then the attachment directory should be "~/Downloads/protonmail-mcp" in the home directory

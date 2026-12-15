@@ -1,25 +1,25 @@
-Feature: Borttagen stjärna syns direkt i Starred
-  Som en MCP-klient
-  vill jag att ett mejl försvinner ur Starred när jag tar bort stjärnan
-  även om Bridge hämtar ändringen från Proton först en knapp minut senare.
+Feature: A removed star shows in Starred at once
+  As an MCP client
+  I want an email to disappear from Starred when I remove the star
+  even if Bridge fetches the change from Proton only a minute later.
 
-  Scenario: Avmarkering i INBOX tar bort mejlet ur Starred men inte ur INBOX
-    Given att mejlet "<a@x>" är stjärnmärkt med UID "1" i "INBOX" och UID "7" i Starred
-    When jag tar bort stjärnmärkningen på UID "1" i "INBOX"
-    Then ska verktyget svara att det lyckades
-    And ska mejlet "<a@x>" inte vara stjärnmärkt
-    And ska mejlet "<a@x>" bara ligga i "INBOX"
-    And ska Bridge aldrig ha fått EXPUNGE utan UID
+  Scenario: Unflagging in INBOX removes the email from Starred but not from INBOX
+    Given the email "<a@x>" is starred with UID "1" in "INBOX" and UID "7" in Starred
+    When I remove the star from UID "1" in "INBOX"
+    Then the tool should answer that it succeeded
+    And the email "<a@x>" should not be starred
+    And the email "<a@x>" should only be in "INBOX"
+    And Bridge should never have received EXPUNGE without a UID
 
-  Scenario: Avmarkering med UID:t från Starred
-    Given att mejlet "<a@x>" är stjärnmärkt med UID "1" i "INBOX" och UID "7" i Starred
-    When jag tar bort stjärnmärkningen på UID "7" i "Starred"
-    Then ska verktyget svara att det lyckades
-    And ska mejlet "<a@x>" bara ligga i "INBOX"
+  Scenario: Unflagging with the UID from Starred
+    Given the email "<a@x>" is starred with UID "1" in "INBOX" and UID "7" in Starred
+    When I remove the star from UID "7" in "Starred"
+    Then the tool should answer that it succeeded
+    And the email "<a@x>" should only be in "INBOX"
 
-  Scenario: Andra stjärnmärkta mejl ligger kvar i Starred
-    Given att mejlet "<a@x>" är stjärnmärkt med UID "1" i "INBOX" och UID "7" i Starred
-    And att mejlet "<b@x>" är stjärnmärkt med UID "2" i "INBOX" och UID "8" i Starred
-    When jag tar bort stjärnmärkningen på UID-listan "1" i "INBOX"
-    Then ska verktyget svara att UID "1" lyckades
-    And ska mejlet "<b@x>" bara ligga i "INBOX, Starred"
+  Scenario: Other starred emails stay in Starred
+    Given the email "<a@x>" is starred with UID "1" in "INBOX" and UID "7" in Starred
+    And the email "<b@x>" is starred with UID "2" in "INBOX" and UID "8" in Starred
+    When I remove the star from the UID list "1" in "INBOX"
+    Then the tool should answer that UID "1" succeeded
+    And the email "<b@x>" should only be in "INBOX, Starred"

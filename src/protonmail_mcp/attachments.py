@@ -1,29 +1,30 @@
-"""Bilagekatalogen: all filåtkomst för bilagor stannar i en katalog.
+"""The attachment directory: all file access for attachments stays in one directory.
 
-Filnamn i mejl styrs av avsändaren och sökvägar till filer som ska skickas
-kommer från klienten (en AI-modell). Båda behandlas som opålitliga:
+File names in emails are controlled by the sender, and paths to files to send
+come from the client (an AI model). Both are treated as untrusted:
 
-- Avsändarens filnamn saneras till ett enda rent filnamn (ingen sökväg,
-  inga kontroll- eller riktningstecken) innan det används på disk, och en
-  befintlig fil skrivs aldrig över — en krock ger ett suffix, " (1)".
-- En sökväg att skicka löses upp (symlänkar följs) och måste hamna inuti
-  bilagekatalogen; path traversal, absoluta sökvägar utanför och symlänkar
-  som pekar ut avvisas, liksom namn med kontrolltecken.
-- Själva katalogen måste vara en riktig katalog som du äger och som andra
-  inte kan skriva i, och sökvägen dit får inte gå via någon symlänk (utom
-  systemets egna, som /var och /tmp på macOS: ägda av root, i en katalog som
-  bara root eller du kan ändra, och bara när servern inte själv kör som
-  root). Annars räcker det att en uppackad zip lägger symlänken
-  "protonmail-mcp -> .." i ~/Downloads för att hela hemkatalogen ska räknas
-  som "inuti". Katalogen skapas därför redan när servern startar.
-- En fil som ska skickas öppnas med O_NOFOLLOW och jämförs (fstat: enhet,
-  inod, storlek, mtime och ctime) med den fil som kontrollerades, så att den
-  inte kan bytas ut däremellan — inte heller på filsystem som återanvänder
-  inodnummer. Hårda länkar, andra filtyper än vanliga filer och filer som ser
-  ut att innehålla hemligheter (nycklar, .env, .netrc, nyckelringar) skickas
-  aldrig.
-- En sparad fil får com.apple.quarantine på macOS, som filer från Mail och
-  Safari, så att Gatekeeper och Terminal varnar innan den körs.
+- The sender's file name is sanitised to a single clean file name (no path,
+  no control or direction characters) before it is used on disk, and an
+  existing file is never overwritten — a clash gives a suffix, " (1)".
+- A path to send is resolved (symlinks are followed) and must end up inside
+  the attachment directory; path traversal, absolute paths outside and
+  symlinks pointing out are rejected, as are names with control characters.
+- The directory itself must be a real directory that you own and that others
+  cannot write to, and the path to it must not go through any symlink (except
+  the system's own, such as /var and /tmp on macOS: owned by root, in a
+  directory that only root or you can change, and only when the server does
+  not itself run as root). Otherwise an unpacked zip that puts the symlink
+  "protonmail-mcp -> .." in ~/Downloads is enough for the whole home
+  directory to count as "inside". The directory is therefore created as soon
+  as the server starts.
+- A file to send is opened with O_NOFOLLOW and compared (fstat: device,
+  inode, size, mtime and ctime) with the file that was checked, so that it
+  cannot be swapped in between — not even on file systems that reuse inode
+  numbers. Hard links, file types other than regular files and files that
+  look like they contain secrets (keys, .env, .netrc, keychains) are never
+  sent.
+- A saved file gets com.apple.quarantine on macOS, like files from Mail and
+  Safari, so that Gatekeeper and Terminal warn before it is run.
 """
 from __future__ import annotations
 
@@ -49,25 +50,25 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# Gränser för bilagor som skickas (send_email, reply_to_email, forward_email).
-# Proton tar emot högst 25 MB bilagor per mejl.
+# Limits for attachments that are sent (send_email, reply_to_email, forward_email).
+# Proton accepts at most 25 MB of attachments per email.
 MAX_SEND_FILES = 20
 MAX_SEND_BYTES = 25 * 1024 * 1024
 
-# Parametertyp för verktygen: filnamn/sökvägar inom bilagekatalogen
+# Parameter type for the tools: file names/paths inside the attachment directory
 AttachmentPaths = Optional[
     Annotated[list[Annotated[str, Field(min_length=1)]], Field(max_length=MAX_SEND_FILES)]
 ]
 
-# Längsta filnamn i byte (UTF-8). De flesta filsystem tillåter 255; marginalen
-# räcker till kollisionssuffixet " (999)".
+# The longest file name in bytes (UTF-8). Most file systems allow 255; the
+# margin is enough for the clash suffix " (999)".
 _MAX_NAME_BYTES = 200
 _MAX_EXTENSION_CHARS = 16
 _MAX_COLLISIONS = 1000
 _FALLBACK_STEM = "bilaga"
-# Tecken som Windows och många synkverktyg inte tål i filnamn
+# Characters that Windows and many sync tools do not accept in file names
 _RESERVED_CHARS_RE = re.compile(r'[<>:"|?*]')
-# Enhetsnamn som Windows tolkar som enheter oavsett filändelse
+# Device names that Windows interprets as devices whatever the file extension
 _WINDOWS_DEVICES = frozenset(
     ["CON", "PRN", "AUX", "NUL"]
     + [f"COM{i}" for i in range(1, 10)]
@@ -76,8 +77,8 @@ _WINDOWS_DEVICES = frozenset(
 
 
 def _is_unsafe_char(ch: str) -> bool:
-    """Kontrolltecken (Cc), format-/riktningstecken som U+202E (Cf),
-    radavgränsare (Zl, Zp) samt surrogat, privata och otilldelade tecken."""
+    """Control characters (Cc), format/direction characters such as U+202E (Cf),
+    line separators (Zl, Zp), and surrogate, private-use and unassigned characters."""
     return unicodedata.category(ch) in {"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"}
 
 
@@ -95,9 +96,9 @@ def _truncate_utf8(text: str, max_bytes: int) -> str:
 
 
 def _strip_dots_and_space(text: str) -> str:
-    r"""Ta bort inledande punkter (dolda filer, "..") och avslutande punkter,
-    även blandat med blanktecken som " . .dold". Linjär tid — ett regex som
-    [\s.]+$ blir kvadratiskt på långa serier, och namnet styrs av avsändaren."""
+    r"""Remove leading dots (hidden files, "..") and trailing dots, also
+    mixed with whitespace such as " . .hidden". Linear time — a regex such as
+    [\s.]+$ becomes quadratic on long runs, and the sender controls the name."""
     start, end = 0, len(text)
     while start < end and (text[start] == "." or text[start].isspace()):
         start += 1
@@ -107,12 +108,12 @@ def _strip_dots_and_space(text: str) -> str:
 
 
 def sanitize_filename(name: str | None, content_type: str | None = None) -> str:
-    """Gör ett avsändarstyrt filnamn till ett säkert filnamn utan sökväg.
+    """Turn a sender-controlled file name into a safe file name without a path.
 
-    Behåller bara sista ledet efter / eller \\, tar bort osäkra tecken,
-    inledande punkter (inga dolda filer, inget "..") och avslutande punkter
-    och blanksteg. Blir inget kvar används "bilaga" med en filändelse
-    gissad ur content_type.
+    Keeps only the last component after / or \\, removes unsafe characters,
+    leading dots (no hidden files, no "..") and trailing dots and whitespace.
+    If nothing is left, "bilaga" is used with a file extension guessed from
+    content_type.
     """
     text = unicodedata.normalize("NFC", name or "")
     text = "".join(ch for ch in text if not _is_unsafe_char(ch))
@@ -138,9 +139,9 @@ def _numbered(name: str, n: int) -> str:
     return f"{stem} ({n}).{ext}"
 
 
-# Skydd på djupet: filer som ser ut att innehålla hemligheter skickas inte
-# ens om de ligger i bilagekatalogen (t.ex. om PROTONMAIL_ATTACHMENT_DIR
-# pekar på hemkatalogen). Jämförs utan hänsyn till skiftläge, per sökvägsled.
+# Defence in depth: files that look like they contain secrets are not sent
+# even if they are in the attachment directory (e.g. if PROTONMAIL_ATTACHMENT_DIR
+# points to the home directory). Compared case-insensitively, per path component.
 _SENSITIVE_NAMES = frozenset({".ssh", ".gnupg", ".aws", ".netrc", ".env"})
 _SENSITIVE_EXTENSIONS = frozenset({".pem", ".key"})
 _PRIVATE_KEY_RE = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----")
@@ -157,10 +158,10 @@ def _current_uid() -> int | None:
 
 
 def _is_sensitive_part(part: str) -> bool:
-    """Ett sökvägsled som ser ut att vara eller rymma hemligheter.
+    """A path component that looks like it is or holds secrets.
 
-    id_* räknas bara utan filändelse eller med .pub (id_rsa, id_ed25519,
-    id_ecdsa_sk.pub) — id_kort.pdf är en vanlig fil.
+    id_* only counts without a file extension or with .pub (id_rsa, id_ed25519,
+    id_ecdsa_sk.pub) — id_kort.pdf is an ordinary file.
     """
     low = part.lower()
     if low in _SENSITIVE_NAMES or low.startswith(".env.") or "keychain" in low:
@@ -186,17 +187,17 @@ def _is_macos() -> bool:
 
 
 def _quarantine_value(now: float | None = None) -> bytes:
-    """Värdet som Safari och Mail skriver: flaggor;tid (hex);program;(uuid)."""
+    """The value Safari and Mail write: flags;time (hex);program;(uuid)."""
     stamp = int(time.time() if now is None else now)
     return f"0083;{stamp:x};protonmail-mcp;".encode("ascii")
 
 
 def _fsetxattr(fd: int, name: bytes, value: bytes) -> None:
-    """fsetxattr(2) på macOS via ctypes — os.setxattr finns inte där."""
+    """fsetxattr(2) on macOS via ctypes — os.setxattr does not exist there."""
     import ctypes
 
     libc = ctypes.CDLL(None, use_errno=True)
-    func = libc.fsetxattr  # AttributeError om symbolen saknas
+    func = libc.fsetxattr  # AttributeError if the symbol is missing
     func.argtypes = [
         ctypes.c_int, ctypes.c_char_p, ctypes.c_char_p,
         ctypes.c_size_t, ctypes.c_uint32, ctypes.c_int,
@@ -208,9 +209,9 @@ def _fsetxattr(fd: int, name: bytes, value: bytes) -> None:
 
 
 def _mark_quarantined(fd: int, path: Path) -> None:
-    """Sätt com.apple.quarantine på en nysparad fil (bara macOS).
+    """Set com.apple.quarantine on a newly saved file (macOS only).
 
-    Ett fel stoppar inte sparningen; det loggas som varning.
+    An error does not stop the save; it is logged as a warning.
     """
     if not _is_macos():
         return
@@ -221,12 +222,13 @@ def _mark_quarantined(fd: int, path: Path) -> None:
 
 
 def _is_system_symlink(link: Path, st: os.stat_result) -> bool:
-    """En symlänk som systemet äger, som /var och /tmp på macOS.
+    """A symlink owned by the system, such as /var and /tmp on macOS.
 
-    Den ska ägas av root och ligga i en katalog som bara root eller du kan
-    ändra (ingen annan kan då byta ut den). Körs processen själv som root
-    godtas ingen symlänk: då ägs alla symlänkar den, eller en zip den packar
-    upp, skapar av root, och ägaren skiljer inte systemets från andras.
+    It must be owned by root and lie in a directory that only root or you can
+    change (no one else can then swap it). If the process itself runs as root,
+    no symlink is accepted: then every symlink it, or a zip it unpacks,
+    creates is owned by root, and the owner does not tell the system's apart
+    from others'.
     """
     uid = _current_uid()
     if st.st_uid != 0 or uid == 0:
@@ -239,13 +241,13 @@ def _is_system_symlink(link: Path, st: os.stat_result) -> bool:
 
 
 class _CheckedFile(NamedTuple):
-    path: Path  # upplöst, utan symlänkar
+    path: Path  # resolved, without symlinks
     stat: os.stat_result  # lstat vid kontrollen
     relative: Path  # relativt bilagekatalogen
 
 
 class AttachmentStore:
-    """Läser och skriver bilagor, bara inuti ``root``."""
+    """Reads and writes attachments, only inside ``root``."""
 
     def __init__(self, root: Path | str, max_inline_bytes: int = 1024 * 1024) -> None:
         self.root = Path(root).expanduser()
@@ -256,8 +258,8 @@ class AttachmentStore:
         return cls(settings.attachment_dir, max_inline_bytes=settings.attachment_max_inline_bytes)
 
     def _check_root_stat(self, st: os.stat_result) -> None:
-        """Roten måste vara en riktig katalog som du äger och som bara du kan
-        skriva i. Används både på lstat (före) och fstat (efter öppning)."""
+        """The root must be a real directory that you own and that only you can
+        write to. Used both on lstat (before) and fstat (after opening)."""
         if stat.S_ISLNK(st.st_mode):
             raise ValueError(
                 i18n.t(
@@ -289,13 +291,13 @@ class AttachmentStore:
             )
 
     def _checked_root(self, create: bool = False) -> Path:
-        """Kontrollera bilagekatalogen (skapa den med 0700 om ``create``) och
-        returnera den upplöst.
+        """Check the attachment directory (create it with 0700 if ``create``) and
+        return it resolved.
 
-        Vägrar en relativ sökväg, en sökväg via en symlänk som inte är
-        systemets egen (_is_system_symlink; /var och /tmp på macOS är
-        tillåtna), en rot som själv är en symlänk, som någon annan äger eller
-        som andra kan skriva i.
+        Refuses a relative path, a path through a symlink that is not the
+        system's own (_is_system_symlink; /var and /tmp on macOS are allowed),
+        a root that is itself a symlink, that someone else owns or that others
+        can write to.
         """
         root = self.root
         if not root.is_absolute():
@@ -306,11 +308,11 @@ class AttachmentStore:
                     root=root,
                 )
             )
-        for parent in reversed(root.parents):  # "/" först
+        for parent in reversed(root.parents):  # "/" first
             try:
                 st = os.lstat(parent)
             except FileNotFoundError:
-                break  # resten saknas och skapas nedan (eller ger "finns inte")
+                break  # the rest is missing and is created below (or gives "does not exist")
             except OSError as exc:
                 raise ValueError(
                     i18n.t(
@@ -342,9 +344,9 @@ class AttachmentStore:
             try:
                 root.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 os.mkdir(root, 0o700)
-                os.chmod(root, 0o700)  # mkdir påverkas av umask
+                os.chmod(root, 0o700)  # mkdir is affected by umask
                 st = os.lstat(root)
-            except OSError as exc:  # t.ex. saknad behörighet eller en fil i vägen
+            except OSError as exc:  # e.g. missing permission or a file in the way
                 raise ValueError(
                     i18n.t(
                         'Bilagekatalogen {root} kan inte skapas: {v}',
@@ -364,9 +366,9 @@ class AttachmentStore:
         return root.resolve()
 
     def _open_root(self, resolved: Path) -> int:
-        """Öppna den kontrollerade roten som katalog utan att följa en symlänk
-        och kontrollera det öppnade objektet igen (fstat), så att roten inte
-        kan bytas ut mellan kontroll och skrivning."""
+        """Open the checked root as a directory without following a symlink and
+        check the opened object again (fstat), so that the root cannot be
+        swapped between the check and the write."""
         try:
             fd = os.open(resolved, os.O_RDONLY | _O_DIRECTORY | _O_NOFOLLOW | _O_CLOEXEC)
         except OSError as exc:
@@ -385,11 +387,11 @@ class AttachmentStore:
         return fd
 
     def save(self, filename: str | None, data: bytes, content_type: str | None = None) -> Path:
-        """Spara data under ett sanerat filnamn och returnera den nya filens sökväg.
+        """Save data under a sanitised file name and return the new file's path.
 
-        Skriver aldrig över: finns namnet redan (även som symlänk) prövas
-        "namn (1).ext", "namn (2).ext" och så vidare. Filen skapas med O_EXCL
-        och O_NOFOLLOW och rättigheterna 0600, och karantänmärks på macOS.
+        Never overwrites: if the name already exists (also as a symlink),
+        "name (1).ext", "name (2).ext" and so on are tried. The file is created
+        with O_EXCL and O_NOFOLLOW and mode 0600, and quarantined on macOS.
         """
         root = self._checked_root(create=True)
         base = sanitize_filename(filename, content_type)
@@ -399,7 +401,7 @@ class AttachmentStore:
             for n in range(_MAX_COLLISIONS):
                 name = base if n == 0 else _numbered(base, n)
                 path = root / name
-                if path.parent != root:  # kan inte hända efter saneringen, men ändå
+                if path.parent != root:  # cannot happen after sanitising, but still
                     raise ValueError(i18n.t('Ogiltigt filnamn för bilagan'))
                 try:
                     fd = os.open(name, flags, 0o600, dir_fd=dir_fd)
@@ -419,10 +421,10 @@ class AttachmentStore:
         )
 
     def resolve_existing(self, name: str) -> Path:
-        """Upplöst sökväg till en befintlig vanlig fil inuti bilagekatalogen.
+        """The resolved path to an existing regular file inside the attachment directory.
 
-        ``name`` är ett filnamn eller en sökväg relativt katalogen, eller en
-        absolut sökväg som pekar in i den. ~ expanderas inte.
+        ``name`` is a file name or a path relative to the directory, or an
+        absolute path that points into it. ~ is not expanded.
         """
         return self._checked_file(name).path
 
@@ -447,7 +449,7 @@ class AttachmentStore:
                     name=name,
                     root=root,
                 )) from None
-        except (RuntimeError, OSError) as exc:  # symlänkloop m.m.
+        except (RuntimeError, OSError) as exc:  # symlink loop etc.
             raise ValueError(i18n.t(
                     'Filen {name!r} kan inte läsas: {v}',
                     name=name,
@@ -478,22 +480,22 @@ class AttachmentStore:
         return _CheckedFile(resolved, st, resolved.relative_to(root))
 
 
-# Keynote-presentationer slutar också på .key men är zip-arkiv
+# Keynote presentations also end in .key but are zip archives
 _ZIP_MAGIC = b"PK\x03\x04"
 
 
 def _only_key_extension(part: str) -> bool:
-    """Namnet är känsligt bara för ändelsen .key (inte t.ex. id_rsa.key)."""
+    """The name is sensitive only because of the .key extension (not e.g. id_rsa.key)."""
     return part.lower().endswith(".key") and not _is_sensitive_part(part[:-4])
 
 
 def _sensitive_reason(name: str, checked: _CheckedFile) -> str | None:
-    """Varför filen ser ut att vara hemlig, utifrån namnet som angavs och
-    den upplösta sökvägen inom bilagekatalogen; None om inget träffar.
+    """Why the file looks secret, from the name that was given and the
+    resolved path inside the attachment directory; None if nothing matches.
 
-    Filnamnet (sista ledet) får sluta på .key om filen börjar som ett
-    zip-arkiv (PK\\x03\\x04), som en Keynote-presentation. Innehållet
-    kontrolleras ändå mot privata nycklar när filen läses.
+    The file name (last component) may end in .key if the file starts as a
+    zip archive (PK\\x03\\x04), like a Keynote presentation. The content is
+    still checked for private keys when the file is read.
     """
     given = Path(name)
     given_parts = [given.name] if given.is_absolute() else list(given.parts)
@@ -515,23 +517,23 @@ def _sensitive_reason(name: str, checked: _CheckedFile) -> str | None:
 
 
 def _identity(st: os.stat_result) -> tuple[int, ...]:
-    """Det som skiljer en fil från en annan som tagit dess plats.
+    """What tells a file apart from another that has taken its place.
 
-    st_dev/st_ino räcker inte: ext4 och overlayfs (Linux, Docker, GitHub
-    Actions) återanvänder ofta inodnumret direkt när en fil tas bort och en ny
-    skapas. Storlek, mtime och ctime (som användaren inte kan sätta) avslöjar
-    då bytet.
+    st_dev/st_ino is not enough: ext4 and overlayfs (Linux, Docker, GitHub
+    Actions) often reuse the inode number at once when a file is removed and a
+    new one created. Size, mtime and ctime (which the user cannot set) then
+    reveal the swap.
     """
     return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
 
 
 def _read_checked(name: str, checked: _CheckedFile, limit: int) -> bytes:
-    """Läs högst ``limit`` byte ur filen som kontrollerades — och bara den.
+    """Read at most ``limit`` bytes from the file that was checked — and only that one.
 
-    O_NOFOLLOW gör att en fil som bytts mot en symlänk inte öppnas, och
-    filens identitet (_identity) jämförs så att en annan fil (eller en katalog
-    på vägen som bytts mot en symlänk) upptäcks. O_NONBLOCK gör att en FIFO
-    inte hänger.
+    O_NOFOLLOW means a file that was swapped for a symlink is not opened, and
+    the file's identity (_identity) is compared so that another file (or a
+    directory on the way that was swapped for a symlink) is detected.
+    O_NONBLOCK means a FIFO does not hang.
     """
     changed = ValueError(f"{name!r} ändrades medan den kontrollerades och skickas inte")
     try:
@@ -552,7 +554,7 @@ def _read_checked(name: str, checked: _CheckedFile, limit: int) -> bytes:
 def _guess_type(name: str) -> tuple[str, str]:
     ctype, encoding = mimetypes.guess_type(name, strict=False)
     if ctype is None or encoding is not None or "/" not in ctype:
-        # Okänd typ, eller komprimerad (a.tar.gz är inte application/x-tar)
+        # Unknown type, or compressed (a.tar.gz is not application/x-tar)
         return "application", "octet-stream"
     maintype, subtype = ctype.split("/", 1)
     return maintype, subtype
@@ -561,12 +563,12 @@ def _guess_type(name: str) -> tuple[str, str]:
 def load_for_sending(
     names: Sequence[str] | None, store: AttachmentStore | None = None
 ) -> list[EmailMessage]:
-    """Läs filer ur bilagekatalogen och gör dem till MIME-bilagor.
+    """Read files from the attachment directory and turn them into MIME attachments.
 
-    Högst MAX_SEND_FILES filer och MAX_SEND_BYTES byte tillsammans. Typen
-    gissas ur filändelsen; filnamnet (sista ledet) RFC 2231-kodas i
-    Content-Disposition om det inte är ASCII. Allt kontrolleras innan något
-    skickas, så ett fel betyder att inget mejl har gått iväg.
+    At most MAX_SEND_FILES files and MAX_SEND_BYTES bytes together. The type is
+    guessed from the file extension; the file name (last component) is RFC
+    2231-encoded in Content-Disposition if it is not ASCII. Everything is
+    checked before anything is sent, so an error means no email has gone out.
     """
     if not names:
         return []
@@ -594,7 +596,7 @@ def load_for_sending(
     parts: list[EmailMessage] = []
     remaining = MAX_SEND_BYTES
     for name, item in zip(names, checked):
-        data = _read_checked(name, item, remaining + 1)  # filen kan ha vuxit
+        data = _read_checked(name, item, remaining + 1)  # the file may have grown
         remaining -= len(data)
         if remaining < 0:
             raise ValueError(i18n.t(
@@ -614,12 +616,12 @@ def load_for_sending(
 
 
 def prepare_attachment_dir(settings: Settings) -> None:
-    """Skapa och kontrollera bilagekatalogen när servern startar.
+    """Create and check the attachment directory when the server starts.
 
-    Skapas katalogen först vid första sparningen hinner en uppackad zip
-    lägga en symlänk med samma namn i ~/Downloads. Kastar aldrig: ett fel
-    loggas som varning, servern startar ändå och bilageverktygen ger samma
-    fel när de används.
+    If the directory were only created at the first save, an unpacked zip
+    could put a symlink with the same name in ~/Downloads first. Never
+    raises: an error is logged as a warning, the server starts anyway and the
+    attachment tools give the same error when they are used.
     """
     store = AttachmentStore.from_settings(settings)
     try:
@@ -631,7 +633,7 @@ def prepare_attachment_dir(settings: Settings) -> None:
 
 
 def get_store() -> AttachmentStore:
-    """Bilagekatalogen enligt inställningarna (PROTONMAIL_ATTACHMENT_DIR)."""
+    """The attachment directory per the settings (PROTONMAIL_ATTACHMENT_DIR)."""
     from .config import get_settings
 
     return AttachmentStore.from_settings(get_settings())

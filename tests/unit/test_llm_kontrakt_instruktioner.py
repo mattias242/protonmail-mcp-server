@@ -9,7 +9,7 @@ def test_server_has_instructions():
 
 
 def test_instructions_are_short():
-    # Skickas i varje session: en arbetsbeskrivning, inte en manual
+    # Sent in every session: a job description, not a manual
     assert len(INSTRUCTIONS) < 2000
 
 

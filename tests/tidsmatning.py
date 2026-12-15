@@ -1,25 +1,25 @@
-"""Tidsmätning för prestandatester som tål långsamma och belastade maskiner.
+"""Timing for performance tests that tolerates slow and loaded machines.
 
-En absolut gräns ("under 1 s") kalibrerad på en snabb Mac faller på en
-långsam eller belastad CI-maskin även när koden är linjär. Testerna ska i
-stället jämföra mätningar som görs på samma maskin i samma stund:
+An absolute limit ("under 1 s") calibrated on a fast Mac fails on a
+slow or loaded CI machine even when the code is linear. The tests should
+instead compare measurements made on the same machine at the same moment:
 
-- ``assert_linear``: samma arbete för n och 4n. Linjärt ger ≈ 4 gånger så
-  lång tid, kvadratiskt ≈ 16. Gränsen 8 (mittemellan, geometriskt) ger
-  marginal åt båda hållen. Dimensionera indata så att en kvadratisk variant
-  verkligen domineras av den kvadratiska delen vid 4n — kopiering av strängar
-  är billig per byte och syns först när raderna/texten är långa.
-- ``assert_cheaper_than``: arbetet mot ett referensarbete som ändå måste
-  göras (t.ex. att parsa meddelandet en gång).
+- ``assert_linear``: the same work for n and 4n. Linear gives ≈ 4 times as
+  long, quadratic ≈ 16. The limit 8 (half-way, geometrically) gives
+  a margin both ways. Size the input so that a quadratic variant
+  really is dominated by the quadratic part at 4n — copying strings
+  is cheap per byte and shows only when the lines/the text are long.
+- ``assert_cheaper_than``: the work against a reference work that has to be
+  done anyway (e.g. parsing the message once).
 
-Varje mätning görs flera gånger och den snabbaste räknas: en tillfällig
-fördröjning (GC, en annan process) gör bara en enstaka mätning långsammare.
-Korta mätningar upprepas tills de tillsammans tagit MIN_TOTAL sekunder (högst
-MAX_RUNS gånger), eftersom ett enda schemaläggningsavbrott på en belastad
-maskin annars kan vara lika långt som hela mätningen. Blir kvoten för hög
-mäts båda storlekarna om (högst ATTEMPTS omgångar) och de snabbaste tiderna
-hittills jämförs: tillfällig last ger en hög kvot en gång, kvadratisk kod
-ger den varje gång.
+Every measurement is made several times and the fastest counts: a temporary
+delay (GC, another process) only makes a single measurement slower.
+Short measurements are repeated until together they have taken MIN_TOTAL seconds (at most
+MAX_RUNS times), since a single scheduling interruption on a loaded
+machine can otherwise be as long as the whole measurement. If the ratio is too high
+both sizes are measured again (at most ATTEMPTS rounds) and the fastest times
+so far are compared: temporary load gives a high ratio once, quadratic code
+gives it every time.
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ REPEATS = 3
 MIN_TOTAL = 0.25
 MAX_RUNS = 50
 ATTEMPTS = 3
-# Kortare tider än så här mäts inte tillräckligt exakt för en kvot
+# Times shorter than this are not measured precisely enough for a ratio
 FLOOR = 0.005
 
 
@@ -81,11 +81,11 @@ def assert_linear(
     max_ratio: float = MAX_RATIO,
     repeats: int = REPEATS,
 ) -> None:
-    """Kör ``func(make_input(n))`` och ``func(make_input(factor * n))`` och
-    kräv att tiden växer linjärt. Indata byggs utanför den mätta tiden.
+    """Run ``func(make_input(n))`` and ``func(make_input(factor * n))`` and
+    require the time to grow linearly. The input is built outside the measured time.
 
-    Välj n så att den lilla mätningen tar minst några tiotal millisekunder
-    på en snabb maskin; annars dominerar fasta kostnader och mätbrus.
+    Choose n so that the small measurement takes at least a few tens of milliseconds
+    on a fast machine; otherwise fixed costs and measurement noise dominate.
     """
     small_input, big_input = make_input(n), make_input(n * factor)
     small = big = float("inf")
@@ -107,7 +107,7 @@ async def assert_linear_async(
     max_ratio: float = MAX_RATIO,
     repeats: int = REPEATS,
 ) -> None:
-    """Som ``assert_linear`` för en korutinfunktion."""
+    """Like ``assert_linear`` for a coroutine function."""
     small_input, big_input = make_input(n), make_input(n * factor)
     small = big = float("inf")
     for _ in range(ATTEMPTS):
@@ -120,7 +120,7 @@ async def assert_linear_async(
 
 
 def assert_cheaper_than(elapsed: float, reference: float, max_ratio: float, what: str) -> None:
-    """Kräv att ``elapsed`` är högst ``max_ratio`` gånger referensarbetet."""
+    """Require ``elapsed`` to be at most ``max_ratio`` times the reference work."""
     ratio = elapsed / max(reference, FLOOR)
     print(f"tidsmätning: {what} {elapsed:.4f} s, referens {reference:.4f} s, kvot {ratio:.1f}")
     assert ratio < max_ratio, (

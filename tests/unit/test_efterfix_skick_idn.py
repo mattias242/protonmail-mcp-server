@@ -1,7 +1,7 @@
-"""IDN-domäner normaliseras enligt IDNA2008/UTS46 (non-transitional), inte IDNA2003.
+"""IDN domains are normalised according to IDNA2008/UTS46 (non-transitional), not IDNA2003.
 
-Pythons codec "idna" följer IDNA2003 och skriver om ß→ss och ς→σ, så
-straße.de blev strasse.de — en annan registrerad domän (granskning 3, policy F1).
+Python's codec "idna" follows IDNA2003 and rewrites ß→ss and ς→σ, so
+straße.de became strasse.de — another registered domain (review 3, policy F1).
 """
 import pytest
 

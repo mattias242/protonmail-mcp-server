@@ -1,4 +1,4 @@
-"""Enhetstester för imap_drafts (feat-utkast): APPEND till Drafts och ersättning."""
+"""Unit tests for imap_drafts (feat-utkast): APPEND to Drafts and replacement."""
 import asyncio
 
 import pytest
@@ -28,7 +28,7 @@ class TestAppendDraft:
         bridge.add("Drafts", b"Subject: annat\r\n\r\nx\r\n")
         uid = await imap_drafts.append_draft(imap, RAW, "<abc@proton.me>")
         assert uid == "2"
-        # Inget extra sökande behövs när APPENDUID finns
+        # No extra search is needed when APPENDUID is there
         assert "SEARCH" not in bridge.names()
 
     @pytest.mark.asyncio
@@ -50,7 +50,7 @@ class TestAppendDraft:
 
     @pytest.mark.asyncio
     async def test_failed_fallback_search_does_not_hide_the_saved_draft(self):
-        # Utkastet är redan sparat: ett sökfel får inte se ut som att det misslyckades
+        # The draft is already saved: a search error must not look as if it failed
         imap, bridge = make_imap()
         bridge.appenduid = False
         bridge.refuse["SEARCH"] = "search failed"
@@ -76,7 +76,7 @@ class TestAppendDraft:
         bridge.client.append.side_effect = hang
         with pytest.raises(asyncio.TimeoutError, match="APPEND"):
             await imap_drafts.append_draft(imap, RAW, "<abc@proton.me>")
-        # Anslutningen är i okänt läge efter en timeout och släpps
+        # The connection is in an unknown state after a timeout and is released
         assert imap._client is None
 
     @pytest.mark.asyncio
@@ -91,7 +91,7 @@ class TestAppendDraft:
 class TestReplaceDraft:
     @pytest.mark.asyncio
     async def test_checks_old_then_appends_then_moves_only_the_old_uid_to_trash(self):
-        # efterfix-utkast: det gamla utkastet flyttas till Trash i stället för att raderas
+        # efterfix-utkast: the old draft is moved to Trash instead of being deleted
         imap, bridge = make_imap()
         old = bridge.add("Drafts", b"Subject: gammal\r\n\r\nx\r\n", ("\\Draft",))
         new_uid = await imap_drafts.replace_draft(imap, old, RAW, "<abc@proton.me>")
@@ -135,5 +135,5 @@ class TestReplaceDraft:
             await imap_drafts.replace_draft(imap, old, RAW, "<abc@proton.me>")
         text = str(excinfo.value)
         assert "UID 2" in text and f"UID {old}" in text
-        # Det gamla utkastet ligger kvar orört
+        # The old draft is left untouched
         assert int(old) in bridge.messages("Drafts")

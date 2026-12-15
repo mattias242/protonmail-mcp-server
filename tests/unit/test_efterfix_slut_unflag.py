@@ -1,8 +1,8 @@
-"""G5K-3: unflag_email får inte ta bort stjärnan från ett annat mejl.
+"""G5K-3: unflag_email must not remove the star from another email.
 
-Starred-vyn tas bort med UID EXPUNGE i Starred, vilket hos Bridge tar bort
-stjärnan i Proton. Bara UID:n i Starred som är samma Proton-mejl
-(X-Pm-Internal-Id) och som redan saknar \\Flagged får tas bort därifrån.
+The Starred view is cleaned with UID EXPUNGE in Starred, which in Bridge removes
+the star in Proton. Only UIDs in Starred that are the same Proton email
+(X-Pm-Internal-Id) and that already lack \\Flagged may be removed from there.
 """
 import pytest
 
@@ -16,7 +16,7 @@ def imap_and_bridge(monkeypatch):
 
 
 def _twin_starred(bridge):
-    bridge.put_mail("INBOX", "1", "<a@x>", all_mail_uid="50")  # inte stjärnmärkt
+    bridge.put_mail("INBOX", "1", "<a@x>", all_mail_uid="50")  # not starred
     twin = bridge.put_twin("Archive", "3", "<a@x>", all_mail_uid="51", flags=("\\Flagged",))
     bridge.put("Starred", "7", twin)
     return twin
@@ -42,8 +42,8 @@ class TestTwinKeepsItsStar:
         assert "Starred" in bridge.views_of(twin)
 
     async def test_starred_uid_that_still_has_the_flag_is_left(self, imap_and_bridge):
-        # Även med mailbox="Starred": ett UID som fortfarande har \Flagged
-        # (t.ex. för att -FLAGS nekades för just det) tas inte bort ur vyn
+        # Even with mailbox="Starred": a UID that still has \Flagged
+        # (e.g. because -FLAGS was refused for exactly that one) is not removed from the view
         imap, bridge = imap_and_bridge
         bridge.put_mail("INBOX", "1", "<a@x>", flags=("\\Flagged",))
         bridge.put("Starred", "7", "<a@x>")

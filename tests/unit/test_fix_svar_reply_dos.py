@@ -1,5 +1,5 @@
-"""Säkerhetsgranskning av reply.py: originalets headers styrs av avsändaren
-och får inte kunna låsa MCP-servern."""
+"""Security review of reply.py: the original's headers are controlled by the sender
+and must not be able to lock the MCP server."""
 from __future__ import annotations
 
 import pytest
@@ -16,7 +16,7 @@ from tests.unit.test_fix_svar_reply import _ctx, _raw
 
 
 async def test_header_cap_cannot_be_defeated_by_repeating_the_header():
-    """Säkerhetsgranskning: gränsen gäller summan av alla förekomster."""
+    """Security review: the limit applies to the sum of all occurrences."""
     import time
 
     chunk = ", ".join(f"=?utf-8?q?=C3=85sa_{i}?= <a{i}@x.se>" for i in range(1_300))
@@ -34,8 +34,8 @@ async def test_header_cap_cannot_be_defeated_by_repeating_the_header():
 @pytest.mark.parametrize("pattern", ["<body", "<a", "<style>", "<aaaaaaaaaa", "cid:"])
 @pytest.mark.parametrize("tool", ["reply", "forward"])
 async def test_html_only_original_is_handled_in_linear_time(pattern, tool):
-    """email_parser._strip_html (<[^>]+>) är kvadratisk på "<body<body…";
-    svar och vidarebefordran får inte låsa servern på ett sådant HTML-brev."""
+    """email_parser._strip_html (<[^>]+>) is quadratic on "<body<body…";
+    replies and forwards must not lock the server on such an HTML email."""
     import time
 
     from protonmail_mcp.tools.reply import forward_email
@@ -55,8 +55,8 @@ async def test_html_only_original_is_handled_in_linear_time(pattern, tool):
 
 @pytest.mark.parametrize("tool", ["reply", "forward"])
 async def test_huge_headers_spread_over_mime_parts_are_rejected_fast(tool):
-    """Headerparsern i email.policy är superlinjär; varje MIME-del har egna
-    headers (Content-Type m.fl.) som också styrs av avsändaren."""
+    """The header parser in email.policy is superlinear; every MIME part has its own
+    headers (Content-Type etc.) that are also controlled by the sender."""
     import time
 
     from protonmail_mcp.tools.reply import forward_email
@@ -84,12 +84,12 @@ async def test_huge_headers_spread_over_mime_parts_are_rejected_fast(tool):
 
 @pytest.mark.parametrize("tool", ["reply", "forward"])
 async def test_huge_number_of_mime_parts_is_rejected_fast(tool):
-    """Varje del parsas (Content-Type) med email.policy; 20 000 små delar
-    tog flera sekunder innan något skickades.
+    """Every part is parsed (Content-Type) with email.policy; 20,000 small parts
+    took several seconds before anything was sent.
 
-    Tiden jämförs med en billig compat32-parsning av samma meddelande, som
-    görs ändå, i stället för mot en absolut gräns som föll på långsamma
-    CI-maskiner. Med email.policy för varje del tar det ≈ 12 gånger så lång tid."""
+    The time is compared with a cheap compat32 parsing of the same message, which
+    is done anyway, instead of against an absolute limit that failed on slow
+    CI machines. With email.policy for every part it takes ≈ 12 times as long."""
     import email
     import email.policy
 
@@ -148,8 +148,8 @@ def _mixed(parts: str) -> bytes:
 
 
 async def _timed(tool, raw, cap):
-    """Tid för verktyget inklusive serialiseringen, som aiosmtplib gör vid
-    sändning (attrappen gör den inte själv)."""
+    """The time for the tool including the serialisation, which aiosmtplib does when
+    sending (the fake does not do it itself)."""
     import time
 
     from protonmail_mcp.tools.reply import forward_email
@@ -167,7 +167,7 @@ async def _timed(tool, raw, cap):
 
 
 async def test_long_non_mime_header_in_attachment_is_not_refolded_slowly():
-    """Bifogade delar bryts om av generatorn med den superlinjära parsern."""
+    """Attached parts are re-wrapped by the generator with the superlinear parser."""
     part = f"--B\r\nContent-Type: application/octet-stream\r\nX-Junk: {'a ' * 200_000}\r\n\r\nx\r\n"
     with capture_smtp() as cap:
         assert await _timed("forward", _mixed(part), cap) < 1.0
@@ -183,10 +183,10 @@ async def test_content_type_with_comments_in_many_parts_is_cheap(tool):
 
 @pytest.mark.parametrize("tool", ["reply", "forward"])
 async def test_address_header_with_many_comments_is_cheap(tool):
-    """Adressparsern i email.policy är kvadratisk i antalet kommentarer.
-    Tiden jämförs mellan n och 4n kommentarer (4n = 16 600, strax under
-    taket för en header) i stället för mot en absolut gräns, som föll på
-    långsamma CI-maskiner: svaret tar ≈ 0,3 s på en snabb Mac även linjärt."""
+    """The address parser in email.policy is quadratic in the number of comments.
+    The time is compared between n and 4n comments (4n = 16,600, just under
+    the cap for a header) instead of against an absolute limit, which failed on
+    slow CI machines: the reply takes ≈ 0.3 s on a fast Mac even when linear."""
 
     def make(n):
         return (

@@ -1,17 +1,17 @@
-"""Begränsningar av vad servern (och därmed en LLM) får göra med kontot.
+"""Limits on what the server (and so an LLM) may do with the account.
 
-Inställningarna (PROTONMAIL_READ_ONLY m.fl., se config.py) kontrolleras
-centralt, så att inget verktyg kan glömma dem:
+The settings (PROTONMAIL_READ_ONLY and others, see config.py) are checked
+centrally, so that no tool can forget them:
 
-- IMAPClient-metoderna och modulfunktionerna som skriver (flaggor, flytt,
-  radering, etiketter, mappar, utkast) är dekorerade med ``write_operation``,
-  som vägrar innan Bridge kontaktas.
-- SMTPClient kontrollerar skickpolicyn i den gemensamma leveransvägen.
-- MCP-servern (server.py) vägrar dessutom verktyg efter namn innan de körs,
-  så att ett verktyg som först läser originalet (t.ex. reply_to_email) inte
-  ens läser när skicket ändå skulle vägras.
+- The IMAPClient methods and module functions that write (flags, moves,
+  deletion, labels, folders, drafts) are decorated with ``write_operation``,
+  which refuses before Bridge is contacted.
+- SMTPClient checks the send policy in the shared delivery path.
+- The MCP server (server.py) also refuses tools by name before they run,
+  so that a tool that first reads the original (e.g. reply_to_email) does not
+  even read when the send would be refused anyway.
 
-Alla vägringar är ValueError med en text som når klienten oförändrad.
+Every refusal is a ValueError with a text that reaches the client unchanged.
 """
 from __future__ import annotations
 
@@ -27,10 +27,10 @@ from . import i18n
 from . import audit
 from .config import normalize_domain, parse_allowed_recipients
 
-# Verktygen per kategori. Används av MCP-servern för att vägra tidigt; den
-# egentliga spärren sitter i klienterna. Ett verktyg som saknas här
-# släpps igenom till klienternas spärrar (tests/unit/test_llm_skick_skrivskydd.py
-# kräver att varje registrerat verktyg finns i sin lista där).
+# The tools per category. Used by the MCP server to refuse early; the real
+# block is in the clients. A tool missing here is let through to the clients'
+# blocks (tests/unit/test_llm_skick_skrivskydd.py requires every registered
+# tool to be in its list there).
 WRITE_TOOLS = frozenset({
     "mark_email_read",
     "mark_email_unread",
@@ -56,10 +56,10 @@ SEND_TOOLS = frozenset({
     "forward_email",
     "send_draft",
 })
-# Verktyg som flyttar, raderar, byter namn på eller ersätter något: alla med
-# destructiveHint utom skicken, som PROTONMAIL_SEND_MODE styr. Vägras med
-# PROTONMAIL_ALLOW_DESTRUCTIVE=false (tests/unit/test_llm_skick_destruktivt.py
-# kräver att listan stämmer med verktygens klassning).
+# Tools that move, delete, rename or replace something: all with
+# destructiveHint except the sends, which PROTONMAIL_SEND_MODE governs. Refused
+# with PROTONMAIL_ALLOW_DESTRUCTIVE=false (tests/unit/test_llm_skick_destruktivt.py
+# requires the list to match the tools' classification).
 DESTRUCTIVE_TOOLS = frozenset({
     "move_email",
     "delete_email",
@@ -71,12 +71,12 @@ DESTRUCTIVE_TOOLS = frozenset({
 
 
 def _read_only(settings: Any) -> bool:
-    # "is True": en attrapp (MagicMock) som settings ska inte räknas som påslagen
+    # "is True": a stand-in (MagicMock) as settings must not count as switched on
     return getattr(settings, "read_only", False) is True
 
 
 def require_write(settings: Any, action: str) -> None:
-    """ValueError om kontot är skrivskyddat (PROTONMAIL_READ_ONLY=true)."""
+    """ValueError if the account is read-only (PROTONMAIL_READ_ONLY=true)."""
     if _read_only(settings):
         raise ValueError(
             i18n.t(
@@ -99,7 +99,7 @@ def _send_mode(settings: Any) -> str:
 
 
 def require_send(settings: Any, action: str) -> None:
-    """ValueError om skick inte är tillåtet (skrivskydd eller PROTONMAIL_SEND_MODE)."""
+    """ValueError if sending is not allowed (read-only or PROTONMAIL_SEND_MODE)."""
     require_write(settings, action)
     mode = _send_mode(settings)
     if mode == "draft_only":
@@ -122,7 +122,7 @@ def require_send(settings: Any, action: str) -> None:
 
 
 def require_draft(settings: Any, action: str) -> None:
-    """ValueError om utkast inte får skapas eller ändras (skrivskydd eller disabled)."""
+    """ValueError if drafts may not be created or changed (read-only or disabled)."""
     require_write(settings, action)
     if _send_mode(settings) == "disabled":
         raise ValueError(
@@ -135,12 +135,12 @@ def require_draft(settings: Any, action: str) -> None:
 
 
 def _allow_destructive(settings: Any) -> bool:
-    # "is False": en attrapp (MagicMock) som settings ska inte räknas som avstängd
+    # "is False": a stand-in (MagicMock) as settings must not count as switched off
     return getattr(settings, "allow_destructive", True) is not False
 
 
 def _refuse_destructive(settings: Any, action: str) -> None:
-    """ValueError med PROTONMAIL_ALLOW_DESTRUCTIVE=false (skrivskyddet kontrolleras separat)."""
+    """ValueError with PROTONMAIL_ALLOW_DESTRUCTIVE=false (read-only is checked separately)."""
     if not _allow_destructive(settings):
         raise ValueError(
             i18n.t(
@@ -167,7 +167,7 @@ def hidden_tools(settings: Any) -> frozenset[str]:
 
 
 def check_tool(settings: Any, tool: str) -> None:
-    """Vägra ett verktyg efter namn, innan det körs (anropas av MCP-servern)."""
+    """Refuse a tool by name, before it runs (called by the MCP server)."""
     if tool in SEND_TOOLS:
         require_send(settings, tool)
     elif tool in DRAFT_TOOLS:
@@ -187,7 +187,7 @@ def _is_allowed(address: str, rules: tuple[tuple[str, str], ...]) -> bool:
 
 
 def check_recipients(settings: Any, recipients: list[str]) -> None:
-    """ValueError om någon mottagare inte är tillåten. Inget skickas då."""
+    """ValueError if any recipient is not allowed. Nothing is sent then."""
     raw = getattr(settings, "allowed_recipients", "")
     rules = parse_allowed_recipients(raw) if isinstance(raw, str) else ()
     if not rules:
@@ -212,7 +212,7 @@ def _limit(settings: Any, name: str) -> int:
 
 
 def check_recipient_count(settings: Any, recipients: list[str]) -> None:
-    """ValueError om skicket har fler unika mottagare än PROTONMAIL_MAX_RECIPIENTS."""
+    """ValueError if the send has more unique recipients than PROTONMAIL_MAX_RECIPIENTS."""
     limit = _limit(settings, "max_recipients")
     count = len({address.lower() for address in recipients})
     if limit and count > limit:
@@ -242,10 +242,10 @@ def _wait_text(seconds: float) -> str:
 
 
 class SendRateLimiter:
-    """Högst PROTONMAIL_MAX_SENDS_PER_HOUR skick under en glidande timme.
+    """At most PROTONMAIL_MAX_SENDS_PER_HOUR sends in a sliding hour.
 
-    Räknaren ligger i minnet. ``acquire`` kontrollerar och räknar skicket i
-    ett svep (utan await emellan, så samtidiga anrop kan inte smita förbi).
+    The counter lives in memory. ``acquire`` checks and counts the send in
+    one sweep (with no await in between, so concurrent calls cannot slip past).
     """
 
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
@@ -275,8 +275,8 @@ class SendRateLimiter:
         self._times.append(now)
 
 
-# Argument som får hamna i granskningsloggen, och fältet de skrivs till.
-# Allt annat (t.ex. meddelandet i ett utkast) utelämnas.
+# Arguments that may end up in the audit log, and the field they are written to.
+# Everything else (e.g. the message in a draft) is left out.
 _AUDIT_ARGS = {
     "mailbox": "mailbox",
     "name": "mailbox",
@@ -311,7 +311,7 @@ def _audit_fields(bound: dict[str, Any]) -> dict[str, Any]:
 
 
 def _result_fields(value: Any) -> tuple[str, dict[str, Any]]:
-    """("ok"/"error", extra fält) ur skrivfunktionens returvärde."""
+    """("ok"/"error", extra fields) from the write function's return value."""
     if isinstance(value, dict) and "ok" in value and "failed" in value:
         failed = [str(f.get("uid")) for f in value["failed"] if isinstance(f, dict)]
         return ("error" if failed else "ok"), {"ok_uids": list(value["ok"]), "failed_uids": failed}
@@ -323,19 +323,19 @@ def _result_fields(value: Any) -> tuple[str, dict[str, Any]]:
 def write_operation(
     action: str, *, draft: bool = False, destructive: bool = False, mailbox: str | None = None
 ):
-    """Dekorator för IMAP-funktioner som skriver i kontot.
+    """Decorator for IMAP functions that write to the account.
 
-    Den dekorerade funktionens första argument är IMAPClient (``self`` eller
-    ``imap``); policyn läses ur dess ``_settings``. Kontrollen görs innan
-    funktionen körs, alltså innan något valideras eller skickas till Bridge.
-    Varje anrop, även ett vägrat, ger en rad i granskningsloggen (audit.py)
-    med åtgärd, mapp, UID:n och resultat — aldrig meddelandeinnehåll.
-    ``draft=True`` för utkast (skickläget gäller), ``destructive=True`` för
-    det som flyttar, raderar, byter namn på eller ersätter något
-    (PROTONMAIL_ALLOW_DESTRUCTIVE gäller).
-    ``mailbox`` anger mappen för funktioner som inte tar den som argument.
-    Lägg dekoratorn närmast funktionen (under ``_serialized``), så att även
-    anrop via ``__wrapped__`` (utan lås) kontrolleras.
+    The decorated function's first argument is the IMAPClient (``self`` or
+    ``imap``); the policy is read from its ``_settings``. The check is made
+    before the function runs, so before anything is validated or sent to Bridge.
+    Every call, also a refused one, gives a line in the audit log (audit.py)
+    with action, mailbox, UIDs and result — never message content.
+    ``draft=True`` for drafts (the send mode applies), ``destructive=True`` for
+    what moves, deletes, renames or replaces something
+    (PROTONMAIL_ALLOW_DESTRUCTIVE applies).
+    ``mailbox`` gives the mailbox for functions that do not take it as an argument.
+    Put the decorator closest to the function (under ``_serialized``), so that
+    calls via ``__wrapped__`` (without the lock) are checked too.
     """
     base = require_draft if draft else require_write
 

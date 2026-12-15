@@ -1,20 +1,20 @@
-Feature: Sökningar med många träffar låser inte servern
-  Som en MCP-klient
-  vill jag kunna söka i en mapp med tusentals träffar
-  utan att ett jättelikt FETCH-svar kraschar IMAP-tolkningen och låser servern.
+Feature: Searches with many hits do not lock the server
+  As an MCP client
+  I want to be able to search in a mailbox with thousands of hits
+  without a giant FETCH response crashing the IMAP parsing and locking the server.
 
-  Scenario: Metadata hämtas i delar
-    Given att en sökning träffar 450 brev
-    When jag söker på ämnet "Brev" med max_results 200
-    Then ska jag få de 200 nyaste träffarna
-    And ska metadata ha hämtats med minst 2 FETCH-kommandon
-    And ska inget FETCH-kommando ha gällt fler än 200 brev
+  Scenario: Metadata is fetched in parts
+    Given a search matches 450 emails
+    When I search for the subject "Brev" with max_results 200
+    Then I should get the 200 newest hits
+    And the metadata should have been fetched with at least 2 FETCH commands
+    And no FETCH command should have covered more than 200 emails
 
-  Scenario: Antalet träffar har ett tak som syns i verktygets schema
-    When jag läser schemat för search_emails
-    Then ska max_results ha standardvärdet 50 och vara begränsat till 1–200
+  Scenario: The number of hits has a cap that shows in the tool's schema
+    When I read the schema for search_emails
+    Then max_results should have the default 50 and be limited to 1–200
 
-  Scenario: För stort max_results avvisas
-    Given att en sökning träffar 450 brev
-    When jag anropar search_emails med max_results 3000
-    Then ska anropet avvisas utan att något hämtas
+  Scenario: A max_results that is too large is rejected
+    Given a search matches 450 emails
+    When I call search_emails with max_results 3000
+    Then the call should be rejected without anything being fetched

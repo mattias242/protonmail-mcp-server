@@ -1,4 +1,4 @@
-"""Enhetstester: _parse_fetch_metadata tål oombedda svar, dubbletter och UID efter literalen (fix-sok)."""
+"""Unit tests: _parse_fetch_metadata tolerates unsolicited responses, duplicates and a UID after the literal (fix-sok)."""
 from protonmail_mcp.imap_client import _parse_fetch_metadata
 
 

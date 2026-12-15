@@ -1,4 +1,4 @@
-"""python -m protonmail_mcp: paketet har en __main__ som startar samma server (efterfix-resurser)."""
+"""python -m protonmail_mcp: the package has a __main__ that starts the same server (efterfix-resurser)."""
 import importlib.util
 import runpy
 import warnings

@@ -1,46 +1,46 @@
-Feature: Svar och vidarebefordringar som utkast
-  Som en användare som låter Claude formulera svar
-  vill jag att svaret eller vidarebefordringen läggs som utkast i Drafts
-  med samma mottagare, ämne och trådning som om det skickats direkt,
-  så att jag kan granska det innan det går iväg.
+Feature: Replies and forwards as drafts
+  As a user who lets Claude phrase replies
+  I want the reply or the forward to be put as a draft in Drafts
+  with the same recipients, subject and threading as if it had been sent directly,
+  so that I can review it before it goes out.
 
   Background:
-    Given mitt konto är "me@proton.me"
-    And ett mejl i INBOX från "Anna Ek <anna@example.se>" till "me@proton.me" med kopia till "cc@example.se" och ämnet "Möte"
+    Given my account is "me@proton.me"
+    And an email in INBOX from "Anna Ek <anna@example.se>" to "me@proton.me" with a copy to "cc@example.se" and the subject "Möte"
 
-  Scenario: Ett svarsutkast får mottagare, Re:-ämne, trådning och citat
-    When jag skapar ett svarsutkast på mejlet i INBOX med texten "Det passar bra"
-    Then ska Drafts innehålla 1 utkast
-    And utkastets header "To" ska innehålla "Anna Ek" med adressen "anna@example.se"
-    And utkastet ska sakna headern "Cc"
-    And utkastets ämne ska vara "Re: Möte"
-    And utkastets header "In-Reply-To" ska vara originalets Message-ID
-    And utkastets text ska innehålla "Det passar bra"
-    And utkastets text ska innehålla "> Originaltext"
-    And inget mejl ska ha skickats
-    And svaret ska ange mappen "Drafts", utkastets UID och dess Message-ID
+  Scenario: A reply draft gets recipients, a Re: subject, threading and a quote
+    When I create a reply draft to the email in INBOX with the text "Det passar bra"
+    Then Drafts should contain 1 drafts
+    And the draft's header "To" should contain "Anna Ek" with the address "anna@example.se"
+    And the draft should lack the header "Cc"
+    And the draft's subject should be "Re: Möte"
+    And the draft's header "In-Reply-To" should be the original's Message-ID
+    And the draft's text should contain "Det passar bra"
+    And the draft's text should contain "> Originaltext"
+    And no email should have been sent
+    And the response should give the mailbox "Drafts", the draft's UID and its Message-ID
 
-  Scenario: Svara alla som utkast tar med kopiemottagarna
-    When jag skapar ett svara-alla-utkast på mejlet i INBOX med texten "Hej alla"
-    Then utkastets header "Cc" ska innehålla "" med adressen "cc@example.se"
-    And inget mejl ska ha skickats
+  Scenario: Reply all as a draft includes the copy recipients
+    When I create a reply-all draft to the email in INBOX with the text "Hej alla"
+    Then the draft's header "Cc" should contain "" with the address "cc@example.se"
+    And no email should have been sent
 
-  Scenario: Ett svarsutkast blir identiskt med det svar som reply_to_email skickar
-    When jag skapar ett svarsutkast på mejlet i INBOX med texten "Det passar bra"
-    And jag svarar direkt på mejlet i INBOX med texten "Det passar bra"
-    Then ska utkastet och det skickade svaret ha samma mottagare, ämne, trådning och text
+  Scenario: A reply draft is identical to the reply that reply_to_email sends
+    When I create a reply draft to the email in INBOX with the text "Det passar bra"
+    And I reply directly to the email in INBOX with the text "Det passar bra"
+    Then the draft and the sent reply should have the same recipients, subject, threading and text
 
-  Scenario: Ett vidarebefordringsutkast får Fwd:-ämne och originalet med bilagor
-    Given att mejlet i INBOX har bilagan "faktura.pdf"
-    When jag skapar ett vidarebefordringsutkast av mejlet i INBOX till "bob@example.com" med texten "Se nedan"
-    Then utkastets header "To" ska innehålla "" med adressen "bob@example.com"
-    And utkastets ämne ska vara "Fwd: Möte"
-    And utkastets text ska innehålla "Se nedan"
-    And utkastets text ska innehålla "Forwarded message"
-    And utkastet ska ha bilagan "faktura.pdf"
-    And inget mejl ska ha skickats
+  Scenario: A forward draft gets a Fwd: subject and the original with attachments
+    Given the email in INBOX has the attachment "faktura.pdf"
+    When I create a forward draft of the email in INBOX to "bob@example.com" with the text "Se nedan"
+    Then the draft's header "To" should contain "" with the address "bob@example.com"
+    And the draft's subject should be "Fwd: Möte"
+    And the draft's text should contain "Se nedan"
+    And the draft's text should contain "Forwarded message"
+    And the draft should have the attachment "faktura.pdf"
+    And no email should have been sent
 
-  Scenario: Svarsutkast på ett mejl som inte finns ger fel
-    When jag skapar ett svarsutkast på UID "999" i INBOX med texten "Hej"
-    Then ska anropet misslyckas med meddelandet "Inget meddelande med UID 999 i INBOX"
-    And ska Drafts innehålla 0 utkast
+  Scenario: A reply draft to an email that does not exist gives an error
+    When I create a reply draft to UID "999" in INBOX with the text "Hej"
+    Then the call should fail with the message "Inget meddelande med UID 999 i INBOX"
+    And Drafts should contain 0 drafts

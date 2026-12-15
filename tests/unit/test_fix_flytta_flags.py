@@ -1,4 +1,4 @@
-"""IMAPClient.set_flags: UID:t måste finnas och STORE-svaret kontrolleras."""
+"""IMAPClient.set_flags: the UID must exist and the STORE response is checked."""
 import pytest
 
 from tests.fix_flytta_bridge import make_client

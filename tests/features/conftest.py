@@ -1,11 +1,11 @@
-"""Gemensamma fixtures för BDD-scenarion."""
+"""Shared fixtures for the BDD scenarios."""
 import pytest
 from unittest.mock import MagicMock, AsyncMock
 
 
 @pytest.fixture
 def mock_ctx():
-    """Skapa en mock MCP Context med AppContext (imap + smtp)."""
+    """Create a mock MCP Context with an AppContext (imap + smtp)."""
     ctx = MagicMock()
     ctx.request_context.lifespan_context.imap = AsyncMock()
     ctx.request_context.lifespan_context.smtp = AsyncMock()
@@ -14,7 +14,7 @@ def mock_ctx():
 
 @pytest.fixture
 def sample_raw_email():
-    """Ett minimalt RFC822-meddelande för parsertester."""
+    """A minimal RFC822 message for parser tests."""
     return (
         "From: sender@example.com\r\n"
         "To: recipient@example.com\r\n"

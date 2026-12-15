@@ -1,4 +1,4 @@
-"""N10: %, * och .. är giltiga i Proton-mappnamn; kontrolltecken är det inte."""
+"""N10: %, * and .. are valid in Proton mailbox names; control characters are not."""
 import pytest
 
 from protonmail_mcp.imap_client import _quote_mailbox, _validate_mailbox

@@ -67,7 +67,7 @@ class TestLocalFiltering:
     async def test_non_ascii_over_limit_is_incomplete_without_extra_search(self, client, monkeypatch):
         monkeypatch.setattr(imap_module, "_LOCAL_SCAN_LIMIT", 10)
         box = FakeMailbox()
-        box.add(1, "=?utf-8?q?=C3=84ldre?=")  # utanför fönstret
+        box.add(1, "=?utf-8?q?=C3=84ldre?=")  # outside the window
         box.fill(15)
         box.install(client)
         result = await client.search_messages("INBOX", subject="äldre")
@@ -82,7 +82,7 @@ class TestLocalFiltering:
         monkeypatch.setattr(imap_module, "_LOCAL_SCAN_LIMIT", 10)
         box = FakeMailbox()
         box.add(1, "Kvitto 2019")
-        box.add(2, "=?utf-8?B?a3ZpdHRvIGZyw6VuIGJ1dGlr?=")  # äldre och B-kodat: missas, som noten säger
+        box.add(2, "=?utf-8?B?a3ZpdHRvIGZyw6VuIGJ1dGlr?=")  # older and B-encoded: missed, as the note says
         box.fill(15, "Nyhetsbrev")
         box.install(client)
         result = await client.search_messages("INBOX", subject="kvitto")
@@ -93,7 +93,7 @@ class TestLocalFiltering:
     async def test_raw_server_hits_are_verified_locally(self, client, monkeypatch):
         monkeypatch.setattr(imap_module, "_LOCAL_SCAN_LIMIT", 2)
         box = FakeMailbox()
-        box.add(1, "=?utf-8?q?Hej?=")  # rått "utf" men avkodat "Hej"
+        box.add(1, "=?utf-8?q?Hej?=")  # raw "utf" but decoded "Hej"
         box.fill(3)
         box.install(client)
         result = await client.search_messages("INBOX", subject="utf")

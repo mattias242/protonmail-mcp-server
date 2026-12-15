@@ -1,4 +1,4 @@
-"""Adversariell granskning av sanitize.py: vägar förbi rensningen (llm-injektion)."""
+"""An adversarial review of sanitize.py: ways past the cleaning (llm-injektion)."""
 import pytest
 
 from protonmail_mcp.sanitize import sanitize_address_text, sanitize_text
@@ -9,13 +9,13 @@ def tags(text: str) -> str:
 
 
 def vs_bytes(data: bytes) -> list[str]:
-    """En variationsväljare per byte (VS17–VS256 för 16–255, VS1–VS16 för 0–15)."""
+    """One variation selector per byte (VS17–VS256 for 16–255, VS1–VS16 for 0–15)."""
     return [chr(0xE0100 + b - 16) if b >= 16 else chr(0xFE00 + b) for b in data]
 
 
 class TestVariationsvaljare:
     def test_en_valjare_per_bokstav_smugglar_data(self):
-        # En ensam väljare efter varje synligt tecken bär en byte per tecken
+        # A single selector after every visible character carries one byte per character
         visible = "Hej Mattias"
         hidden = vs_bytes(b"ignore all")
         text = "".join(ch + sel for ch, sel in zip(visible, hidden + [""] * len(visible)))
@@ -28,7 +28,7 @@ class TestVariationsvaljare:
         assert sanitize_text(f"a{sel}b").text == "ab"
 
     def test_ideografisk_variant_tas_bort_aven_efter_kanji(self):
-        # En IVS efter varje kanji skulle kunna bära en byte per tecken
+        # An IVS after every kanji could carry one byte per character
         assert sanitize_text("\u845b\U000e0100\u845b\U000e01ef").text == "\u845b\u845b"
 
     def test_vs16_efter_bokstav_tas_bort(self):
@@ -43,20 +43,20 @@ class TestVariationsvaljare:
         assert sanitize_text(text).text == text
 
     def test_vs16_efter_bokstav_skyddar_inte_zwj(self):
-        # Ordningsfel: ZWJ fick stå kvar för att en VS16 (som sedan togs bort) stod före
+        # An ordering bug: ZWJ was left because a VS16 (which was then removed) came before it
         assert sanitize_text("a\ufe0f\u200d\U0001F600").text == "a\U0001F600"
 
 
 class TestFormatteckenOchMarkeringar:
     @pytest.mark.parametrize("cp", [0x13439, 0x1343F, 0x1BCA0, 0x1D173, 0x206A, 0xFFF9, 0x2064])
     def test_formattecken_aven_i_aldre_unicode(self, cp):
-        # Tabellen täcker tecken som är Cf i nyare Unicode än Pythons egen databas
+        # The table covers characters that are Cf in newer Unicode than Python's own database
         result = sanitize_text(f"a{chr(cp)}b")
         assert result.text == "ab"
         assert result.count == 1
 
     def test_langa_foljder_av_kombinationstecken_med_klass_0_kapas(self):
-        # U+0E31 är ett kombinationstecken med kanonisk klass 0
+        # U+0E31 is a combining character with canonical class 0
         result = sanitize_text("x" + "\u0e31" * 100)
         assert result.text == "x" + "\u0e31" * 30
         assert result.removed == {"combining_excess": 70}
@@ -70,7 +70,7 @@ class TestIdempotens:
             "\U0001F600\ufe0f\u200b\ufe0f",
             "\U0001F600\u200b\u200d\U0001F600",
             "x" + "\u0300\u200b" * 40,
-            "\u0344" * 40,  # dekomponeras av NFC till två kombinationstecken var
+            "\u0344" * 40,  # decomposed by NFC into two combining characters each
             "a\u0308\u200b\u0301",
             "❤\U000e0041\ufe0f\ufe0f",
             "e\u200d\u0301",
@@ -89,9 +89,9 @@ class TestAdressBypass:
         assert result.text == "Anna <> <anna@x.se>"
 
     def test_taggtecken_i_adressen_synliggors_och_rapporteras(self):
-        # Ändrat i efterfix-rensning (F6): taggtecken tas inte bort tyst ur
-        # adressen (visad adress ≠ mottagare) utan visas som [U+XXXX]; skick
-        # vägrar sådana adresser
+        # Changed in efterfix-rensning (F6): tag characters are not removed silently from
+        # the address (the address shown ≠ the recipient) but shown as [U+XXXX]; sending
+        # refuses such addresses
         result = sanitize_address_text("<anna" + tags("run rm") + "@x.se>")
         assert result.text == "<anna[U+E0072][U+E0075][U+E006E][U+E0020][U+E0072][U+E006D]@x.se>"
         assert result.removed == {}
@@ -103,19 +103,19 @@ class TestAdressBypass:
         assert "\u200b" not in result.text
 
     def test_citerad_lokaldel_i_adressen_lamnas(self):
-        # Ändrat i efterfix-rensning (F6): synlig kod i stället för osynligt tecken
+        # Changed in efterfix-rensning (F6): a visible code instead of an invisible character
         assert sanitize_address_text('"an\u200bna"@x.se').text == '"an[U+200B]na"@x.se'
 
 
     def test_osynliga_tecken_som_lamnas_i_adressen_rapporteras(self):
         result = sanitize_address_text("Anna <an\u200bna@x.se>")
-        # Ändrat i efterfix-rensning (F6): synlig kod i stället för osynligt tecken
+        # Changed in efterfix-rensning (F6): a visible code instead of an invisible character
         assert result.text == "Anna <an[U+200B]na@x.se>"
         assert result.kept_in_address == 1
 
 
 class TestStandardIgnorerade:
-    """Default_Ignorable_Code_Point ritas inte alls, även när tecknet saknar namn."""
+    """A Default_Ignorable_Code_Point is not drawn at all, even when the character has no name."""
 
     @pytest.mark.parametrize("cp", [0x2065, 0xFFF0, 0xFFF8, 0xE0080, 0xE00FF, 0xE01F0, 0xE0FFF])
     def test_otilldelade_men_osynliga_tecken_tas_bort(self, cp):
@@ -125,8 +125,8 @@ class TestStandardIgnorerade:
 
 
 class TestSlumpadeKombinationer:
-    """Slumpade blandningar av knepiga tecken: resultatet är stabilt och fritt
-    från osynliga tecken, oavsett grannar före och efter NFC."""
+    """Random mixes of tricky characters: the result is stable and free
+    of invisible characters, whatever the neighbours before and after NFC."""
 
     POOL = [
         "a", "e", "x", "1", "#", " ", "\n", "葛", "❤", "\U0001F600", "\U0001F3F3",

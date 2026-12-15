@@ -1,8 +1,8 @@
-"""Avbruten anslutning: pågående och senare kommandon avbryts direkt (K4).
+"""A broken connection: ongoing and later commands are cancelled at once (K4).
 
-Förut släppte conn_lost_cb bara klienten. Ett kommando som väntade, eller
-som skickades ut på den döda transporten, väntade ut hela timeouten och
-gav aioimaplib:s råa CommandTimeout eller "svarade inte på UID STORE".
+Before, conn_lost_cb only released the client. A command that was waiting, or
+that was sent out on the dead transport, waited out the whole timeout and
+gave aioimaplib's raw CommandTimeout or "did not answer UID STORE".
 """
 import asyncio
 from types import SimpleNamespace
@@ -59,7 +59,7 @@ def _fake_with_protocol(protocol):
     fake.protocol = protocol
 
     async def noop():
-        # NOOP "lyckas": bara kontrollen av den brutna anslutningen kan avslöja den
+        # The NOOP "succeeds": only the check of the broken connection can reveal it
         return SimpleNamespace(result="OK", lines=[])
 
     fake.noop = noop
@@ -82,7 +82,7 @@ async def test_lost_connection_is_replaced_before_next_call(client, monkeypatch)
 
 
 async def test_loss_during_a_call_keeps_client_until_call_ends(client):
-    """conn_lost_cb mitt i ett anrop får inte ge AttributeError på self._client."""
+    """conn_lost_cb in the middle of a call must not give an AttributeError on self._client."""
     from unittest.mock import patch
     fake = MagicMock()
     fake.protocol = MagicMock(state="AUTH")

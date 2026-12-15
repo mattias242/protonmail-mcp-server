@@ -1,4 +1,4 @@
-"""IMAPClient.create_folder/rename_folder/delete_folder: Protons regler för mappnamn."""
+"""IMAPClient.create_folder/rename_folder/delete_folder: Proton's rules for folder names."""
 import pytest
 
 from tests.fix_flytta_bridge import make_client

@@ -1,4 +1,4 @@
-"""BDD-tester för sidindelningen i list_emails (fix-verktyg, punkt 5)."""
+"""BDD tests for the paging in list_emails (fix-verktyg, point 5)."""
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -24,14 +24,14 @@ def settings(monkeypatch):
     return Settings(_env_file=None)
 
 
-@given(parsers.parse("att mappen INBOX innehåller {exists:d} meddelanden"), target_fixture="imap")
+@given(parsers.parse("the mailbox INBOX contains {exists:d} messages"), target_fixture="imap")
 def mailbox_with_messages(mock_ctx, settings, exists):
     imap = IMAPClient(settings)
     imap._client = AsyncMock()
     imap._client.select = AsyncMock(
         return_value=SimpleNamespace(result="OK", lines=[f"{exists} EXISTS"])
     )
-    # En server som inte kan räkna baklänges svarar på 1:1 med det äldsta brevet
+    # A server that cannot count backwards answers 1:1 with the oldest email
     imap._client.fetch = AsyncMock(
         return_value=SimpleNamespace(
             result="OK",
@@ -47,7 +47,7 @@ def mailbox_with_messages(mock_ctx, settings, exists):
 
 
 @when(
-    parsers.parse("jag anropar list_emails med page {page:d} och page_size {page_size:d}"),
+    parsers.parse("I call list_emails with page {page:d} and page_size {page_size:d}"),
     target_fixture="outcome",
 )
 def call_list_emails(mock_ctx, page, page_size):
@@ -61,7 +61,7 @@ def call_list_emails(mock_ctx, page, page_size):
         return {"result": None, "error": e}
 
 
-@then(parsers.parse('ska anropet avvisas med ett valideringsfel om "{field}"'))
+@then(parsers.parse('the call should be rejected with a validation error about "{field}"'))
 def rejected_with_validation_error(outcome, field):
     assert outcome["error"] is not None, f"förväntade fel, fick {outcome['result']}"
     msg = str(outcome["error"])
@@ -69,23 +69,23 @@ def rejected_with_validation_error(outcome, field):
     assert f"\n{field}\n" in msg
 
 
-@then("ingen IMAP-hämtning ska ha gjorts")
+@then("no IMAP fetch should have been made")
 def no_fetch(imap):
     imap._client.fetch.assert_not_called()
 
 
-@then("ska resultatet ha en tom meddelandelista")
+@then("the result should have an empty message list")
 def empty_messages(outcome):
     assert outcome["error"] is None, outcome["error"]
     assert outcome["result"]["messages"] == []
 
 
-@then("has_more ska vara falskt")
+@then("has_more should be false")
 def has_more_false(outcome):
     assert outcome["result"]["has_more"] is False
 
 
-@then(parsers.parse("total ska vara {total:d} och pages {pages:d}"))
+@then(parsers.parse("total should be {total:d} and pages {pages:d}"))
 def total_and_pages(outcome, total, pages):
     assert outcome["result"]["total"] == total
     assert outcome["result"]["pages"] == pages

@@ -1,30 +1,30 @@
-Feature: Bilagekatalogen är lika svår att kapa på Linux som på macOS
-  Som användare som kör servern på Linux (eller i CI)
-  vill jag att samma skydd gäller som på macOS
-  så att en fil inte kan bytas ut och en symlänk inte kan smita igenom bara för att filsystemet eller användaren är en annan.
+Feature: The attachment directory is as hard to hijack on Linux as on macOS
+  As a user who runs the server on Linux (or in CI)
+  I want the same protection as on macOS
+  so that a file cannot be swapped and a symlink cannot slip through just because the file system or the user is different.
 
   Background:
-    Given en bilagekatalog med filen "offert.pdf"
+    Given an attachment directory with the file "offert.pdf"
 
-  Scenario: En fil som byts mot en ny fil med samma inodnummer skickas inte
-    Given att "offert.pdf" efter kontrollen byts mot en ny fil som återanvänder inodnumret
-    When jag försöker skicka "offert.pdf" som bilaga
-    Then ska sändningen avvisas med ett fel som nämner "ändrades"
+  Scenario: A file replaced by a new file with the same inode number is not sent
+    Given "offert.pdf" is swapped after the check for a new file that reuses the inode number
+    When I try to send "offert.pdf" as an attachment
+    Then the send should be rejected with an error that mentions "ändrades"
 
-  Scenario: Som root räknas ingen symlänk som systemets egen
-    Given att servern körs som root
-    And att bilagekatalogen nås via symlänken "via" som ägs av root
-    When jag försöker skicka "offert.pdf" som bilaga
-    Then ska sändningen avvisas med ett fel som nämner "symlänk"
+  Scenario: As root, no symlink counts as the system's own
+    Given the server runs as root
+    And the attachment directory is reached via the symlink "via" owned by root
+    When I try to send "offert.pdf" as an attachment
+    Then the send should be rejected with an error that mentions "symlänk"
 
-  Scenario: En root-ägd symlänk i en katalog som andra kan skriva i avvisas
-    Given att bilagekatalogen nås via symlänken "delad/via" som ägs av root
-    And att katalogen "delad" har rättigheterna 777
-    When jag försöker skicka "offert.pdf" som bilaga
-    Then ska sändningen avvisas med ett fel som nämner "symlänk"
+  Scenario: A root-owned symlink in a directory that others can write to is rejected
+    Given the attachment directory is reached via the symlink "delad/via" owned by root
+    And the directory "delad" has mode 777
+    When I try to send "offert.pdf" as an attachment
+    Then the send should be rejected with an error that mentions "symlänk"
 
-  Scenario: Systemets egna symlänkar, som /var på macOS, fungerar fortfarande
-    Given att servern inte körs som root
-    And att bilagekatalogen nås via symlänken "system/via" som ägs av root
-    When jag försöker skicka "offert.pdf" som bilaga
-    Then ska en bilaga med namnet "offert.pdf" ha byggts
+  Scenario: The system's own symlinks, such as /var on macOS, still work
+    Given the server does not run as root
+    And the attachment directory is reached via the symlink "system/via" owned by root
+    When I try to send "offert.pdf" as an attachment
+    Then an attachment with the name "offert.pdf" should have been built

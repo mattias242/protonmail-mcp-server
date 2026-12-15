@@ -1,4 +1,4 @@
-"""F8a/F8b/F10: öppna element följs i en stack, som i en webbläsare."""
+"""F8a/F8b/F10: open elements are tracked in a stack, as in a browser."""
 import pytest
 
 from protonmail_mcp.html_text import html_to_text, html_to_text_report
@@ -78,6 +78,6 @@ class TestLinjarTid:
     ], ids=["nastlade-stilar", "felmatchade", "li-utan-scope", "td-utan-scope", "sjalvstangande",
             "containrar"])
     def test_tiden_vaxer_linjart(self, make):
-        # n mot 4n, bästa av tre (tidigare n mot 2n med en mätning och gränsen
-        # 4×, som är precis vad kvadratisk tid ger och som föll under last)
+        # n against 4n, best of three (previously n against 2n with one measurement and the limit
+        # 4×, which is exactly what quadratic time gives and which failed under load)
         assert_linear(html_to_text_report, make, 10_000)

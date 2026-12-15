@@ -1,4 +1,4 @@
-"""Fynd från granskningen efter buggfixarna (efterfix-parser)."""
+"""Findings from the review after the bug fixes (efterfix-parser)."""
 import email.header
 import time
 
@@ -13,16 +13,16 @@ def _stdlib(value: str) -> str:
 
 
 class TestRfc2047IsLinear:
-    """S1. Givet en rubrik med tusentals oavslutade kodade ord
-    När den avkodas
-    Så tar det linjär tid (gränsen ligger hundratals gånger över den
-    fixade kodens tid, så testet är inte flakigt), och texten lämnas orörd."""
+    """S1. Given a header with thousands of unterminated encoded words
+    When it is decoded
+    Then it takes linear time (the limit is hundreds of times above the
+    fixed code's time, so the test is not flaky), and the text is left untouched."""
 
     @pytest.mark.parametrize(
         "value",
         [
             "\r\n ".join(["=?a?q?x" * 128] * 200),  # vikta rader, ~175 KB
-            "=?a?q?x" * 25_000,  # en enda lång rad, ~175 KB
+            "=?a?q?x" * 25_000,  # a single long line, ~175 KB
             "\r\n ".join(["=?utf-8?b?QUJD" * 100] * 200),
             "=?" * 80_000,
         ],
@@ -44,14 +44,14 @@ class TestRfc2047IsLinear:
             ("=?iso-8859-1?q?f=F6r?= =?iso-8859-1?q?_dig?=", "för dig"),
             ("Re: =?utf-8?q?m=C3=B6te?= idag", "Re: möte idag"),
             ("=?utf-8?q?Kommer_du=3F?=", "Kommer du?"),
-            # okodat '?' sist i ett Q-ord, som vissa klienter skickar
+            # an unencoded '?' last in a Q word, as some clients send
             ("=?utf-8?q?Kommer_du??=", "Kommer du?"),
-            # tecken delat mellan två ord
+            # a character split between two words
             ("=?utf-8?b?w6U=?= =?utf-8?b?w6Q=?=", "åä"),
             ("=?utf-8?q?=C3?= =?utf-8?q?=A5?=", "å"),
-            # två ord utan blanktecken mellan
+            # two words without whitespace between them
             ("=?utf-8?q?a?==?utf-8?q?b?=", "ab"),
-            # trasigt ord lämnas som text
+            # a broken word is left as text
             ("=?utf-8?q?ok?= =?a?q?x", "ok =?a?q?x"),
             ("100% =?x", "100% =?x"),
             ("Fråga? Svar?=", "Fråga? Svar?="),
@@ -75,11 +75,11 @@ class TestRfc2047IsLinear:
 
 
 class TestQuotedLocalPartKeepsSpaces:
-    """F5. Givet en adress vars citerade lokaldel innehåller blanksteg
-    När adressrubriken parsas
-    Så är adressen oförändrad (ett svar går till rätt adress), medan vikning
-    och blanktecken utanför citattecken tas bort och radbrytningar aldrig
-    kommer med (ingen mottagarinjektion, se 3beab63/bf3d5c1)."""
+    """F5. Given an address whose quoted local part contains spaces
+    When the address header is parsed
+    Then the address is unchanged (a reply goes to the right address), while folding
+    and whitespace outside quotes are removed and line breaks never
+    come along (no recipient injection, see 3beab63/bf3d5c1)."""
 
     @pytest.mark.parametrize(
         "value, expected",
@@ -89,7 +89,7 @@ class TestQuotedLocalPartKeepsSpaces:
             ('x <"a\tb"@x.se>', [("x", '"a\tb"@x.se')]),
             ('x <"a\\" b"@x.se>', [("x", '"a\\" b"@x.se')]),
             ('x <"a b"@x.se>, y <c@x.se>', [("x", '"a b"@x.se'), ("y", "c@x.se")]),
-            # utanför citattecken: vikning och blanktecken bort, som förut
+            # outside quotes: folding and whitespace removed, as before
             ("x <a.\r\n b@x.se>", [("x", "a.b@x.se")]),
             ("x <a . b@x.se>", [("x", "a.b@x.se")]),
         ],
@@ -130,10 +130,10 @@ class TestQuotedLocalPartKeepsSpaces:
 
 
 class TestUnclosedHead:
-    """K5. Givet HTML där <head> aldrig stängs och <body> saknas
-    När den görs om till text
-    Så stängs head vid första element eller text som inte hör hemma där,
-    som i en webbläsare, och brevets innehåll visas."""
+    """K5. Given HTML where <head> is never closed and <body> is missing
+    When it is turned into text
+    Then head is closed at the first element or text that does not belong there,
+    as in a browser, and the email's content is shown."""
 
     @pytest.mark.parametrize(
         "markup, expected",
@@ -142,11 +142,11 @@ class TestUnclosedHead:
             ("<head><title>x</title>\n<div>Innehåll</div>", "Innehåll"),
             ("<head><title>x</title>Bara text", "Bara text"),
             ("<head><link rel=x><base href=y><table><tr><td>a</td></tr></table>", "a"),
-            # sådant som hör till head visas fortfarande inte
+            # what belongs in head is still not shown
             ("<head><title>T</title><style>p{}</style><script>x</script>"
              "<meta name=a><noscript><link rel=b></noscript><p>Text</p>", "Text"),
             ("<head>\n  <title>T</title>\n</head><body>Text</body>", "Text"),
-            # ett stängt head påverkas inte
+            # a closed head is not affected
             ("<html><head><title>T</title></head><body><p>A</p></body></html>", "A"),
         ],
     )
@@ -162,5 +162,5 @@ class TestUnclosedHead:
             return "<head><meta a=b>" + "<p>x</p><title>t</title>" * n
 
         assert html_to_text(make(50_000)).count("x") == 50_000
-        # n mot 4n i stället för en absolut gräns, som föll på långsamma maskiner
+        # n against 4n instead of an absolute limit, which failed on slow machines
         assert_linear(html_to_text, make, 6_250)

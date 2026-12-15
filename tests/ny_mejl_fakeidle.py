@@ -1,21 +1,21 @@
-"""En låtsas-Bridge över TCP med IMAP IDLE (RFC 2177), för ny-mejl-testerna.
+"""A fake Bridge over TCP with IMAP IDLE (RFC 2177), for the ny-mejl tests.
 
-Startas på en slumpport på 127.0.0.1 (testspärren i tests/conftest.py stoppar
-1143/1026). Stöder det bevakningen och verktygen behöver: CAPABILITY, LOGIN,
+Started on a random port on 127.0.0.1 (the test guard in tests/conftest.py stops
+1143/1026). Supports what the watcher and the tools need: CAPABILITY, LOGIN,
 SELECT (EXISTS, UIDVALIDITY, UIDNEXT), LIST, STATUS, NOOP, LOGOUT, IDLE/DONE,
-UID SEARCH UID n:*, FETCH och UID FETCH av UID, FLAGS och rubriker. Som
-Bridge svarar UID SEARCH med en UID-mängd ``NO no such message`` i en tom mapp.
+UID SEARCH UID n:*, FETCH and UID FETCH of UID, FLAGS and headers. Like
+Bridge, UID SEARCH with a UID set answers ``NO no such message`` in an empty mailbox.
 
-Allt som tas emot sparas i ``commands`` som (anslutningsnummer, rad), så att
-testerna kan se t.ex. hur många IDLE som skickats på en anslutning och att
-inget hämtades utan BODY.PEEK. En FETCH av BODY[...] utan PEEK sätter \\Seen,
-som hos en riktig server.
+Everything received is stored in ``commands`` as (connection number, line), so that
+the tests can see e.g. how many IDLEs were sent on a connection and that
+nothing was fetched without BODY.PEEK. A FETCH of BODY[...] without PEEK sets \\Seen,
+as in a real server.
 
-Som Bridge (gluon, internal/session/handle.go) får en anslutning som inte är
-i IDLE sina köade uppdateringar (``* n EXISTS``) i svaret på NÄSTA kommando i
-den valda mappen, före taggat OK — och aldrig igen. ``during`` låter ett test
-leverera ett mejl mitt i ett visst kommando (efter att svaret räknats fram),
-så att EXISTS hamnar i just det svaret.
+Like Bridge (gluon, internal/session/handle.go), a connection that is not
+in IDLE gets its queued updates (``* n EXISTS``) in the response to the NEXT command in
+the selected mailbox, before the tagged OK — and never again. ``during`` lets a test
+deliver an email in the middle of a given command (after the response has been computed),
+so that the EXISTS ends up in exactly that response.
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ class FakeMessage:
     subject: str = "Hej"
     sender: str = "anna@example.com"
     flags: set[str] = field(default_factory=set)
-    # Ankomsttiden (INTERNALDATE); Message-ID följer mejlet även om UID:t byts
+    # The arrival time (INTERNALDATE); the Message-ID follows the email even if the UID changes
     internaldate: datetime = field(default_factory=_now)
     msgid: str = ""
 
@@ -71,7 +71,7 @@ class _Conn:
         self.writer = writer
         self.selected: str | None = None
         self.idle_tag: str | None = None
-        # Ett mejl har kommit sedan förra svaret (Bridge köar uppdateringen)
+        # An email has arrived since the previous response (Bridge queues the update)
         self.pending_exists = False
 
 
@@ -79,7 +79,7 @@ _QUOTED_RE = re.compile(r'^"((?:[^"\\]|\\.)*)"')
 
 
 def _first_arg(rest: str) -> tuple[str, str]:
-    """Första argumentet (citerat eller atom) och resten av raden."""
+    """The first argument (quoted or an atom) and the rest of the line."""
     m = _QUOTED_RE.match(rest)
     if m:
         return re.sub(r"\\(.)", r"\1", m.group(1)), rest[m.end():].lstrip()
@@ -90,8 +90,8 @@ def _first_arg(rest: str) -> tuple[str, str]:
 class FakeIdleBridge:
     def __init__(self, *, idle: bool = True) -> None:
         self.idle_supported = idle
-        # None: IDLE fungerar. "no": IDLE nekas med NO. "close": anslutningen
-        # stängs direkt efter "+ idling".
+        # None: IDLE works. "no": IDLE is refused with NO. "close": the connection
+        # is closed right after "+ idling".
         self.idle_mode: str | None = None
         self.boxes: dict[str, FakeBox] = {}
         self.commands: list[tuple[int, str]] = []
@@ -100,11 +100,11 @@ class FakeIdleBridge:
         self._conns: dict[int, _Conn] = {}
         self._server: asyncio.AbstractServer | None = None
         self._handlers: set[asyncio.Task] = set()
-        # True: Bridge är nere, nya anslutningar stängs direkt
+        # True: Bridge is down, new connections are closed at once
         self.refusing = False
-        # Kommandot (t.ex. "UID SEARCH") som Bridge hänger sig på: inget svar alls
+        # The command (e.g. "UID SEARCH") Bridge hangs on: no response at all
         self.hang_on: str | None = None
-        # Engångskrokar (kommando, åtgärd) som körs mitt i nästa sådant kommando
+        # One-off hooks (command, action) run in the middle of the next such command
         self._during: list[tuple[str, object]] = []
 
     # --- Testernas styrning ------------------------------------------------
@@ -112,7 +112,7 @@ class FakeIdleBridge:
     def add_box(self, name: str, uids: list[int] = (), uidvalidity: int = 1) -> FakeBox:
         box = FakeBox(uidvalidity=uidvalidity)
         for uid in uids:
-            # Mejl som redan fanns kom för en timme sedan
+            # Emails that were already there arrived an hour ago
             box.messages.append(FakeMessage(uid=uid, subject=f"Mejl {uid}",
                                             internaldate=_now() - timedelta(hours=1)))
         box.uidnext = (max(uids) + 1) if uids else 1
@@ -121,7 +121,7 @@ class FakeIdleBridge:
 
     def deliver(self, mailbox: str, subject: str = "Nytt", sender: str = "anna@example.com",
                 uid: int | None = None) -> int:
-        """Ett nytt mejl kommer; IDLE-anslutningar som valt mappen får EXISTS."""
+        """A new email arrives; IDLE connections that have selected the mailbox get EXISTS."""
         box = self.boxes[mailbox]
         uid = uid if uid is not None else box.uidnext
         box.messages.append(FakeMessage(uid=uid, subject=subject, sender=sender))
@@ -132,17 +132,17 @@ class FakeIdleBridge:
             if conn.idle_tag is not None:
                 self._write(conn, f"* {len(box.messages)} EXISTS\r\n* 1 RECENT\r\n")
             else:
-                conn.pending_exists = True  # skickas i svaret på nästa kommando
+                conn.pending_exists = True  # sent in the response to the next command
         return uid
 
     def remove(self, mailbox: str, uid: int) -> None:
-        """Mejlet försvinner ur mappen (t.ex. ett Proton-filter flyttar det)."""
+        """The email disappears from the mailbox (e.g. a Proton filter moves it)."""
         box = self.boxes[mailbox]
         box.messages = [m for m in box.messages if m.uid != uid]
 
     def during(self, command: str, action) -> None:
-        """Kör action() en gång mitt i nästa kommando command (t.ex. "UID FETCH",
-        "UID SEARCH" eller "DONE"), efter att svaret räknats fram men före taggat OK."""
+        """Run action() once in the middle of the next command command (e.g. "UID FETCH",
+        "UID SEARCH" or "DONE"), after the response has been computed but before the tagged OK."""
         self._during.append((command.upper(), action))
 
     def _run_hooks(self, command: str) -> None:
@@ -152,14 +152,14 @@ class FakeIdleBridge:
                 hook[1]()
 
     def _flush(self, conn: _Conn) -> str:
-        """Köade uppdateringar för den valda mappen (som gluons flush)."""
+        """Queued updates for the selected mailbox (like gluon's flush)."""
         if not conn.pending_exists or conn.selected not in self.boxes:
             return ""
         conn.pending_exists = False
         return f"* {len(self.boxes[conn.selected].messages)} EXISTS\r\n"
 
     def renumber(self, mailbox: str, uidvalidity: int, uids: list[int]) -> None:
-        """Bridge byter UIDVALIDITY (t.ex. efter omsynkning) och numrerar om mejlen."""
+        """Bridge changes UIDVALIDITY (e.g. after a resync) and renumbers the emails."""
         box = self.boxes[mailbox]
         for msg, uid in zip(box.messages, uids):
             msg.uid = uid
@@ -168,13 +168,13 @@ class FakeIdleBridge:
         box.uidnext = max(uids) + 1 if uids else 1
 
     async def drop_all(self) -> None:
-        """Bridge startas om: alla anslutningar bryts."""
+        """Bridge is restarted: all connections are broken."""
         for conn in list(self._conns.values()):
             conn.writer.close()
         await asyncio.sleep(0.05)
 
     async def outage(self, during) -> None:
-        """Bridge går ner, during() körs medan den är nere, och den kommer upp igen."""
+        """Bridge goes down, during() runs while it is down, and it comes up again."""
         self.refusing = True
         await self.drop_all()
         during()
@@ -241,7 +241,7 @@ class FakeIdleBridge:
     def _dispatch(self, conn: _Conn, text: str, caps: str) -> str | None:
         if conn.idle_tag is not None:
             if text.upper() == "DONE":
-                self._run_hooks("DONE")  # mejl som kommer mellan DONE och OK
+                self._run_hooks("DONE")  # emails that arrive between DONE and OK
                 self._write(conn, f"{conn.idle_tag} OK IDLE terminated\r\n")
                 conn.idle_tag = None
             return None
@@ -307,11 +307,11 @@ class FakeIdleBridge:
             words = args.split()
             uid_set = words[words.index("UID") + 1] if "UID" in words else "1:*"
             if "UID" in words and not box.messages:
-                # Som Bridge: en UID-mängd i en tom mapp ger NO, inte ett tomt svar
+                # Like Bridge: a UID set in an empty mailbox gives NO, not an empty response
                 result = "NO"
             else:
                 hits = self._select_uids(box, uid_set)
-                if "SINCE" in words:  # ankomstdag (INTERNALDATE) från och med
+                if "SINCE" in words:  # arrival day (INTERNALDATE) on or after
                     day, mon, year = words[words.index("SINCE") + 1].split("-")
                     since = (int(year), _MONTHS.index(mon.capitalize()) + 1, int(day))
                     hits = [m for m in hits if (m.internaldate.year, m.internaldate.month,
@@ -354,7 +354,7 @@ class FakeIdleBridge:
 
     @staticmethod
     def _select_uids(box: FakeBox, uid_set: str) -> list[FakeMessage]:
-        """Som en riktig server: "n:*" ger alltid minst det sista mejlet (RFC 3501)."""
+        """Like a real server: "n:*" always gives at least the last email (RFC 3501)."""
         if not box.messages:
             return []
         return FakeIdleBridge._in_set(box.messages, uid_set, max(m.uid for m in box.messages),
@@ -366,7 +366,7 @@ class FakeIdleBridge:
 
     @staticmethod
     def _in_set(messages, message_set: str, top: int, number) -> list[FakeMessage]:
-        """Mejlen vars nummer ligger i mängden (intervall jämförs, byggs inte upp)."""
+        """The emails whose numbers are in the set (ranges are compared, not built up)."""
         ranges = []
         for part in message_set.split(","):
             lo, _, hi = part.partition(":")

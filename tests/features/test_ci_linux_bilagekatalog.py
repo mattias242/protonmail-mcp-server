@@ -1,9 +1,9 @@
-"""BDD-steg för ci_linux_bilagekatalog.feature.
+"""BDD steps for ci_linux_bilagekatalog.feature.
 
-ext4 och overlayfs (GitHub Actions, Docker) återanvänder ofta inodnumret
-direkt när en fil tas bort och en ny skapas, och i en container körs testerna
-ofta som root. Båda simuleras här så att scenarierna beter sig likadant på
-alla filsystem och för alla användare.
+ext4 and overlayfs (GitHub Actions, Docker) often reuse the inode number
+at once when a file is deleted and a new one created, and in a container the tests
+often run as root. Both are simulated here so that the scenarios behave the same on
+every file system and for every user.
 """
 import os
 from pathlib import Path
@@ -30,13 +30,13 @@ def root(tmp_path):
 
 @pytest.fixture
 def store(root, state):
-    """Bilagekatalogen som används — direkt, eller via en symlänk (steg nedan)."""
+    """The attachment directory in use — directly, or via a symlink (step below)."""
     return state.setdefault("store", att.AttachmentStore(root))
 
 
 @pytest.fixture
 def root_owned(monkeypatch):
-    """Sökvägar vars lstat ska se ut att ägas av root (uid 0)."""
+    """Paths whose lstat is to look owned by root (uid 0)."""
     paths: set[Path] = set()
     real_lstat = os.lstat
 
@@ -53,13 +53,13 @@ def root_owned(monkeypatch):
     return paths
 
 
-@given(parsers.parse('en bilagekatalog med filen "{name}"'))
+@given(parsers.parse('an attachment directory with the file "{name}"'))
 def root_with_file(root, name):
     (root / name).write_bytes(b"%PDF-1.4 offert")
 
 
 def _reuse_inode(checked, path):
-    """Som ext4: den nya filen får samma (st_dev, st_ino) som den kontrollerade."""
+    """Like ext4: the new file gets the same (st_dev, st_ino) as the checked one."""
     new = os.lstat(path)
     _, (seq, extra) = checked.stat.__reduce__()
     seq = list(seq)
@@ -68,7 +68,7 @@ def _reuse_inode(checked, path):
 
 
 @given(parsers.parse(
-    'att "{name}" efter kontrollen byts mot en ny fil som återanvänder inodnumret'
+    '"{name}" is swapped after the check for a new file that reuses the inode number'
 ))
 def swapped_with_reused_inode(root, store, monkeypatch, name):
     checked = store._checked_file
@@ -82,18 +82,18 @@ def swapped_with_reused_inode(root, store, monkeypatch, name):
     monkeypatch.setattr(store, "_checked_file", swap)
 
 
-@given("att servern körs som root")
+@given("the server runs as root")
 def running_as_root(monkeypatch):
     monkeypatch.setattr(att, "_current_uid", lambda: 0)
 
 
-@given("att servern inte körs som root")
+@given("the server does not run as root")
 def not_running_as_root():
     if hasattr(os, "getuid") and os.getuid() == 0:
         pytest.skip("som root godtas inga symlänker på vägen till bilagekatalogen")
 
 
-@given(parsers.parse('att bilagekatalogen nås via symlänken "{link}" som ägs av root'))
+@given(parsers.parse('the attachment directory is reached via the symlink "{link}" owned by root'))
 def root_via_root_owned_symlink(tmp_path, root, state, root_owned, link):
     assert "store" not in state
     path = tmp_path / link
@@ -103,12 +103,12 @@ def root_via_root_owned_symlink(tmp_path, root, state, root_owned, link):
     state["store"] = att.AttachmentStore(path / root.name)
 
 
-@given(parsers.parse('att katalogen "{name}" har rättigheterna 777'))
+@given(parsers.parse('the directory "{name}" has mode 777'))
 def directory_world_writable(tmp_path, name):
     (tmp_path / name).chmod(0o777)
 
 
-@when(parsers.parse('jag försöker skicka "{name}" som bilaga'))
+@when(parsers.parse('I try to send "{name}" as an attachment'))
 def send(state, store, name):
     try:
         state["parts"] = att.load_for_sending([name], store)
@@ -116,13 +116,13 @@ def send(state, store, name):
         state["error"] = exc
 
 
-@then(parsers.parse('ska sändningen avvisas med ett fel som nämner "{text}"'))
+@then(parsers.parse('the send should be rejected with an error that mentions "{text}"'))
 def rejected(state, text):
     assert "parts" not in state, "bilagan byggdes"
     assert text in str(state["error"])
 
 
-@then(parsers.parse('ska en bilaga med namnet "{name}" ha byggts'))
+@then(parsers.parse('an attachment with the name "{name}" should have been built'))
 def built(state, name):
     assert "error" not in state, state.get("error")
     [part] = state["parts"]

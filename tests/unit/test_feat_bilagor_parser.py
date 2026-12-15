@@ -1,4 +1,4 @@
-"""Enhetstester: bilagelistans index/part och get_attachment_part."""
+"""Unit tests: the attachment list's index/part and get_attachment_part."""
 import pytest
 
 from protonmail_mcp.email_parser import get_attachment_part, parse_email

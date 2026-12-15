@@ -1,6 +1,6 @@
-"""reply_to_email och forward_email skickar till riktiga mottagare utifrån ett
-UID. UID:n gäller per mapp, så mappen måste anges — en INBOX-default skulle
-låta ett UID från Starred eller en etikett svara på ett helt annat mejl."""
+"""reply_to_email and forward_email send to real recipients based on a
+UID. UIDs apply per mailbox, so the mailbox must be given — an INBOX default would
+let a UID from Starred or a label reply to an entirely different email."""
 import pytest
 
 from protonmail_mcp.server import mcp

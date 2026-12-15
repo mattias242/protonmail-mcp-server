@@ -1,4 +1,4 @@
-"""F8c/F8d: CSS-deklarationer tolkas som i en webbläsare (sista gäller, !important, kommentarer)."""
+"""F8c/F8d: CSS declarations are interpreted as in a browser (the last one wins, !important, comments)."""
 import pytest
 
 from protonmail_mcp.html_text import _declarations, html_to_text

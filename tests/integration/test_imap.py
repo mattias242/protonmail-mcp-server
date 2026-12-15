@@ -1,4 +1,4 @@
-"""Integrationstester för IMAPClient mot en riktig ProtonMail Bridge."""
+"""Integration tests for IMAPClient against a real ProtonMail Bridge."""
 
 import pytest
 
@@ -6,14 +6,14 @@ pytestmark = [pytest.mark.integration]
 
 
 async def test_connect_disconnect(imap_client):
-    """Verifiera att connect/disconnect fungerar utan fel."""
-    # imap_client-fixturen har redan anslutit — om vi når hit lyckades connect
+    """Check that connect/disconnect works without errors."""
+    # The imap_client fixture has already connected — if we get here, connect succeeded
     assert imap_client._client is not None
     # disconnect sker i fixturen teardown
 
 
 async def test_list_mailboxes(imap_client):
-    """Verifiera att list_mailboxes returnerar minst en brevlåda (INBOX)."""
+    """Check that list_mailboxes returns at least one mailbox (INBOX)."""
     mailboxes = await imap_client.list_mailboxes()
     assert isinstance(mailboxes, list)
     assert len(mailboxes) > 0
@@ -22,7 +22,7 @@ async def test_list_mailboxes(imap_client):
 
 
 async def test_list_messages(imap_client):
-    """list_messages returnerar ett sidindelat kuvert, nyaste UID först."""
+    """list_messages returns a paged envelope, newest UID first."""
     result = await imap_client.list_messages("INBOX", page=1, page_size=5)
     assert set(result) == {"messages", "total", "page", "pages", "has_more"}
     messages = result["messages"]
@@ -34,7 +34,7 @@ async def test_list_messages(imap_client):
 
 
 async def test_search_unseen(imap_client):
-    """search_messages med unseen=True returnerar metadata-dicts utan \\Seen."""
+    """search_messages with unseen=True returns metadata dicts without \\Seen."""
     messages = (await imap_client.search_messages("INBOX", unseen=True))["messages"]
     assert isinstance(messages, list)
     for msg in messages:
@@ -43,7 +43,7 @@ async def test_search_unseen(imap_client):
 
 
 async def test_reading_does_not_mark_as_seen(imap_client):
-    """Att lista och öppna ett mejl får inte ändra dess flaggor."""
+    """Listing and opening an email must not change its flags."""
     listing = await imap_client.list_messages("INBOX", page=1, page_size=1)
     if not listing["messages"]:
         pytest.skip("INBOX är tom")

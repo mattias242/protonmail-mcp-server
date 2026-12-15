@@ -1,4 +1,4 @@
-"""BDD: identifierare kan inte smuggla dold text (efterfix-rensning, F1)."""
+"""BDD: identifiers cannot smuggle hidden text (efterfix-rensning, F1)."""
 import asyncio
 import base64
 import json
@@ -32,62 +32,62 @@ def _set_raw(mock_ctx, header_line: bytes) -> bytes:
     return raw
 
 
-@given(parsers.parse('ett mejl där {header} är "{value}"'), target_fixture="raw")
+@given(parsers.parse('an email where {header} is "{value}"'), target_fixture="raw")
 def mail_with(mock_ctx, header, value):
     return _set_raw(mock_ctx, f"{header}: {_expand(value)}".encode())
 
 
-@given("ett mejl där Message-ID är rå UTF-8 med taggtecken", target_fixture="raw")
+@given("an email where the Message-ID is raw UTF-8 with tag characters", target_fixture="raw")
 def mail_raw_utf8(mock_ctx):
     return _set_raw(mock_ctx, f"Message-ID: <x{HIDDEN}@x.com>".encode("utf-8"))
 
 
-@when("jag hämtar mejlet med get_email", target_fixture="result")
+@when("I fetch the email with get_email", target_fixture="result")
 def fetch(mock_ctx, raw):
     return asyncio.run(get_email(mock_ctx, uid="1", mailbox="INBOX"))
 
 
-@then("ska inget fält i svaret innehålla taggtecken")
+@then("no field in the response should contain tag characters")
 def no_tags(result):
     assert not _has_tags(result)
 
 
-@then(parsers.parse('ska {field} vara "{value}"'))
+@then(parsers.parse('{field} should be "{value}"'))
 def field_is(result, field, value):
     assert result[field] == _expand(value)
 
 
-@then(parsers.parse("ska {field} vara tom"))
+@then(parsers.parse("{field} should be empty"))
 def field_empty(result, field):
     assert result[field] in ("", [])
 
 
-@then("ska suspicious_content nämna taggtecken")
+@then("suspicious_content should mention tag characters")
 def flags_tags(result):
     assert any("taggtecken" in r for r in result["suspicious_content"])
 
 
-@then("ska suspicious_content vara tom")
+@then("suspicious_content should be empty")
 def no_suspicion(result):
     assert result["suspicious_content"] == []
 
 
-@given(parsers.parse('en tråd där startmejlets {header} är "{value}"'), target_fixture="raw")
+@given(parsers.parse('a thread where the start email\'s {header} is "{value}"'), target_fixture="raw")
 def thread_line(header, value):
     hdr = f"From: a@x.se\r\nSubject: s\r\n{header}: {_expand(value)}\r\n\r\n".encode()
     return [f"1 FETCH (UID 7 FLAGS () BODY[HEADER] {{{len(hdr)}}}".encode(), bytearray(hdr), b")"]
 
 
-@when("jag hämtar listningsraden", target_fixture="result")
+@when("I fetch the listing row", target_fixture="result")
 def parse_row(raw):
     return _parse_fetch_metadata(raw, extra_headers=("cc", "in-reply-to", "references"))[0]
 
 
-@then("ska inget fält i raden innehålla taggtecken")
+@then("no field in the row should contain tag characters")
 def row_no_tags(result):
     assert not _has_tags(result)
 
 
-@then("ska raden ha suspicious_content som nämner taggtecken")
+@then("the row should have suspicious_content that mentions tag characters")
 def row_flags(result):
     assert any("taggtecken" in r for r in result["suspicious_content"])

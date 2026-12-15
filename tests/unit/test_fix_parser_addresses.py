@@ -1,4 +1,4 @@
-"""Adressrubriker: avkodade namn och citering (PE6, PE7)."""
+"""Address headers: decoded names and quoting (PE6, PE7)."""
 from email.utils import parseaddr
 
 import pytest
@@ -11,7 +11,7 @@ def _mail(headers: str) -> bytes:
 
 
 class TestEncodedNamesInAddressLists:
-    """PE6: namn i To/Cc/Bcc/Reply-To avkodas som i From."""
+    """PE6: names in To/Cc/Bcc/Reply-To are decoded as in From."""
 
     def test_to_cc_reply_to_names_are_decoded(self):
         r = parse_email(_mail(
@@ -35,7 +35,7 @@ class TestEncodedNamesInAddressLists:
 
 
 class TestFromIsReplyable:
-    """PE7: from formateras så att det går att skicka tillbaka som adress."""
+    """PE7: from is formatted so that it can be sent back as an address."""
 
     @pytest.mark.parametrize(
         "raw_from, name, addr",
@@ -72,10 +72,10 @@ class TestFromIsReplyable:
 
 
 class TestNoParserDifferential:
-    """Givet en adressrubrik där kodade ord försöker skapa en annan adress
-    När den parsas
-    Så avkodas bara visningsnamnet — aldrig adressdelen — och varje
-    formaterad adress parsas tillbaka till exakt det par som rapporteras."""
+    """Given an address header where encoded words try to create another address
+    When it is parsed
+    Then only the display name is decoded — never the address part — and every
+    formatted address parses back to exactly the pair that is reported."""
 
     NASTY = [
         "x <=?utf-8?q?evil=40a.com=3E_=3Creal?=@b.com>",
@@ -101,10 +101,10 @@ class TestNoParserDifferential:
 
 
 class TestNoRecipientInjection:
-    """Givet en adressrubrik vars kodade ord avkodas till flera adresser
-    När from/to formateras
-    Så kan strängen aldrig parsas till andra adresser än de som faktiskt
-    stod i rubrikens adressdel (reply_to_email skickar till "from")."""
+    """Given an address header whose encoded words decode to several addresses
+    When from/to are formatted
+    Then the string can never be parsed to other addresses than those actually
+    in the header's address part (reply_to_email sends to "from")."""
 
     NASTY = TestNoParserDifferential.NASTY + [
         "=?utf-8?q?a=40x.se=2C_evil=40y.se?=",

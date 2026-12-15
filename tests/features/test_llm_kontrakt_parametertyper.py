@@ -1,4 +1,4 @@
-"""BDD: gemensamma parametertyper (UID, bilagor, laxa tal/bool) i alla verktyg (llm-kontrakt, K7/K8)."""
+"""BDD: shared parameter types (UID, attachments, lax numbers/booleans) in all tools (llm-kontrakt, K7/K8)."""
 import asyncio
 import json
 from unittest.mock import AsyncMock
@@ -61,7 +61,7 @@ def _call(monkeypatch, state, tool, args):
     return asyncio.run(run())
 
 
-@given("att det inte finns något mejl med UID 70")
+@given("there is no email with UID 70")
 def no_message(state):
     imap = state["imap"]
     imap.get_message.return_value = None
@@ -69,12 +69,12 @@ def no_message(state):
     imap.set_flags.return_value = True
 
 
-@when(parsers.parse("jag anropar {tool:w} med UID 70 som tal"), target_fixture="result")
+@when(parsers.parse("I call {tool:w} with UID 70 as a number"), target_fixture="result")
 def call_with_int_uid(monkeypatch, state, tool):
     return _call(monkeypatch, state, tool, {"uid": 70, **UID_ARGS[tool]})
 
 
-@then(parsers.parse('ska UID:t ha tagits emot som "{uid}"'))
+@then(parsers.parse('the UID should have been received as "{uid}"'))
 def uid_received(state, result, uid):
     text = text_of(result)
     assert "validation error" not in text and "Input should be" not in text, text
@@ -85,25 +85,25 @@ def uid_received(state, result, uid):
     assert uid in received, (text, imap.mock_calls)
 
 
-@when(parsers.parse('jag anropar {tool:w} med bilagan "{name}" som sträng'), target_fixture="result")
+@when(parsers.parse('I call {tool:w} with the attachment "{name}" as a string'), target_fixture="result")
 def call_with_single_attachment(monkeypatch, state, tool, name):
     def fake_load(paths):
         state["seen"]["files"] = paths
-        raise ValueError("stoppad i testet")  # inget ska skickas
+        raise ValueError("stoppad i testet")  # nothing is to be sent
 
     monkeypatch.setattr(send, "load_for_sending", fake_load)
     monkeypatch.setattr(reply, "load_for_sending", fake_load)
     return _call(monkeypatch, state, tool, {**ATTACHMENT_ARGS[tool], "attachments": name})
 
 
-@then(parsers.parse("ska bilagorna {expected} ha lästs in"))
+@then(parsers.parse("the attachments {expected} should have been read in"))
 def attachments_loaded(state, result, expected):
     assert "stoppad i testet" in text_of(result), text_of(result)
     assert state["seen"]["files"] == json.loads(expected)
 
 
 @when(
-    parsers.parse('jag anropar {tool:w} med {param:w} satt till strängen "{value}"'),
+    parsers.parse('I call {tool:w} with {param:w} set to the string "{value}"'),
     target_fixture="result",
 )
 def call_with_string_value(monkeypatch, state, tool, param, value):
@@ -116,6 +116,6 @@ def call_with_string_value(monkeypatch, state, tool, param, value):
     return _call(monkeypatch, state, tool, {**OTHER_ARGS.get(tool, {}), param: value})
 
 
-@then("ska anropet inte avvisas av valideringen")
+@then("the call should not be rejected by the validation")
 def not_rejected(result):
     assert not sdk.wire(result).get("isError"), text_of(result)

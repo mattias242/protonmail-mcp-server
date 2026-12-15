@@ -1,7 +1,7 @@
-"""Starred som mål för UID MOVE avvisas (S2).
+"""Starred as a target for UID MOVE is rejected (S2).
 
-Bridge räknar Starred (etikett 10) som systemetikett, så shouldExpungeOldLocation
-blir sann och mejlet tas bort ur källmappen (connector.go:640/679).
+Bridge counts Starred (label 10) as a system label, so shouldExpungeOldLocation
+becomes true and the email is removed from the source mailbox (connector.go:640/679).
 """
 import pytest
 

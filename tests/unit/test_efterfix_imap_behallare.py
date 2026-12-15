@@ -1,7 +1,7 @@
-"""\\Noselect-behållare ger fel i stället för {0, 0} eller en tom sida (F4/K8).
+"""\\Noselect containers give an error instead of {0, 0} or an empty page (F4/K8).
 
-Bridge svarar OK med 0 mejl på SELECT och STATUS av Folders och Labels.
-Klienten frågar LIST om just det namnet, men bara när mappen ser tom ut.
+Bridge answers OK with 0 emails to SELECT and STATUS of Folders and Labels.
+The client asks LIST about exactly that name, but only when the mailbox looks empty.
 """
 import pytest
 
@@ -39,7 +39,7 @@ async def test_list_asks_for_the_exact_name(client):
 
 async def test_wildcard_name_only_matches_itself(client):
     imap, bridge = client
-    # "Folders/A*" är en vanlig tom mapp; LIST-mönstret matchar även behållaren "Folders/Ab"
+    # "Folders/A*" is an ordinary empty folder; the LIST pattern also matches the container "Folders/Ab"
     bridge.mailboxes["Folders/A*"] = set()
     bridge.containers.add("Folders/Ab")
     assert await imap.get_mailbox_status("Folders/A*") == {"messages": 0, "unseen": 0}

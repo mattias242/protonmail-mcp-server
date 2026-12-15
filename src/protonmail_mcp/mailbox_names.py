@@ -1,9 +1,9 @@
-"""Mappnamn i modified UTF-7 (RFC 3501 §5.1.3).
+"""Mailbox names in modified UTF-7 (RFC 3501 §5.1.3).
 
-IMAP skickar mappnamn som 7-bitars ASCII. Utskrivbar ASCII (0x20–0x7E)
-står för sig själv, utom "&" som skrivs "&-". Allt annat skrivs som
-UTF-16BE i base64 mellan "&" och "-", med "," i stället för "/" och utan
-"="-utfyllnad. "Näs" blir alltså "N&AOQ-s".
+IMAP sends mailbox names as 7-bit ASCII. Printable ASCII (0x20–0x7E)
+stands for itself, except "&", which is written "&-". Everything else is
+written as UTF-16BE in base64 between "&" and "-", with "," instead of "/"
+and without "=" padding. "Näs" thus becomes "N&AOQ-s".
 """
 import base64
 import re
@@ -28,7 +28,7 @@ def _b64_run(text: str) -> str:
 
 
 def encode_modified_utf7(name: str) -> str:
-    """Kodar ett läsbart mappnamn till modified UTF-7."""
+    """Encode a readable mailbox name to modified UTF-7."""
     out: list[str] = []
     run: list[str] = []
     for ch in name:
@@ -45,10 +45,10 @@ def encode_modified_utf7(name: str) -> str:
 
 
 def decode_modified_utf7(wire: str) -> str:
-    """Avkodar ett mappnamn i modified UTF-7.
+    """Decode a mailbox name in modified UTF-7.
 
-    Strikt: kastar ValueError om namnet inte är kanonisk modified UTF-7,
-    så att encode_modified_utf7(decode_modified_utf7(x)) == x alltid gäller.
+    Strict: raises ValueError if the name is not canonical modified UTF-7,
+    so that encode_modified_utf7(decode_modified_utf7(x)) == x always holds.
     """
     out: list[str] = []
     i = 0
@@ -81,7 +81,7 @@ def decode_modified_utf7(wire: str) -> str:
             padded = chunk.replace(",", "/") + "=" * (-len(chunk) % 4)
             try:
                 out.append(base64.b64decode(padded, validate=True).decode("utf-16-be"))
-            except ValueError as e:  # binascii.Error och UnicodeDecodeError
+            except ValueError as e:  # binascii.Error and UnicodeDecodeError
                 raise ValueError(i18n.t(
                         'Inte modified UTF-7 ({e}): {wire!r}',
                         e=e,
@@ -89,8 +89,8 @@ def decode_modified_utf7(wire: str) -> str:
                     )) from e
         i = end + 1
     name = "".join(out)
-    # Fångar allt som avkodas men inte är kanoniskt: base64-kodad utskrivbar
-    # ASCII, intilliggande sekvenser och utfyllnadsbitar som inte är noll
+    # Catches everything that decodes but is not canonical: base64-encoded
+    # printable ASCII, adjacent sequences and padding bits that are not zero
     if encode_modified_utf7(name) != wire:
         raise ValueError(i18n.t(
                 'Inte kanonisk modified UTF-7: {wire!r}',
@@ -99,19 +99,19 @@ def decode_modified_utf7(wire: str) -> str:
     return name
 
 
-# Special-use-attribut (RFC 6154). Bridge skickar dem i LIST trots att
-# SPECIAL-USE inte annonseras.
+# Special-use attributes (RFC 6154). Bridge sends them in LIST although
+# SPECIAL-USE is not advertised.
 _SPECIAL_USE = {a.lower(): a for a in ("\\All", "\\Archive", "\\Drafts", "\\Flagged", "\\Junk", "\\Sent", "\\Trash")}
-# \NonExistent (RFC 5258) innebär \Noselect
+# \NonExistent (RFC 5258) implies \Noselect
 _NOSELECT = {"\\noselect", "\\nonexistent"}
 
 
 def describe_mailbox(name: str, attributes: list[str]) -> dict:
-    """Beskriver en mapp utifrån namnet och LIST-attributen.
+    """Describe a mailbox from its name and LIST attributes.
 
-    type: "container" för \\Noselect (Folders, Labels och pseudo-föräldrar till
-    etiketter med "/" i namnet), "label" för Labels/*, "folder" för Folders/*
-    och "system" för Protons övriga mappar (INBOX, Drafts, Sent, Starred,
+    type: "container" for \\Noselect (Folders, Labels and pseudo-parents of
+    labels with "/" in the name), "label" for Labels/*, "folder" for Folders/*
+    and "system" for Proton's other mailboxes (INBOX, Drafts, Sent, Starred,
     Archive, Spam, Trash, All Mail).
     """
     attrs = {a.lower() for a in attributes}

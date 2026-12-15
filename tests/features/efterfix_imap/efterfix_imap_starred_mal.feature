@@ -1,22 +1,22 @@
-Feature: Starred är inget mål för move_email
-  Som användare av move_email
-  vill jag inte förlora ett mejl ur Inkorgen när jag försöker stjärnmärka det,
-  eftersom Bridge räknar Starred som en systemmapp och tar bort mejlet ur källmappen.
+Feature: Starred is not a target for move_email
+  As a user of move_email
+  I do not want to lose an email from the Inbox when I try to star it,
+  since Bridge counts Starred as a system folder and removes the email from the source mailbox.
 
-  Scenario: Flytt till Starred avvisas med en hänvisning till \Flagged
-    Given att mejlet med UID "3" ligger i "INBOX"
-    When jag flyttar mejlet med UID "3" från "INBOX" till "Starred"
-    Then ska verktyget ge ett fel som nämner "\Flagged"
-    And ska Bridge inte ha fått något kommando
+  Scenario: A move to Starred is rejected with a pointer to \Flagged
+    Given the email with UID "3" is in "INBOX"
+    When I move the email with UID "3" from "INBOX" to "Starred"
+    Then the tool should give an error that mentions "\Flagged"
+    And Bridge should not have received any command
 
-  Scenario: Skiftläget spelar ingen roll
-    Given att mejlet med UID "3" ligger i "Archive"
-    When jag flyttar mejlet med UID "3" från "Archive" till "starred"
-    Then ska verktyget ge ett fel som nämner "Starred"
-    And ska Bridge inte ha fått något kommando
+  Scenario: Case does not matter
+    Given the email with UID "3" is in "Archive"
+    When I move the email with UID "3" from "Archive" to "starred"
+    Then the tool should give an error that mentions "Starred"
+    And Bridge should not have received any command
 
-  Scenario: Flytt från Starred till en mapp fungerar som förut
-    Given att mejlet med UID "3" ligger i "Starred"
-    When jag flyttar mejlet med UID "3" från "Starred" till "Archive"
-    Then ska verktyget svara att det lyckades
-    And ska Bridge ha fått "UID MOVE" med "3 "Archive""
+  Scenario: A move from Starred to a folder works as before
+    Given the email with UID "3" is in "Starred"
+    When I move the email with UID "3" from "Starred" to "Archive"
+    Then the tool should answer that it succeeded
+    And Bridge should have received "UID MOVE" with "3 "Archive""

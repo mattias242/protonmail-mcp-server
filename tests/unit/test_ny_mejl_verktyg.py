@@ -1,4 +1,4 @@
-"""Enhetstester: check_new_emails och wait_for_new_email (ny-mejl)."""
+"""Unit tests: check_new_emails and wait_for_new_email (ny-mejl)."""
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -62,7 +62,7 @@ async def test_invalid_since_uid_rejected():
 
 
 async def test_without_watcher_uses_shared_client_and_module_marks():
-    app = SimpleNamespace(imap=object())  # inget watcher-attribut (äldre attrapper)
+    app = SimpleNamespace(imap=object())  # no watcher attribute (older fakes)
     poll = AsyncMock(side_effect=[
         _poll_result(last_uid=3),
         _poll_result(messages=[{"uid": "4", "mailbox": "INBOX"}], last_uid=4),
@@ -100,7 +100,7 @@ async def test_uidvalidity_change_is_explained():
 
 
 async def test_unwatched_mailbox_note_names_the_setting():
-    watcher = MailWatcher(_settings())  # bevakar bara INBOX (inte startad här)
+    watcher = MailWatcher(_settings())  # watches only INBOX (not started here)
     app = SimpleNamespace(imap=object(), watcher=watcher)
     with patch.object(new_mail, "poll_new_messages", AsyncMock(return_value=_poll_result())):
         result = await new_mail.check_new_emails(_ctx(app), mailbox="Folders/Kunder")

@@ -1,40 +1,41 @@
-"""Bevakning av nya mejl med IMAP IDLE (RFC 2177).
+"""Watching for new mail with IMAP IDLE (RFC 2177).
 
-MailWatcher håller en EGEN anslutning till Bridge per bevakad mapp
-(PROTONMAIL_WATCH_MAILBOXES, högst fem). En anslutning i IDLE är upptagen och
-kan inte köra andra kommandon, så verktygens delade IMAPClient (med lås)
-används aldrig här. Varje anslutning är en egen IMAPClient, så inloggning,
-timeout, felmeddelanden och _BridgeProtocol är desamma som för verktygen.
+MailWatcher keeps its OWN connection to Bridge per watched mailbox
+(PROTONMAIL_WATCH_MAILBOXES, at most five). A connection in IDLE is busy and
+cannot run other commands, so the tools' shared IMAPClient (with its lock) is
+never used here. Each connection is an IMAPClient of its own, so login,
+timeouts, error messages and _BridgeProtocol are the same as for the tools.
 
-Per mapp, i en bakgrundsuppgift:
-1. Logga in och välj mappen. Första gången blir UIDNEXT - 1 vattenmärket:
-   mejl som redan fanns räknas inte som nya.
-2. IDLE. Bridge (liksom RFC 2177) kopplar ner en IDLE efter 29 minuter, så
-   den avslutas med DONE och startas om var DEFAULT_RENEW_SECONDS.
-3. Efter varje IDLE-omgång (EXISTS/RECENT eller förnyelse): DONE, UID SEARCH
-   efter UID:n över vattenmärket och hämta deras metadata med BODY.PEEK
-   (inget markeras som läst), med samma parser som list_emails. Lägg dem i
-   händelsekön och anropa lyssnarna, varje omgång som en egen uppgift som
-   bevakningen inte väntar på. Tillbaka till 2.
-   Bridge skickar köade uppdateringar i svaret på nästa kommando och aldrig
-   igen: en EXISTS i svaret på UID SEARCH/FETCH (som aioimaplib annars
-   kastar) eller i IDLE-kön för den omgång som avslutas räknas därför som
-   "ett nytt mejl kan ha kommit", och sökningen görs om innan nästa IDLE.
-4. Bryts anslutningen (Bridge startas om) görs ett nytt försök efter
-   BACKOFF_INITIAL sekunder, sedan dubbelt så länge upp till BACKOFF_MAX.
-   Väntetiden börjar om först när en IDLE-omgång har gått klart: nekar
-   Bridge IDLE eller bryter den direkt växer den ändå. Mappen räknas som
-   bevakad (is_watching) först när Bridge har bekräftat IDLE.
-   Vid återanslutning hämtas det som kom under avbrottet. Har UIDVALIDITY
-   ändrats gäller inte de gamla UID:na: vattenmärket och kön nollställs och
-   UIDNEXT - 1 blir nytt vattenmärke. Mejl som kom under avbrottet letas då
-   fram efter ankomsttid (INTERNALDATE sedan bevakningen senast var i fas,
-   med RECOVER_MARGIN för Bridges fördröjning), utom de som redan
-   rapporterats (samma Message-ID). Verktygen visar dem, med en anteckning
-   om bytet, nästa gång de frågar (recovered).
+Per mailbox, in a background task:
+1. Log in and select the mailbox. The first time, UIDNEXT - 1 becomes the
+   high-water mark: emails that already existed do not count as new.
+2. IDLE. Bridge (like RFC 2177) disconnects an IDLE after 29 minutes, so it
+   is ended with DONE and restarted every DEFAULT_RENEW_SECONDS.
+3. After every IDLE round (EXISTS/RECENT or renewal): DONE, UID SEARCH for
+   UIDs above the high-water mark and fetch their metadata with BODY.PEEK
+   (nothing is marked as read), with the same parser as list_emails. Put them
+   in the event queue and call the listeners, each round as a task of its own
+   that the watcher does not wait for. Back to 2.
+   Bridge sends queued updates in the response to the next command and never
+   again: an EXISTS in the response to UID SEARCH/FETCH (which aioimaplib
+   otherwise drops) or in the IDLE queue for the round being ended therefore
+   counts as "a new email may have arrived", and the search is repeated
+   before the next IDLE.
+4. If the connection breaks (Bridge is restarted), a new attempt is made after
+   BACKOFF_INITIAL seconds, then twice as long up to BACKOFF_MAX. The wait
+   only starts over once an IDLE round has finished: if Bridge refuses IDLE
+   or breaks it at once, it still grows. The mailbox counts as watched
+   (is_watching) only once Bridge has confirmed IDLE.
+   On reconnection, what arrived during the outage is fetched. If UIDVALIDITY
+   has changed, the old UIDs no longer apply: the high-water mark and the
+   queue are reset and UIDNEXT - 1 becomes the new mark. Emails that arrived
+   during the outage are then looked up by arrival time (INTERNALDATE since
+   the watcher was last in step, with RECOVER_MARGIN for Bridge's delay),
+   except those already reported (same Message-ID). The tools show them, with
+   a note about the change, the next time they ask (recovered).
 
-Ingenting här får krascha servern: fel loggas (till stderr) och leder till
-ett nytt försök. start() väntar inte på Bridge.
+Nothing here may crash the server: errors are logged (to stderr) and lead to
+a new attempt. start() does not wait for Bridge.
 """
 from __future__ import annotations
 
@@ -72,31 +73,31 @@ from .imap_client import (
 
 logger = logging.getLogger(__name__)
 
-# Bridge kopplar ner en IDLE efter 29 minuter; förnya god tid före
+# Bridge disconnects an IDLE after 29 minutes; renew well before
 DEFAULT_RENEW_SECONDS = 25 * 60
 _IDLE_LIMIT_SECONDS = 29 * 60
 BACKOFF_INITIAL = 1.0
 BACKOFF_MAX = 300.0
-# Händelsekö per mapp (de senaste nya mejlen)
+# Event queue per mailbox (the latest new emails)
 QUEUE_SIZE = 200
-# Högst så många nya mejl hämtas per omgång; fler (t.ex. efter ett långt
-# avbrott) ger bara de nyaste i kön, och verktygen frågar då Bridge själva
+# At most this many new emails are fetched per round; more (e.g. after a long
+# outage) only gives the newest in the queue, and the tools then ask Bridge themselves
 FETCH_LIMIT = 200
-# Efter ett UIDVALIDITY-byte: mejl som kom så här långt innan bevakningen
-# senast var i fas räknas också (Bridge får mejlen från Proton med fördröjning)
+# After a UIDVALIDITY change: emails that arrived this long before the watcher
+# was last in step count too (Bridge gets the emails from Proton with a delay)
 RECOVER_MARGIN = timedelta(minutes=5)
-# Högst så många lyssnaromgångar får vara igång samtidigt; fler hoppas över
-# (en lyssnare som hänger sig ska inte kunna fylla minnet)
+# At most this many listener rounds may run at the same time; more are skipped
+# (a listener that hangs must not be able to fill the memory)
 MAX_PENDING_NOTIFICATIONS = 100
-# Högst så många sökningar efter en IDLE-omgång när Bridge hela tiden
-# rapporterar nya mejl i svaren; resten fångas av nästa omgång
+# At most this many searches after an IDLE round when Bridge keeps reporting
+# new emails in the responses; the rest is caught by the next round
 CATCH_UP_ROUNDS = 5
 
 _UIDVALIDITY_RE = re.compile(r"\[UIDVALIDITY\s+(\d+)\]", re.IGNORECASE)
 _UIDNEXT_RE = re.compile(r"\[UIDNEXT\s+(\d+)\]", re.IGNORECASE)
 _PUSH_RE = re.compile(r"^(?:\*\s+)?\d+\s+(?:EXISTS|RECENT)\b", re.IGNORECASE)
 _UID_ITEM_RE = re.compile(r"\bUID\s+(\d+)", re.IGNORECASE)
-# Bridges svar på UID SEARCH UID n:* i en mapp utan mejl (i stället för OK)
+# Bridge's answer to UID SEARCH UID n:* in a mailbox without emails (instead of OK)
 _NO_SUCH_MESSAGE_RE = re.compile(r"\bno such message\b", re.IGNORECASE)
 _INTERNALDATE_ITEM_RE = re.compile(r'INTERNALDATE\s+"([^"]*)"', re.IGNORECASE)
 _INTERNALDATE_RE = re.compile(
@@ -107,7 +108,7 @@ Listener = Callable[[str, list[dict[str, Any]]], Awaitable[None]]
 
 
 def mailbox_key(name: str) -> str:
-    """INBOX jämförs utan hänsyn till skiftläge (RFC 3501), övriga namn exakt."""
+    """INBOX is compared case-insensitively (RFC 3501), other names exactly."""
     return "INBOX" if name.upper() == "INBOX" else name
 
 
@@ -120,12 +121,12 @@ def _now() -> str:
 
 
 def _imap_date(when: datetime) -> str:
-    """Datum för SEARCH SINCE (RFC 3501 date), oberoende av locale."""
+    """A date for SEARCH SINCE (RFC 3501 date), independent of the locale."""
     return f"{when.day:02d}-{_MONTHS[when.month - 1]}-{when.year:04d}"
 
 
 def _parse_internaldate(text: str) -> datetime | None:
-    """INTERNALDATE ("15-Oct-2026 09:00:00 +0200") som UTC, eller None."""
+    """INTERNALDATE ("15-Oct-2026 09:00:00 +0200") as UTC, or None."""
     m = _INTERNALDATE_RE.match(text)
     if not m or m.group(2).capitalize() not in _MONTHS:
         return None
@@ -161,12 +162,12 @@ def _is_new_mail_push(lines) -> bool:
 
 
 class _WatchProtocol(_BridgeProtocol):
-    """_BridgeProtocol som märker EXISTS/RECENT utanför SELECT och IDLE.
+    """_BridgeProtocol that notices EXISTS/RECENT outside SELECT and IDLE.
 
-    Bridge skickar köade uppdateringar i svaret på nästa kommando (gluon,
-    internal/session/handle.go), även UID SEARCH och FETCH. aioimaplib har
-    ingen mottagare för dem där och kastar raden. saw_push sätts då, så att
-    bevakningen söker en gång till i stället för att tappa mejlet.
+    Bridge sends queued updates in the response to the next command (gluon,
+    internal/session/handle.go), also UID SEARCH and FETCH. aioimaplib has no
+    receiver for them there and drops the line. saw_push is then set, so that
+    the watcher searches once more instead of losing the email.
     """
 
     saw_push = False
@@ -178,16 +179,16 @@ class _WatchProtocol(_BridgeProtocol):
 
 
 def _watch_pushes(client) -> None:
-    """Låter bevakningens anslutning använda _WatchProtocol (attrapper lämnas)."""
+    """Let the watcher's connection use _WatchProtocol (stand-ins are left alone)."""
     protocol = getattr(client, "protocol", None)
     if type(protocol) is _BridgeProtocol:
         protocol.__class__ = _WatchProtocol
 
 
 async def select_info(imap: IMAPClient, mailbox: str) -> MailboxInfo:
-    """SELECT mailbox (med klientens kontroller) och läs UIDVALIDITY/UIDNEXT.
+    """SELECT mailbox (with the client's checks) and read UIDVALIDITY/UIDNEXT.
 
-    Saknas UIDNEXT i svaret räknas det fram ur det högsta UID:t.
+    If UIDNEXT is missing from the response, it is computed from the highest UID.
     """
     info = _parse_select(await imap._select(mailbox))
     if info.uidnext is None:
@@ -203,24 +204,24 @@ async def select_info(imap: IMAPClient, mailbox: str) -> MailboxInfo:
 
 
 async def new_uids(imap: IMAPClient, after: int) -> list[int]:
-    """UID:n över after i vald mapp, stigande.
+    """The UIDs above after in the selected mailbox, ascending.
 
-    "n:*" ger enligt RFC 3501 alltid minst det sista mejlet, även när dess
-    UID är lägre än n, därför filtreras svaret. I en tom mapp svarar Bridge
-    "NO no such message" i stället för ett tomt svar; det betyder inga mejl.
+    Per RFC 3501, "n:*" always gives at least the last email, even when its
+    UID is lower than n, so the response is filtered. In an empty mailbox
+    Bridge answers "NO no such message" instead of an empty response; that means no emails.
     """
     resp = await imap._client.uid_search("UID", f"{after + 1}:*")
     if resp.result == "NO" and _NO_SUCH_MESSAGE_RE.search(_response_text(resp)):
         return []
     _require_ok(resp, i18n.t('Sökningen efter nya mejl'))
-    # aioimaplib tar bort "* SEARCH": första raden är bara UID:na
+    # aioimaplib removes "* SEARCH": the first line is just the UIDs
     return sorted({u for u in map(int, _parse_seqnums(resp)) if u > after})
 
 
 async def fetch_metadata(imap: IMAPClient, mailbox: str, uids: list[int]) -> list[dict[str, Any]]:
-    """Metadata (som list_emails) för uids i vald mapp, nyaste först.
+    """Metadata (like list_emails) for uids in the selected mailbox, newest first.
 
-    BODY.PEEK via _METADATA_ITEMS: inget markeras som läst.
+    BODY.PEEK via _METADATA_ITEMS: nothing is marked as read.
     """
     wanted = {str(u) for u in uids}
     msgs: list[dict[str, Any]] = []
@@ -235,14 +236,14 @@ async def fetch_metadata(imap: IMAPClient, mailbox: str, uids: list[int]) -> lis
 async def recover_messages(
     imap: IMAPClient, mailbox: str, cutoff: datetime, known_ids: set[str]
 ) -> list[dict[str, Any]]:
-    """Mejl i vald mapp som kom (INTERNALDATE) vid cutoff eller senare, nyaste först.
+    """Emails in the selected mailbox that arrived (INTERNALDATE) at cutoff or later, newest first.
 
-    För när UIDVALIDITY har bytts och UID:n inte går att jämföra. Mejl vars
-    Message-ID finns i known_ids (redan rapporterade) hoppas över. Högst
-    FETCH_LIMIT mejl; allt hämtas med BODY.PEEK eller INTERNALDATE.
+    For when UIDVALIDITY has changed and the UIDs cannot be compared. Emails
+    whose Message-ID is in known_ids (already reported) are skipped. At most
+    FETCH_LIMIT emails; everything is fetched with BODY.PEEK or INTERNALDATE.
     """
     cutoff = cutoff.astimezone(timezone.utc).replace(microsecond=0)
-    # SINCE jämför bara datum (i serverns tidszon): ta en dag till för säkerhets skull
+    # SINCE only compares dates (in the server's time zone): take one more day to be safe
     resp = await imap._client.uid_search("SINCE", _imap_date(cutoff - timedelta(days=1)))
     if resp.result == "NO" and _NO_SUCH_MESSAGE_RE.search(_response_text(resp)):
         return []
@@ -270,18 +271,18 @@ async def recover_messages(
 async def poll_new_messages(
     imap: IMAPClient, mailbox: str, after: int | None, uidvalidity: int | None, limit: int
 ) -> dict[str, Any]:
-    """Nya mejl via verktygens delade anslutning (när bevakningen inte kan svara).
+    """New emails via the tools' shared connection (when the watcher cannot answer).
 
-    after=None, eller ett annat UIDVALIDITY än det angivna, ger inga mejl men
-    ett nytt vattenmärke (UIDNEXT - 1). Annars de äldsta `limit` mejlen över
-    after (så att vattenmärket kan flyttas fram utan luckor), nyaste först.
+    after=None, or a UIDVALIDITY other than the given one, gives no emails but a
+    new high-water mark (UIDNEXT - 1). Otherwise the oldest `limit` emails above
+    after (so that the high-water mark can move forward without gaps), newest first.
 
-    Ligger after förbi det senaste mejlet (UIDNEXT - 1) blir last_uid
-    UIDNEXT - 1 och clamped True: ett vattenmärke får aldrig peka förbi
-    riktiga mejl.
+    If after lies past the latest email (UIDNEXT - 1), last_uid becomes
+    UIDNEXT - 1 and clamped True: a high-water mark must never point past real
+    emails.
 
-    Returnerar dict med messages, uidvalidity, last_uid (nytt vattenmärke),
-    has_more, reset (True om UIDVALIDITY ändrats) och clamped.
+    Returns a dict with messages, uidvalidity, last_uid (new high-water mark),
+    has_more, reset (True if UIDVALIDITY changed) and clamped.
     """
     _quote_mailbox(mailbox)
     await imap._ensure_connected()
@@ -291,7 +292,7 @@ async def poll_new_messages(
     if after is None or reset or after > newest:
         return {"messages": [], "uidvalidity": info.uidvalidity, "last_uid": newest,
                 "has_more": False, "reset": reset, "clamped": after is not None and not reset}
-    # En tom mapp söks inte alls (Bridge svarar NO på sökningen där)
+    # An empty mailbox is not searched at all (Bridge answers NO to the search there)
     uids = await new_uids(imap, after) if info.exists else []
     taken = uids[:limit]
     msgs = await fetch_metadata(imap, mailbox, taken) if taken else []
@@ -305,21 +306,21 @@ class _MailboxState:
     queue_size: int
     events: deque = field(init=False)
     uidvalidity: int | None = None
-    # Högsta UID som bevakningen har sett
+    # The highest UID the watcher has seen
     watermark: int | None = None
-    # Vattenmärket när bevakningen startade (eller UIDVALIDITY ändrades)
+    # The high-water mark when the watcher started (or UIDVALIDITY changed)
     baseline: int | None = None
-    # Kön innehåller alla nya mejl med UID över floor
+    # The queue contains every new email with a UID above floor
     floor: int | None = None
     connected: bool = False
     last_event: str | None = None
     last_error: str | None = None
     signal: asyncio.Event = field(default_factory=asyncio.Event)
-    # Tiden då vattenmärket sattes, och då bevakningen senast visste att den
-    # hade sett allt (före den senaste lyckade sökningen)
+    # The time the high-water mark was set, and when the watcher last knew it
+    # had seen everything (before the latest successful search)
     baseline_at: datetime | None = None
     synced_at: datetime | None = None
-    # None tills UIDVALIDITY har bytts; sedan mejlen som kom under avbrottet
+    # None until UIDVALIDITY has changed; then the emails that arrived during the outage
     recovered: list[dict[str, Any]] | None = None
 
     def __post_init__(self) -> None:
@@ -327,7 +328,7 @@ class _MailboxState:
 
 
 class MailWatcher:
-    """Bevakar mappar med IDLE i egna anslutningar; se moduldokumentationen."""
+    """Watch mailboxes with IDLE on their own connections; see the module documentation."""
 
     def __init__(
         self,
@@ -351,17 +352,17 @@ class MailWatcher:
         self._states = {mailbox_key(m): _MailboxState(m, queue_size) for m in self.mailboxes}
         self._listeners: list[Listener] = []
         self._tasks: dict[str, asyncio.Task] = {}
-        # Lyssnaromgångar som körs (referenser så att de inte skräpsamlas)
+        # Listener rounds that are running (references so that they are not garbage-collected)
         self._notify_tasks: set[asyncio.Task] = set()
         self._stopping = False
-        # Verktygens vattenmärken per mapp: (UIDVALIDITY, UID). Här i stället
-        # för i verktygsmodulen så att de lever lika länge som sessionen.
+        # The tools' high-water marks per mailbox: (UIDVALIDITY, UID). Here instead
+        # of in the tool module so that they live as long as the session.
         self.marks: dict[str, tuple[int | None, int]] = {}
 
     # --- Livscykel ------------------------------------------------------------
 
     def start(self) -> None:
-        """Starta en bakgrundsuppgift per mapp. Väntar inte på Bridge."""
+        """Start one background task per mailbox. Does not wait for Bridge."""
         if not self.enabled:
             logger.info("Bevakningen av nya mejl är avstängd (PROTONMAIL_WATCH_ENABLED=false)")
             return
@@ -373,28 +374,28 @@ class MailWatcher:
                 )
 
     async def stop(self) -> None:
-        """Stoppa alla uppgifter (även lyssnare som körs) och stäng anslutningarna.
+        """Stop every task (also listeners that are running) and close the connections.
 
-        Kan anropas flera gånger.
+        Can be called several times.
         """
         self._stopping = True
         pending, self._tasks = set(self._tasks.values()), {}
         await _cancel_all(pending)
-        # Lyssnarna sist: bevakningsuppgifterna kan inte starta nya nu
+        # The listeners last: the watcher tasks cannot start new ones now
         await _cancel_all(set(self._notify_tasks))
         self._notify_tasks.clear()
         for state in self._states.values():
             state.connected = False
             self._wake(state)
 
-    # --- Lyssnare och status --------------------------------------------------
+    # --- Listeners and status ---------------------------------------------------
 
     def add_listener(self, callback: Listener) -> None:
-        """callback(mailbox, messages) anropas (await) för varje omgång nya mejl.
+        """callback(mailbox, messages) is called (awaited) for every round of new emails.
 
-        Varje omgång körs som en egen uppgift; bevakningen väntar inte på den
-        utan startar om IDLE direkt. Fel loggas och stoppar varken bevakningen
-        eller andra lyssnare. stop() avbryter lyssnare som fortfarande körs.
+        Each round runs as a task of its own; the watcher does not wait for it
+        but restarts IDLE at once. Errors are logged and stop neither the watcher
+        nor other listeners. stop() cancels listeners that are still running.
         """
         self._listeners.append(callback)
 
@@ -406,7 +407,7 @@ class MailWatcher:
         return self._states.get(mailbox_key(mailbox))
 
     def is_watching(self, mailbox: str) -> bool:
-        """True om mappen bevakas och anslutningen är uppe just nu."""
+        """True if the mailbox is watched and the connection is up right now."""
         state = self._state(mailbox)
         return bool(self.enabled and state is not None and state.connected and not self._stopping)
 
@@ -419,38 +420,38 @@ class MailWatcher:
         }
 
     def recent_events(self, mailbox: str) -> list[dict[str, Any]]:
-        """Händelsekön för mappen, nyaste först."""
+        """The event queue for the mailbox, newest first."""
         state = self._state(mailbox)
         return list(reversed(state.events)) if state else []
 
     def uidvalidity(self, mailbox: str) -> int | None:
-        """UIDVALIDITY som bevakningen senast såg för mappen, eller None."""
+        """The UIDVALIDITY the watcher last saw for the mailbox, or None."""
         state = self._state(mailbox)
         return state.uidvalidity if state else None
 
     def baseline(self, mailbox: str) -> tuple[int | None, int] | None:
-        """(UIDVALIDITY, vattenmärke) när bevakningen av mappen började, eller None."""
+        """(UIDVALIDITY, high-water mark) when watching the mailbox began, or None."""
         state = self._state(mailbox)
         if state is None or state.baseline is None:
             return None
         return state.uidvalidity, state.baseline
 
     def recovered(self, mailbox: str) -> list[dict[str, Any]] | None:
-        """None om UIDVALIDITY inte har bytts sedan bevakningen började.
+        """None if UIDVALIDITY has not changed since watching began.
 
-        Annars mejlen (nyaste först) som kom medan bevakningen var nere före
-        det senaste bytet. De har UID:n under baseline och syns därför inte i
-        messages_since.
+        Otherwise the emails (newest first) that arrived while the watcher was
+        down before the latest change. They have UIDs below baseline and so do
+        not show in messages_since.
         """
         state = self._state(mailbox)
         return None if state is None or state.recovered is None else list(state.recovered)
 
     def messages_since(self, mailbox: str, after: int, uidvalidity: int | None) -> list[dict[str, Any]] | None:
-        """Mejl i kön med UID över after, nyaste först.
+        """Emails in the queue with a UID above after, newest first.
 
-        None om kön inte kan svara säkert: mappen bevakas inte, after är
-        äldre än kön eller högre än något UID bevakningen har sett, eller
-        UIDVALIDITY är ett annat.
+        None if the queue cannot answer safely: the mailbox is not watched, after
+        is older than the queue or higher than any UID the watcher has seen, or
+        UIDVALIDITY is different.
         """
         state = self._state(mailbox)
         if (not self.enabled or state is None or state.floor is None
@@ -461,10 +462,10 @@ class MailWatcher:
     async def wait_for_messages(
         self, mailbox: str, after: int, uidvalidity: int | None, timeout: float
     ) -> list[dict[str, Any]] | None:
-        """Vänta tills kön har mejl över after, högst timeout sekunder.
+        """Wait until the queue has emails above after, at most timeout seconds.
 
-        Tom lista om tiden gick ut (eller bevakningen stoppades), None om kön
-        inte kan svara (se messages_since). Inga IMAP-kommandon skickas.
+        An empty list if the time ran out (or the watcher was stopped), None if
+        the queue cannot answer (see messages_since). No IMAP commands are sent.
         """
         loop = asyncio.get_running_loop()
         deadline = loop.time() + timeout
@@ -480,7 +481,7 @@ class MailWatcher:
             except asyncio.TimeoutError:
                 return self.messages_since(mailbox, after, uidvalidity) or []
 
-    # --- Händelser --------------------------------------------------------------
+    # --- Events -----------------------------------------------------------------
 
     @staticmethod
     def _wake(state: _MailboxState) -> None:
@@ -488,8 +489,8 @@ class MailWatcher:
         signal.set()
 
     def _record(self, state: _MailboxState, msgs: list[dict[str, Any]]) -> None:
-        """Lägg nya mejl (nyaste först) i kön och väck väntande anrop."""
-        for msg in reversed(msgs):  # äldst först in i kön
+        """Put new emails (newest first) in the queue and wake waiting calls."""
+        for msg in reversed(msgs):  # oldest first into the queue
             if len(state.events) == state.events.maxlen:
                 state.floor = max(state.floor or 0, int(state.events[0]["uid"]))
             state.events.append(msg)
@@ -498,7 +499,7 @@ class MailWatcher:
         self._wake(state)
 
     def _schedule_notify(self, mailbox: str, msgs: list[dict[str, Any]]) -> None:
-        """Anropa lyssnarna i en egen uppgift, utan att vänta på dem."""
+        """Call the listeners in a task of their own, without waiting for them."""
         if not self._listeners or self._stopping:
             return
         if len(self._notify_tasks) >= MAX_PENDING_NOTIFICATIONS:
@@ -518,14 +519,14 @@ class MailWatcher:
         for callback in list(self._listeners):
             try:
                 await callback(mailbox, msgs)
-            except Exception:  # noqa: BLE001 — en lyssnare får inte stoppa bevakningen
+            except Exception:  # noqa: BLE001 — a listener must not stop the watcher
                 logger.exception("En lyssnare på nya mejl i %s misslyckades", mailbox)
 
     # --- Bevakningsuppgiften --------------------------------------------------
 
     async def _run(self, state: _MailboxState) -> None:
         delay = self._backoff_initial
-        # Senast loggade fel; samma fel om och om igen loggas bara första gången
+        # The last error logged; the same error over and over is only logged the first time
         logged_error: str | None = None
         while not self._stopping:
             imap = IMAPClient(self._settings)
@@ -544,13 +545,13 @@ class MailWatcher:
                     if self._stopping:
                         break
                     await self._catch_up(state, imap, client)
-                    # En hel omgång gick klart: nästa avbrott är ett nytt fel
+                    # A whole round finished: the next outage is a new error
                     delay, logged_error = self._backoff_initial, None
             except asyncio.CancelledError:
                 raise
-            except Exception as exc:  # noqa: BLE001 — bevakningen får aldrig krascha servern
+            except Exception as exc:  # noqa: BLE001 — the watcher must never crash the server
                 error = str(exc) or type(exc).__name__
-                # Samma fel om och om igen (Bridge nere) loggas bara första gången
+                # The same error over and over (Bridge down) is only logged the first time
                 log = logger.warning if error != logged_error else logger.debug
                 state.last_error = logged_error = error
                 log("Bevakningen av %s avbröts: %s — nytt försök om %g s", state.name, error, delay)
@@ -563,7 +564,7 @@ class MailWatcher:
             delay = min(delay * 2, self._backoff_max)
 
     async def _sync(self, state: _MailboxState, imap: IMAPClient, info: MailboxInfo) -> None:
-        """Efter (åter)anslutning: sätt vattenmärket eller hämta det som kommit."""
+        """After (re)connecting: set the high-water mark or fetch what has arrived."""
         now = _utcnow()
         if state.uidvalidity is not None and info.uidvalidity != state.uidvalidity:
             logger.warning(
@@ -576,13 +577,13 @@ class MailWatcher:
         if state.watermark is None:
             state.watermark = state.baseline = state.floor = info.uidnext - 1
             state.baseline_at = state.synced_at = now
-        elif info.exists:  # en tom mapp har inget nytt (och Bridge svarar NO på sökningen)
+        elif info.exists:  # an empty mailbox has nothing new (and Bridge answers NO to the search)
             await self._fetch_new(state, imap)
         else:
             state.synced_at = now
 
     async def _reset(self, state: _MailboxState, imap: IMAPClient, info: MailboxInfo, now: datetime) -> None:
-        """Nytt UIDVALIDITY: ny baslinje, och leta fram mejlen från avbrottet efter ankomsttid."""
+        """New UIDVALIDITY: a new baseline, and look up the emails from the outage by arrival time."""
         known = {m["message_id"] for m in state.events if m.get("message_id")}
         cutoff = None
         if state.synced_at is not None:
@@ -598,27 +599,27 @@ class MailWatcher:
                 state.recovered = await recover_messages(imap, state.name, cutoff, known)
             except (asyncio.CancelledError, ConnectionError, asyncio.TimeoutError):
                 raise
-            except Exception as exc:  # noqa: BLE001 — anteckningen hänvisar ändå till list_emails
+            except Exception as exc:  # noqa: BLE001 — the note points to list_emails anyway
                 logger.warning("Mejlen från avbrottet i %s kunde inte letas fram: %s", state.name, exc)
-        self._wake(state)  # väntande anrop ser att UIDVALIDITY har bytts
+        self._wake(state)  # waiting calls see that UIDVALIDITY has changed
         if state.recovered:
             state.last_event = _now()
             logger.info("%d mejl i %s kom medan bevakningen var nere", len(state.recovered), state.name)
             self._schedule_notify(state.name, state.recovered)
 
     async def _catch_up(self, state: _MailboxState, imap: IMAPClient, client) -> None:
-        """Hämta nya mejl efter en IDLE-omgång, tills inget tyder på fler.
+        """Fetch new emails after an IDLE round, until nothing suggests more.
 
-        Görs efter varje omgång, även förnyelsen: en EXISTS mellan DONE och
-        OK ligger i IDLE-kön och kommer aldrig igen. Rapporterar Bridge ett
-        nytt mejl i svaret på sökningen eller hämtningen (saw_push), söks det
-        igen, högst CATCH_UP_ROUNDS gånger.
+        Done after every round, also the renewal: an EXISTS between DONE and OK
+        is in the IDLE queue and never comes again. If Bridge reports a new email
+        in the response to the search or the fetch (saw_push), it searches again,
+        at most CATCH_UP_ROUNDS times.
         """
         protocol = getattr(client, "protocol", None)
         for _ in range(CATCH_UP_ROUNDS):
             if protocol is not None:
                 protocol.saw_push = False
-            _drain(client)  # täcks av sökningen nedan
+            _drain(client)  # covered by the search below
             await self._fetch_new(state, imap)
             if not (getattr(protocol, "saw_push", False) is True or _drain(client)):
                 return
@@ -640,15 +641,15 @@ class MailWatcher:
         self._schedule_notify(state.name, msgs)
 
     async def _idle(self, imap: IMAPClient, client, state: _MailboxState | None = None) -> bool:
-        """En IDLE-omgång. True vid nytt mejl, False när den ska förnyas.
+        """One IDLE round. True on a new email, False when it is time to renew.
 
-        När Bridge har bekräftat IDLE räknas state som ansluten. Kastar om
-        anslutningen bryts, Bridge nekar IDLE eller inte svarar.
+        Once Bridge has confirmed IDLE, state counts as connected. Raises if the
+        connection breaks, Bridge refuses IDLE or does not answer.
         """
         if self._stopping:
             return False
         if _drain(client):
-            return True  # ett mejl som ingen har hämtat än: sök innan IDLE
+            return True  # an email nobody has fetched yet: search before IDLE
         try:
             idle = await _with_timeout(client.idle_start(timeout=self._renew), imap.timeout)
         except asyncio.TimeoutError:
@@ -666,11 +667,11 @@ class MailWatcher:
                 push = asyncio.ensure_future(client.wait_server_push(timeout=self._renew + imap.timeout))
                 done, _ = await asyncio.wait({push, idle}, return_when=asyncio.FIRST_COMPLETED)
                 if push not in done:
-                    idle.result()  # ConnectionError om anslutningen bröts
+                    idle.result()  # ConnectionError if the connection broke
                     raise ConnectionError("ProtonMail Bridge avslutade IDLE")
                 lines = push.result()
                 if lines == STOP_WAIT_SERVER_PUSH:
-                    break  # dags att förnya
+                    break  # time to renew
                 if _is_new_mail_push(lines):
                     new_mail = True
                     break
@@ -689,11 +690,11 @@ class MailWatcher:
 
 
 async def _cancel_all(pending: set[asyncio.Task]) -> None:
-    """Avbryt uppgifterna och vänta tills de verkligen är klara.
+    """Cancel the tasks and wait until they are really finished.
 
-    En uppgift som sväljer en avbrytning (t.ex. en lyssnare som fångar
-    CancelledError) skulle annars gå vidare och få stop() att hänga: avbryt
-    därför igen tills den är klar.
+    A task that swallows a cancellation (e.g. a listener that catches
+    CancelledError) would otherwise carry on and make stop() hang: so cancel
+    again until it is done.
     """
     while pending:
         for task in pending:
@@ -705,7 +706,7 @@ async def _cancel_all(pending: set[asyncio.Task]) -> None:
 
 
 def _drain(client) -> bool:
-    """Töm IDLE-kön (t.ex. en försenad förnyelsesignal). True om den hade EXISTS/RECENT."""
+    """Drain the IDLE queue (e.g. a delayed renewal signal). True if it had EXISTS/RECENT."""
     queue = client.protocol.idle_queue
     pushed = False
     while not queue.empty():
@@ -716,7 +717,7 @@ def _drain(client) -> bool:
 
 
 def _shutdown(imap: IMAPClient, client) -> None:
-    """Stäng anslutningen och aioimaplib:s egna uppgifter (inga lösa tasks)."""
+    """Close the connection and aioimaplib's own tasks (no loose tasks)."""
     if client is not None:
         waiter = getattr(client, "_idle_waiter", None)
         if waiter is not None:

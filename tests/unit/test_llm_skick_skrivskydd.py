@@ -1,12 +1,12 @@
-"""PROTONMAIL_READ_ONLY: inget verktyg och ingen skrivfunktion får nå Bridge.
+"""PROTONMAIL_READ_ONLY: no tool and no write function may reach Bridge.
 
-Två lager testas var för sig:
-1. Verktygen genom MCP-servern (mcp.call_tool): varje verktyg som inte är rent
-   läsande vägras innan något når Bridge. Listorna nedan är medvetet
-   explicita — ett nytt verktyg får testet att falla tills det placerats i
-   rätt lista.
-2. Skrivfunktionerna i IMAP- och SMTP-klienten anropade direkt: även ett
-   verktyg som glömt policyn kan inte skriva eller skicka.
+Two layers are tested separately:
+1. The tools through the MCP server (mcp.call_tool): every tool that is not purely
+   reading is refused before anything reaches Bridge. The lists below are deliberately
+   explicit — a new tool makes the test fail until it has been placed in
+   the right list.
+2. The write functions in the IMAP and SMTP clients called directly: even a
+   tool that forgot the policy cannot write or send.
 """
 from email.message import EmailMessage
 
@@ -25,7 +25,7 @@ from tests.llm_skick_support import (
 )
 from tests.sdk_support import ToolError
 
-# Rent läsande verktyg: ändrar ingenting i kontot.
+# Purely reading tools: change nothing in the account.
 READ_TOOLS = {
     "list_mailboxes",
     "get_mailbox_status",
@@ -39,7 +39,7 @@ READ_TOOLS = {
     "wait_for_new_email",
 }
 
-# Verktyg som skriver i kontot eller skickar.
+# Tools that write in the account or send.
 WRITE_TOOLS = {
     "mark_email_read",
     "mark_email_unread",
@@ -77,7 +77,7 @@ async def test_write_tool_refused_before_bridge(tool):
     app = make_app(settings, spy)
     with spy_smtp_patch(spy):
         with pytest.raises(ToolError, match="PROTONMAIL_READ_ONLY"):
-            # Argumenten spelar ingen roll: vägran kommer före tolkningen
+            # The arguments do not matter: the refusal comes before the parsing
             await call_tool(tool, {}, app, settings)
     assert not spy.contacted, (spy.imap_calls, spy.smtp_connections)
 
@@ -89,7 +89,7 @@ async def test_read_tool_not_refused(tool):
     app = make_app(settings, spy)
     try:
         await call_tool(tool, {}, app, settings)
-    except Exception as exc:  # noqa: BLE001 — argumenten saknas, men vägran får inte komma från policyn
+    except Exception as exc:  # noqa: BLE001 — the arguments are missing, but the refusal must not come from the policy
         assert "PROTONMAIL_READ_ONLY" not in str(exc)
 
 
@@ -137,7 +137,7 @@ async def test_imap_write_refused_without_contact(name):
 
 
 async def test_imap_write_refusal_does_not_validate_first():
-    """Vägran kommer först, även för ett ogiltigt anrop — inget tolkas eller skickas."""
+    """The refusal comes first, even for an invalid call — nothing is parsed or sent."""
     spy = BridgeSpy()
     imap = spy_imap(make_settings(read_only=True), spy)
     with pytest.raises(ValueError, match="PROTONMAIL_READ_ONLY"):

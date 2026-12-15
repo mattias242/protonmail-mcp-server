@@ -1,7 +1,7 @@
-"""Ogiltiga mappnamn och UID avvisas innan något skickas till Bridge (T4).
+"""Invalid mailbox names and UIDs are rejected before anything is sent to Bridge (T4).
 
-Före fixen körde läsmetoderna _ensure_connected (NOOP, eller anslutning och
-LOGIN) innan namnet validerades.
+Before the fix the reading methods ran _ensure_connected (NOOP, or a connection and
+LOGIN) before the name was validated.
 """
 import pytest
 

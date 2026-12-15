@@ -1,4 +1,4 @@
-"""Enhetstester: send_draft skickar inte Protons interna X-Pm-*-rubriker."""
+"""Unit tests: send_draft does not send Proton's internal X-Pm-* headers."""
 import email
 import email.policy
 
@@ -25,9 +25,9 @@ class TestInternalHeaders:
         sent = cap.parsed
         assert [k for k in sent.keys() if k.lower().startswith("x-pm-")] == []
         assert b"x-pm-" not in cap.raw.lower()
-        # Bara exakt prefixet "X-Pm-" räknas som Protons
+        # Only the exact prefix "X-Pm-" counts as Proton's
         assert sent["X-Pmx-Annat"] == "behalls"
-        # Bridge behöver referensen för att hitta (och ta bort) utkastet
+        # Bridge needs the reference to find (and remove) the draft
         assert sent["References"] == "<p@example.se> <abc==@protonmail.internalid>"
-        # Meddelandet som skickades in ändras inte
+        # The message passed in is not changed
         assert msg["X-Pm-Internal-Id"] == "abc=="

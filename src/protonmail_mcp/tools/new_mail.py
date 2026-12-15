@@ -1,16 +1,17 @@
-"""Nya mejl: check_new_emails och wait_for_new_email.
+"""New mail: check_new_emails and wait_for_new_email.
 
-Svaren läses ur bevakningens händelsekö (imap_idle.MailWatcher) när mappen
-bevakas och anslutningen är uppe. Annars frågar verktygen Bridge direkt via
-den delade anslutningen (UID SEARCH över vattenmärket), och svaret säger det
-(source "imap" och note). Metadatan kommer från samma parser som list_emails.
+The answers are read from the watcher's event queue (imap_idle.MailWatcher)
+when the mailbox is watched and the connection is up. Otherwise the tools ask
+Bridge directly via the shared connection (UID SEARCH above the high-water
+mark), and the answer says so (source "imap" and note). The metadata comes
+from the same parser as list_emails.
 
-Servern håller ett vattenmärke per mapp, (UIDVALIDITY, UID): det högsta UID
-som ett anrop har returnerat. Det flyttas bara framåt och bara till UID som
-faktiskt returnerats (eller, första gången, till det senaste mejlet), och
-aldrig förbi det senaste mejlet i mappen (UIDNEXT - 1): ett märke som ändå
-gör det dras tillbaka. since_uid är en engångsfråga och ändrar det aldrig,
-så ett påhittat högt since_uid kan inte dölja kommande mejl.
+The server keeps a high-water mark per mailbox, (UIDVALIDITY, UID): the
+highest UID a call has returned. It only moves forward and only to UIDs that
+were actually returned (or, the first time, to the latest email), and never
+past the latest email in the mailbox (UIDNEXT - 1): a mark that does so anyway
+is pulled back. since_uid is a one-off query and never changes it, so a made-up
+high since_uid cannot hide upcoming emails.
 """
 import asyncio
 from typing import Annotated, Any
@@ -25,16 +26,16 @@ from ._types import Mailbox
 from ._uids import Uid
 from . import _get_app, READ_ONLY, tool
 
-# Högst så många mejl per svar; fler ger has_more och resten vid nästa anrop
+# At most this many emails per answer; more gives has_more and the rest on the next call
 MAX_MESSAGES = 50
-# Sekunder mellan frågorna till Bridge när wait_for_new_email inte har någon
-# bevakning att vänta på. Låset tas bara under själva frågan.
+# Seconds between the questions to Bridge when wait_for_new_email has no
+# watcher to wait on. The lock is only taken during the question itself.
 POLL_INTERVAL = 5.0
-# wait_for_new_email ger upp så här många sekunder efter timeout_seconds när
-# Bridge inte svarar (varje IMAP-steg har annars sin egen, längre tidsgräns)
+# wait_for_new_email gives up this many seconds after timeout_seconds when
+# Bridge does not answer (otherwise each IMAP step has its own, longer time limit)
 DEADLINE_MARGIN = 3.0
 
-# Vattenmärken när sessionen saknar bevakning (AppContext.watcher är None)
+# High-water marks when the session has no watcher (AppContext.watcher is None)
 _FALLBACK_MARKS: dict[str, tuple[int | None, int]] = {}
 
 
@@ -48,7 +49,7 @@ def _marks(app) -> dict[str, tuple[int | None, int]]:
 
 
 def _live(app, mailbox: str):
-    """Bevakningen, om den bevakar mailbox och är ansluten just nu."""
+    """The watcher, if it watches mailbox and is connected right now."""
     watcher = _watcher(app)
     return watcher if watcher is not None and watcher.is_watching(mailbox) else None
 
@@ -57,12 +58,12 @@ def _advance(marks: dict, key: str, result: dict[str, Any]) -> None:
     uidvalidity, uid = result["uidvalidity"], result["last_uid"]
     old = marks.get(key)
     if old is not None and old[0] == uidvalidity and old[1] >= uid and not result["clamped"]:
-        return  # aldrig bakåt, utom när märket pekade förbi det senaste mejlet
+        return  # never backwards, except when the mark pointed past the latest email
     marks[key] = (uidvalidity, uid)
 
 
 async def _collect(app, mailbox: str, since_uid: str | None) -> dict[str, Any]:
-    """En omgång: nya mejl sedan vattenmärket (eller since_uid). Väntar inte."""
+    """One round: new emails since the high-water mark (or since_uid). Does not wait."""
     key = mailbox_key(mailbox)
     marks = _marks(app)
     live = _live(app, mailbox)
@@ -74,8 +75,8 @@ async def _collect(app, mailbox: str, since_uid: str | None) -> dict[str, Any]:
         uidvalidity, after = marks[key]
     elif live is not None and live.baseline(mailbox) is not None:
         uidvalidity, after = live.baseline(mailbox)
-        # Första frågan efter ett UIDVALIDITY-byte (märket togs bort då):
-        # mejlen från avbrottet har UID:n under baslinjen och kommer med här
+        # The first question after a UIDVALIDITY change (the mark was removed then):
+        # the emails from the outage have UIDs below the baseline and are included here
         recovered = live.recovered(mailbox)
     else:
         uidvalidity, after = None, None
@@ -83,8 +84,8 @@ async def _collect(app, mailbox: str, since_uid: str | None) -> dict[str, Any]:
     queued = live.messages_since(mailbox, after, uidvalidity) if live and after is not None else None
     if queued is not None:
         if recovered is not None:
-            queued = queued + recovered  # nyaste först: de från avbrottet är äldst
-        taken = queued[-MAX_MESSAGES:]  # de äldsta först i tur, så att inget hoppas över
+            queued = queued + recovered  # newest first: the ones from the outage are oldest
+        taken = queued[-MAX_MESSAGES:]  # the oldest first in line, so that nothing is skipped
         result = {
             "messages": taken, "uidvalidity": uidvalidity, "has_more": len(queued) > len(taken),
             "last_uid": max([after, *(int(m["uid"]) for m in taken)]),
@@ -95,7 +96,7 @@ async def _collect(app, mailbox: str, since_uid: str | None) -> dict[str, Any]:
         check_validity = uidvalidity if since_uid is None else None
         result = await poll_new_messages(app.imap, mailbox, after, check_validity, MAX_MESSAGES)
         result["source"] = "imap"
-    if since_uid is None:  # since_uid är en engångsfråga: märket rörs inte
+    if since_uid is None:  # since_uid is a one-off query: the mark is not touched
         _advance(marks, key, result)
     result["after"] = after
     result["since_uid_given"] = since_uid is not None
@@ -103,15 +104,15 @@ async def _collect(app, mailbox: str, since_uid: str | None) -> dict[str, Any]:
 
 
 class _Overdue(Exception):
-    """Frågan till Bridge blev inte klar före wait_for_new_email:s tidsgräns."""
+    """The question to Bridge was not finished before wait_for_new_email's time limit."""
 
 
 async def _within(coro, seconds: float):
-    """Kör coro högst seconds sekunder; annars avbryts den och _Overdue kastas.
+    """Run coro for at most seconds seconds; otherwise it is cancelled and _Overdue is raised.
 
-    Avbrytningen inväntas, så att _serialized hinner kasta den delade
-    anslutningen och släppa låset. Fel från coro (även IMAP-timeouter) går
-    igenom oförändrade.
+    The cancellation is awaited, so that _serialized has time to discard the
+    shared connection and release the lock. Errors from coro (also IMAP
+    timeouts) pass through unchanged.
     """
     task = asyncio.ensure_future(coro)
     try:
@@ -225,7 +226,7 @@ async def check_new_emails(
         ValueError: ogiltigt mappnamn eller UID, mappen finns inte, eller
             Bridge avvisade sökningen.
     """
-    _quote_mailbox(mailbox)  # ogiltigt namn: fel innan något annat händer
+    _quote_mailbox(mailbox)  # invalid name: error before anything else happens
     app = _get_app(ctx)
     return _response(app, mailbox, await _collect(app, mailbox, since_uid))
 
@@ -271,7 +272,7 @@ async def wait_for_new_email(
     loop = asyncio.get_running_loop()
     start = loop.time()
     deadline = start + timeout_seconds
-    reset = None  # ett UIDVALIDITY-byte under väntan ska synas i svaret
+    reset = None  # a UIDVALIDITY change during the wait must show in the answer
     while True:
         try:
             result = await _within(_collect(app, mailbox, None), deadline + DEADLINE_MARGIN - loop.time())
@@ -291,7 +292,7 @@ async def wait_for_new_email(
         live = _live(app, mailbox)
         if live is not None and result["source"] == "watcher":
             uidvalidity, after = _marks(app)[key]
-            # Väcks av nästa omgång i händelsekön; inga IMAP-kommandon under tiden
+            # Woken by the next round in the event queue; no IMAP commands meanwhile
             if await live.wait_for_messages(mailbox, after, uidvalidity, remaining) is not None:
                 continue
         await asyncio.sleep(min(POLL_INTERVAL, remaining))

@@ -1,15 +1,15 @@
-Feature: Avbrott når fram även i utkasten och bevakningen
-  Som MCP-server
-  vill jag att ett avbrutet anrop slutar direkt även när avbrottet kommer i samma ögonblick
-  som det anropet väntar på blir klart, så att inget fortsätter i bakgrunden.
+Feature: Cancellations get through in the drafts and the watcher as well
+  As an MCP server
+  I want a cancelled call to end at once even when the cancellation arrives at the same moment
+  as what the call is waiting for completes, so that nothing carries on in the background.
 
-  Scenario: Väntan på nya mejl avbryts när bevakningen vaknar samtidigt
-    Given en bevakning av "INBOX" som inte har några nya mejl
-    And att en klient väntar på nya mejl i "INBOX"
-    When bevakningen vaknar utan nya mejl i samma ögonblick som klienten avbryter
-    Then ska väntan sluta som avbruten inom några sekunder
+  Scenario: The wait for new email is cancelled when the watcher wakes up at the same time
+    Given a watcher of "INBOX" that has no new emails
+    And a client is waiting for new emails in "INBOX"
+    When the watcher wakes up without new emails at the same moment as the client cancels
+    Then the wait should end as cancelled within a few seconds
 
-  Scenario: Sparandet av ett utkast avbryts när Bridge svarar på APPEND
-    Given en IMAP-klient där Bridge aldrig svarar på sökningar
-    When klienten avbryter i samma ögonblick som Bridge svarar på APPEND av ett utkast
-    Then ska sparandet sluta som avbrutet inom några sekunder
+  Scenario: Saving a draft is cancelled when Bridge answers the APPEND
+    Given an IMAP client where Bridge never answers searches
+    When the client cancels at the same moment as Bridge answers the APPEND of a draft
+    Then the save should end as cancelled within a few seconds

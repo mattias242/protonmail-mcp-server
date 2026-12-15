@@ -1,4 +1,4 @@
-"""BDD: wait_for_new_email:s tidsgräns när Bridge hänger (G4I-5)."""
+"""BDD: wait_for_new_email's time limit when Bridge hangs (G4I-5)."""
 import asyncio
 import time
 
@@ -10,7 +10,7 @@ from tests.features.efterfix_idle.conftest import run, start_watcher
 scenarios("efterfix_idle_tidsgrans.feature")
 
 
-@given("en Bridge som tar emot anslutningar men aldrig svarar")
+@given("a Bridge that accepts connections but never answers")
 def silent_bridge(env):
     async def handle(reader, writer):
         try:
@@ -30,22 +30,22 @@ def silent_bridge(env):
     env.cleanups.append(stop)
 
 
-@given(parsers.parse("att bevakningen är avstängd och IMAP-tidsgränsen är {seconds:d} sekunder"))
+@given(parsers.parse("watching is switched off and the IMAP time limit is {seconds:d} seconds"))
 def no_watcher(env, seconds):
     start_watcher(env, settings_kw={"watch_enabled": False, "imap_timeout": seconds})
 
 
-@given(parsers.parse('att Bridge hänger sig på "{command}"'))
+@given(parsers.parse('Bridge hangs on "{command}"'))
 def hang(env, command):
     env.fake.hang_on = command
 
 
-@when("Bridge svarar igen")
+@when("Bridge answers again")
 def unhang(env):
     env.fake.hang_on = None
 
 
-@when(parsers.parse("jag väntar på nya mejl i INBOX i högst {timeout:d} sekunder"))
+@when(parsers.parse("I wait for new emails in INBOX for at most {timeout:d} seconds"))
 def wait(env, timeout):
     begin = time.monotonic()
     try:
@@ -56,14 +56,14 @@ def wait(env, timeout):
     env.elapsed = time.monotonic() - begin
 
 
-@then(parsers.parse("ska anropet ha gett ett fel om att Bridge inte svarade inom {seconds:d} sekunder"))
+@then(parsers.parse("the call should have given an error that Bridge did not answer within {seconds:d} seconds"))
 def failed_in_time(env, seconds):
     assert env.elapsed < seconds, env.elapsed
     assert isinstance(env.error, (asyncio.TimeoutError, TimeoutError)), repr(env.error)
     assert "svarade inte" in str(env.error)
 
 
-@then("ska verktygens delade anslutning vara släppt")
+@then("the tools' shared connection should be released")
 def released(env):
     assert not env.app.imap._lock.locked()
     assert env.app.imap._client is None

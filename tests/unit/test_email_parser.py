@@ -10,7 +10,7 @@ from protonmail_mcp.email_parser import (
 
 
 class TestParseEmailPlainText:
-    """parse_email() med plain-text mail."""
+    """parse_email() with a plain-text email."""
 
     def test_subject(self, sample_raw_email):
         result = parse_email(sample_raw_email)
@@ -29,7 +29,7 @@ class TestParseEmailPlainText:
         assert "Hello world!" in result["body_plain"]
 
     def test_body_html_empty(self, sample_raw_email):
-        result = parse_email(sample_raw_email, body_format="full")  # efterfix-rensning (F3): HTML bara i full
+        result = parse_email(sample_raw_email, body_format="full")  # efterfix-rensning (F3): HTML only in full
         assert result["body_html"] == ""
         assert parse_email(sample_raw_email)["has_html"] is False
 
@@ -37,33 +37,33 @@ class TestParseEmailPlainText:
     def test_headers_are_json_serializable(self, sample_raw_email):
         import json
         result = parse_email(sample_raw_email)
-        json.dumps(result["headers"])  # kraschar om Header-objekt finns kvar
+        json.dumps(result["headers"])  # crashes if Header objects are left
 
 
 class TestParseEmailHtml:
-    """parse_email() med HTML-only mail."""
+    """parse_email() with an HTML-only email."""
 
     def test_body_plain_fallback_from_html(self, sample_html_email):
-        """Med default body_format='text' strippas HTML som fallback."""
+        """With the default body_format='text' the HTML is stripped as a fallback."""
         result = parse_email(sample_html_email)
         assert "Hello!" in result["body_plain"]
         assert "<p>" not in result["body_plain"]
 
     def test_body_html_contains_html(self, sample_html_email):
-        result = parse_email(sample_html_email, body_format="full")  # efterfix-rensning (F3): HTML bara i full
+        result = parse_email(sample_html_email, body_format="full")  # efterfix-rensning (F3): HTML only in full
         assert "<html>" in result["body_html"]
         assert "<p>Hello!</p>" in result["body_html"]
 
 
 class TestParseEmailMultipart:
-    """parse_email() med multipart mail."""
+    """parse_email() with a multipart email."""
 
     def test_body_plain_populated(self, sample_multipart_email):
         result = parse_email(sample_multipart_email)
         assert "Plain text" in result["body_plain"]
 
     def test_body_html_populated(self, sample_multipart_email):
-        result = parse_email(sample_multipart_email, body_format="full")  # efterfix-rensning (F3): HTML bara i full
+        result = parse_email(sample_multipart_email, body_format="full")  # efterfix-rensning (F3): HTML only in full
         assert "<p>HTML</p>" in result["body_html"]
 
     def test_multiple_to(self, sample_multipart_email):
@@ -79,7 +79,7 @@ class TestParseEmailMultipart:
 
 
 class TestDecodeHeaderValue:
-    """decode_header_value() med diverse input."""
+    """decode_header_value() with various input."""
 
     def test_plain_string(self):
         assert decode_header_value("Hello") == "Hello"
@@ -104,7 +104,7 @@ class TestDecodeHeaderValue:
 
 
 class TestExtractAddresses:
-    """extract_addresses() med diverse format."""
+    """extract_addresses() with various formats."""
 
     def test_name_and_email(self):
         result = extract_addresses("John Doe <john@example.com>")
@@ -140,7 +140,7 @@ class TestGetAttachments:
 
 
 class TestParseEmailEdgeCases:
-    """Felhantering och edge cases."""
+    """Error handling and edge cases."""
 
     def test_empty_bytes_no_crash(self):
         result = parse_email(b"")
@@ -157,7 +157,7 @@ class TestParseEmailEdgeCases:
         assert result["attachments"] == []
 
     def test_corrupt_mime_data(self):
-        """Korrupt MIME-data (garbage bytes) ska inte krascha."""
+        """Corrupt MIME data (garbage bytes) must not crash."""
         garbage = b"\x80\x81\x82\xff\xfe\x00\x01random garbage data"
         result = parse_email(garbage)
         assert isinstance(result, dict)
@@ -165,7 +165,7 @@ class TestParseEmailEdgeCases:
         assert "body_plain" in result
 
     def test_unknown_charset(self):
-        """Meddelande med okänd charset ska hanteras utan krasch."""
+        """A message with an unknown charset must be handled without a crash."""
         raw = (
             "From: sender@example.com\r\n"
             "To: recipient@example.com\r\n"
@@ -176,11 +176,11 @@ class TestParseEmailEdgeCases:
         ).encode("utf-8")
         result = parse_email(raw)
         assert isinstance(result, dict)
-        # Ska kunna parsa utan krasch — body kan vara tom eller innehålla data
+        # Must parse without a crash — the body can be empty or contain data
         assert "body_plain" in result
 
     def test_multipart_without_text_plain(self):
-        """Multipart utan text/plain — body_plain fallback från HTML."""
+        """Multipart without text/plain — body_plain falls back to the HTML."""
         raw = (
             "From: sender@example.com\r\n"
             "To: recipient@example.com\r\n"
@@ -197,28 +197,28 @@ class TestParseEmailEdgeCases:
         result = parse_email(raw)
         assert "Only HTML here" in result["body_plain"]
         assert "<p>" not in result["body_plain"]
-        # efterfix-rensning (F3): HTML bara i full
+        # efterfix-rensning (F3): HTML only in full
         assert result["body_html"] is None and result["has_html"] is True
         assert "<p>Only HTML here</p>" in parse_email(raw, body_format="full")["body_html"]
 
 
 class TestBodyFormatAndMaxLength:
-    """Tester för body_format och max_length parametrar."""
+    """Tests for the body_format and max_length parameters."""
 
     def test_body_format_text_default(self, sample_raw_email):
-        """text-läge (default) returnerar plain text."""
+        """text mode (the default) returns plain text."""
         result = parse_email(sample_raw_email)
         assert "Hello world!" in result["body_plain"]
 
     def test_body_format_full_no_truncation(self, sample_raw_email):
         """full ignorerar max_length — returnerar hela body."""
         result = parse_email(sample_raw_email, body_format="full", max_length=5)
-        # full ska inte trunkera oavsett max_length
+        # full must not truncate whatever max_length is
         assert "Hello world!" in result["body_plain"]
         assert "[..." not in result["body_plain"]
 
     def test_body_format_stripped_removes_quotes(self):
-        """Rader med > tas bort i stripped-läge."""
+        """Lines starting with > are removed in stripped mode."""
         raw = (
             "From: sender@example.com\r\n"
             "To: recipient@example.com\r\n"
@@ -235,7 +235,7 @@ class TestBodyFormatAndMaxLength:
         assert "Another quoted line" not in result["body_plain"]
 
     def test_body_format_stripped_removes_signature(self):
-        """Signaturblock efter '-- ' tas bort i stripped-läge."""
+        """The signature block after '-- ' is removed in stripped mode."""
         raw = (
             "From: sender@example.com\r\n"
             "To: recipient@example.com\r\n"
@@ -253,7 +253,7 @@ class TestBodyFormatAndMaxLength:
         assert "Company Inc." not in result["body_plain"]
 
     def test_max_length_truncates_with_hint(self, sample_raw_email):
-        """Trunkering lägger till '[...N characters remaining]'."""
+        """Truncation adds '[...N characters remaining]'."""
         result = parse_email(sample_raw_email, body_format="text", max_length=5)
         assert len(result["body_plain"]) > 5  # inkl. hint
         assert "[..." in result["body_plain"]
@@ -266,7 +266,7 @@ class TestBodyFormatAndMaxLength:
         assert "[..." not in result["body_plain"]
 
     def test_body_format_text_strips_html_fallback(self, sample_html_email):
-        """Ingen plain text-del → strippa HTML-taggar och returnera text."""
+        """No plain text part → strip the HTML tags and return text."""
         result = parse_email(sample_html_email, body_format="text", max_length=None)
         assert "Hello!" in result["body_plain"]
         assert "<p>" not in result["body_plain"]
@@ -274,12 +274,12 @@ class TestBodyFormatAndMaxLength:
 
 
 class TestHeaderNewlineSanitizing:
-    """Avkodade headers får aldrig innehålla CR/LF.
+    """Decoded headers must never contain CR/LF.
 
-    Givet ett mejl vars header är ett RFC 2047-kodat ord som döljer CRLF
-    När headern avkodas
-    Så ersätts radbrytningarna, så att värdet inte kan smuggla in nya headers
-    om det återanvänds vid svar (t.ex. References).
+    Given an email whose header is an RFC 2047 encoded word that hides CRLF
+    When the header is decoded
+    Then the line breaks are replaced, so that the value cannot smuggle in new headers
+    if it is reused in a reply (e.g. References).
     """
 
     @staticmethod
@@ -318,9 +318,9 @@ class TestHeaderNewlineSanitizing:
 
 
 class TestHeaderDecodingPerformance:
-    """Givet en header med en mycket lång blankstegsföljd (fientligt mejl)
-    När den avkodas
-    Så tar det linjär tid — ingen ReDoS som låser servern."""
+    """Given a header with a very long run of spaces (a hostile email)
+    When it is decoded
+    Then it takes linear time — no ReDoS that locks the server."""
 
     def test_long_whitespace_run_is_linear(self):
         import time

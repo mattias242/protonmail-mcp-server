@@ -1,4 +1,4 @@
-"""F11: heuristiken läser namn och bilagenamn, svenska varianter och utspärrade bokstäver."""
+"""F11: the heuristic reads names and attachment names, Swedish variants and spaced-out letters."""
 import pytest
 
 from protonmail_mcp.sanitize import injection_signals
@@ -42,7 +42,7 @@ def test_vanlig_text_flaggas_inte(text):
 
 
 def test_utspärrat_ar_linjart():
-    # n mot 4n, bästa av tre (tidigare n mot 2n med en mätning och gränsen 4×)
+    # n against 4n, best of three (previously n against 2n with one measurement and the limit 4×)
     assert_linear(injection_signals, lambda n: "a " * n + "b c d " * n, 50_000)
 
 

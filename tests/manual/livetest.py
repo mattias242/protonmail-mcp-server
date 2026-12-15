@@ -1,22 +1,22 @@
-"""Kontrollerat skrivtest mot riktiga Bridge, i två steg. Körs bara för hand.
+"""A controlled write test against the real Bridge, in two steps. Run by hand only.
 
-    steg 1:  uv run python tests/manual/livetest.py steg1
-    steg 2:  uv run python tests/manual/livetest.py steg2 MCPLIVE<tid>
+    step 1:  uv run python tests/manual/livetest.py steg1
+    step 2:  uv run python tests/manual/livetest.py steg2 MCPLIVE<time>
 
-Steg 1 skapar en testmapp Folders/MCPLIVE<tid> och en testetikett
-Labels/MCPLIVE<tid>etikett, skickar mejl till det egna kontot
-(PROTONMAIL_USERNAME, aldrig någon annan adress) med token i ämnet och kör
-verktygen via MCP-stdio mot koden i det här repot. Inget raderas: steg 1
-slutar med en förteckning över vad som finns var, så att man kan titta i
-Proton innan steg 2 städar.
+Step 1 creates a test folder Folders/MCPLIVE<time> and a test label
+Labels/MCPLIVE<time>etikett, sends emails to your own account
+(PROTONMAIL_USERNAME, never any other address) with the token in the subject and runs
+the tools via MCP stdio against the code in this repository. Nothing is deleted: step 1
+ends with a list of what is where, so that you can look in
+Proton before step 2 cleans up.
 
-Steg 2 rör bara objekt vars ämne eller namn innehåller den angivna token:
-avmarkerar, flyttar mejl till Trash, raderar dem permanent därifrån, raderar
-utkast, tar bort testmappen och testetiketten, raderar föräldralösa utkast i
-All Mail och kontrollerar till sist att inget med token finns kvar i någon vy.
+Step 2 touches only objects whose subject or name contains the given token:
+unflags, moves emails to Trash, deletes them permanently from there, deletes
+drafts, removes the test folder and the test label, deletes orphaned drafts in
+All Mail and finally checks that nothing with the token is left in any view.
 
-Inställningarna (PROTONMAIL_USERNAME/PASSWORD …) läses som av servern, ur
-miljön eller .env. Skriptet innehåller inga hemligheter.
+The settings (PROTONMAIL_USERNAME/PASSWORD …) are read as by the server, from
+the environment or .env. The script contains no secrets.
 """
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def log(step: str, ok: bool, info: str = "") -> None:
 
 
 class Live:
-    """MCP-session mot servern plus en egen IMAP-anslutning för läsning."""
+    """An MCP session against the server plus an IMAP connection of its own for reading."""
 
     def __init__(self, token: str, call, imap: IMAPClient) -> None:
         self.token, self.call_tool, self.imap = token, call, imap
@@ -60,7 +60,7 @@ class Live:
         return await self.call_tool(tool, **args)
 
     async def find(self, mailbox: str, extra: str = "", want: int = 1, tries: int = 20, exact: str | None = None):
-        """Mejl i mailbox vars ämne innehåller token (+extra); väntar på leverans."""
+        """Emails in mailbox whose subject contains the token (+extra); waits for delivery."""
         hits: list[dict] = []
         for _ in range(tries):
             res = await self.call("search_emails", mailbox=mailbox, subject=self.token + extra, max_results=50)
@@ -72,7 +72,7 @@ class Live:
         return hits
 
     async def ensure(self, mailbox: str, uids: list[str]) -> None:
-        """Vägrar skriva om något av UID:na saknar token i ämnet."""
+        """Refuses to write if any of the UIDs lacks the token in the subject."""
         for uid in uids:
             hdr = await self.call("get_email_headers", uid=uid, mailbox=mailbox)
             if self.token not in (hdr.get("subject") or ""):
@@ -124,7 +124,7 @@ async def run(step, token: str) -> None:
         command="uv", args=["--directory", str(REPO), "run", "protonmail-mcp"], env={**os.environ}
     )
     imap = IMAPClient(get_settings())
-    # Protokollet före 2026-07-28, som Claude Code och Claude Desktop talar
+    # The protocol before 2026-07-28, which Claude Code and Claude Desktop speak
     async with Client(params, mode="legacy") as s:
 
         async def call(tool, **a):
@@ -147,7 +147,7 @@ async def steg1(lv: Live) -> None:
         names = [m["name"] for m in await lv.call("list_mailboxes")]
         log("list_mailboxes visar båda", folder in names and label in names)
 
-        # L5: namnet används redan av etiketten
+        # L5: the name is already used by the label
         try:
             await lv.call("create_folder", name=f"Folders/{t}etikett")
             log("L5 upptaget namn ger fel", False, "skapades!")
@@ -177,7 +177,7 @@ async def steg1(lv: Live) -> None:
         await lv.call("mark_email_unread", uid=ua, mailbox="INBOX")
         log("mark_read/unread", True)
 
-        # L1: stjärna av och på, Starred-vyn direkt efter unflag
+        # L1: star off and on, the Starred view right after unflag
         await lv.call("flag_email", uid=ua, mailbox="INBOX")
         starred = await lv.find("Starred", " A")
         log("flag_email → syns i Starred", any(m["subject"] == a["subject"] for m in starred))
@@ -215,7 +215,7 @@ async def steg1(lv: Live) -> None:
         fa = next(m for m in in_folder if m["subject"] == a["subject"])
         fb = next(m for m in in_folder if m["subject"] == b["subject"])
 
-        # L4: svar på mejl från mig till mig
+        # L4: a reply to an email from me to me
         global sent
         sent += 1
         try:
@@ -246,11 +246,11 @@ async def steg1(lv: Live) -> None:
                 de["subject"] == f"Re: {a['subject']}" and any(lv.me.lower() in x.lower() for x in de["to"]),
                 f"{de['subject']!r} to={de['to']}")
 
-        # L6: send_draft hela vägen. Skickat till sig själv blir utkastet självt det
-        # skickade mejlet i Proton (samma Proton-id och Message-ID), så X-Pm-värdena
-        # kan inte jämföras med utkastets. Kontrollen: samma uppsättning X-Pm-rubriker
-        # som ett vanligt skickat mejl och inga dubbletter (send_draft tar bort
-        # utkastets X-Pm-* före skicket; Bridge lägger egna på varje mejl vid FETCH).
+        # L6: send_draft all the way. Sent to yourself, the draft itself becomes the
+        # sent email in Proton (the same Proton id and Message-ID), so the X-Pm values
+        # cannot be compared with the draft's. The check: the same set of X-Pm headers
+        # as an ordinary sent email and no duplicates (send_draft removes the
+        # draft's X-Pm-* before the send; Bridge adds its own to every email on FETCH).
         sent += 1
         sd = await lv.call("send_draft", uid=d2["uid"], mailbox="Drafts")
         log("L6 send_draft", sd.get("draft_deleted") is not False, str(sd)[:250])
@@ -301,9 +301,9 @@ async def steg2(lv: Live) -> None:
     if u := await uids("Drafts"):
         await lv.ensure("Drafts", u)
         await step("utkast permanent ur Drafts", lv.call("delete_email", uid=u, mailbox="Drafts", permanent=True))
-    # Ett mejl till sig själv är ETT mejl i INBOX (eller mappen) och Sent. Flytta
-    # först från mappen/INBOX och vänta tills Bridge synkat Sent-vyn — annars
-    # träffar flytten från Sent ett mejl som redan ligger i Trash (Code=2501).
+    # An email to yourself is ONE email in INBOX (or the folder) and Sent. Move
+    # from the folder/INBOX first and wait until Bridge has synced the Sent view — otherwise
+    # the move from Sent hits an email that is already in Trash (Code=2501).
     for mb in (folder, "INBOX", "Archive"):
         if mb in names or mb in ("INBOX", "Archive"):
             if u := await uids(mb):
@@ -328,7 +328,7 @@ async def steg2(lv: Live) -> None:
     except OSError:
         pass
 
-    # Bridges All Mail följer med vid nästa händelsehämtning (20–40 s)
+    # Bridge's All Mail follows at the next event fetch (20–40 s)
     print("väntar 50 s på Bridges synk …", flush=True)
     await asyncio.sleep(50)
     leftovers = await lv.imap.search_messages("All Mail", subject=t, max_results=50)
@@ -346,7 +346,7 @@ async def steg2(lv: Live) -> None:
 
 
 async def _delete_orphan(lv: Live, m: dict) -> None:
-    """Föräldralöst utkast i All Mail: COPY till Trash, sedan permanent där (bara detta UID)."""
+    """An orphaned draft in All Mail: COPY to Trash, then permanently there (only this UID)."""
     imap = lv.imap
     if lv.token not in m["subject"]:
         raise RuntimeError(f"VÄGRAR: {m['subject']!r}")
