@@ -1,4 +1,4 @@
-"""F1: Message-ID, In-Reply-To och References visas bara som ASCII-<msg-id>."""
+"""F1: Message-ID, In-Reply-To and References are shown only as an ASCII <msg-id>."""
 import base64
 
 import pytest
@@ -54,7 +54,7 @@ class TestCleanMsgIds:
 
         value = make(200_000)
         assert clean_msg_ids(value).text == value
-        # n mot 4n i stället för en absolut gräns, som föll på långsamma maskiner
+        # n against 4n instead of an absolute limit, which failed on slow machines
         assert_linear(clean_msg_ids, make, 50_000)
 
 

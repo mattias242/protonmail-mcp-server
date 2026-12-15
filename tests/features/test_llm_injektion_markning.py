@@ -1,4 +1,4 @@
-"""BDD: get_email märker opålitligt innehåll (llm-injektion)."""
+"""BDD: get_email marks untrusted content (llm-injektion)."""
 import asyncio
 import re
 from email.header import Header

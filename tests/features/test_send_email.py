@@ -1,4 +1,4 @@
-"""BDD-tester för att skicka e-post."""
+"""BDD tests for sending email."""
 import asyncio
 
 from pytest_bdd import scenarios, given, when, then, parsers

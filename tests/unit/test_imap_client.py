@@ -1,4 +1,4 @@
-"""Tester för imap_client.py — validering, escaping, parsning och IMAP-operationer."""
+"""Tests for imap_client.py — validation, escaping, parsing and IMAP operations."""
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 import asyncio
@@ -18,7 +18,7 @@ from protonmail_mcp.imap_client import (
 
 
 def _imap_mock() -> AsyncMock:
-    """aioimaplib.IMAP4-attrapp: inloggad, SELECT/LOGIN svarar OK, protokollet (tillstånd, transport) är synkront."""
+    """An aioimaplib.IMAP4 fake: logged in, SELECT/LOGIN answer OK, the protocol (state, transport) is synchronous."""
     m = AsyncMock()
     m.select.return_value = SimpleNamespace(result="OK", lines=[])
     m.login.return_value = SimpleNamespace(result="OK", lines=[])
@@ -61,11 +61,11 @@ class TestValidateMailbox:
         assert _validate_mailbox("Labels/Arbete") == "Labels/Arbete"
 
     def test_validate_mailbox_allows_wildcard(self):
-        # Proton tillåter "*" och "%" i namn; de betyder bara något i LIST-mönster
+        # Proton allows "*" and "%" in names; they only mean something in LIST patterns
         assert _validate_mailbox("INBOX*") == "INBOX*"
 
     def test_validate_mailbox_allows_dotdot(self):
-        # Inget filsystem bakom Bridge, så ".." är ett vanligt namn
+        # No file system behind Bridge, so ".." is an ordinary name
         assert _validate_mailbox("../etc/passwd") == "../etc/passwd"
 
     def test_validate_mailbox_rejects_control_chars(self):
@@ -174,7 +174,7 @@ class TestParseHeaders:
         assert time.perf_counter() - start < 0.5
 
     def test_folded_header_keeps_continuation(self):
-        """En vikt From-rad får inte tappa adressen på fortsättningsraden."""
+        """A folded From line must not lose the address on the continuation line."""
         raw = (
             b'From: "Microsoft account team"\r\n'
             b" <account-security-noreply@accountprotection.microsoft.com>\r\n"
@@ -231,7 +231,7 @@ class TestParseFetchMetadata:
         assert result[1]["uid"] == "20"
 
     def test_no_header_bytearray(self):
-        """FETCH-rad utan efterföljande bytearray — headers ska vara tomma."""
+        """A FETCH line without a following bytearray — the headers are to be empty."""
         lines = [
             '1 FETCH (UID 99 FLAGS (\\Seen) BODY[HEADER.FIELDS (DATE FROM TO SUBJECT MESSAGE-ID)] {0}',
             ")",
@@ -275,7 +275,7 @@ class TestListMailboxes:
 
     @pytest.mark.asyncio
     async def test_raises_on_failure(self, client):
-        """Ett nekat LIST ska inte se ut som en brevlåda utan mappar (F3)."""
+        """A refused LIST must not look like a mailbox without folders (F3)."""
         client._client.list = AsyncMock(return_value=SimpleNamespace(
             result="NO",
             lines=[],
@@ -285,7 +285,7 @@ class TestListMailboxes:
 
     @pytest.mark.asyncio
     async def test_list_mailboxes_returns_type_system(self, client):
-        """INBOX är en systemmapp (N6: typerna är system/folder/label/container)."""
+        """INBOX is a system folder (N6: the types are system/folder/label/container)."""
         client._client.list = AsyncMock(return_value=SimpleNamespace(
             result="OK",
             lines=[
@@ -299,7 +299,7 @@ class TestListMailboxes:
 
     @pytest.mark.asyncio
     async def test_list_mailboxes_returns_type_label(self, client):
-        """Labels/Arbete ska ha type='label'."""
+        """Labels/Arbete is to have type='label'."""
         client._client.list = AsyncMock(return_value=SimpleNamespace(
             result="OK",
             lines=[
@@ -313,7 +313,7 @@ class TestListMailboxes:
 
     @pytest.mark.asyncio
     async def test_list_mailboxes_mixed(self, client):
-        """Blandat mappar och labels ska ge rätt type på alla."""
+        """Mixed folders and labels are to give the right type on all."""
         client._client.list = AsyncMock(return_value=SimpleNamespace(
             result="OK",
             lines=[
@@ -366,7 +366,7 @@ class TestGetMessage:
 
     @pytest.mark.asyncio
     async def test_raises_on_failure(self, client):
-        """NO är ett serverfel, inte "inget meddelande" (F3/K3)."""
+        """NO is a server error, not "no message" (F3/K3)."""
         client._client.uid = AsyncMock(return_value=SimpleNamespace(
             result="NO",
             lines=[],
@@ -381,7 +381,7 @@ class TestGetMessage:
 
     @pytest.mark.asyncio
     async def test_returns_none_when_ok_but_no_bytearray(self, client):
-        """OK-respons utan bytearray-data ska returnera None."""
+        """An OK response without bytearray data is to return None."""
         client._client.uid = AsyncMock(return_value=SimpleNamespace(
             result="OK",
             lines=[
@@ -409,9 +409,9 @@ class TestSearchMessages:
 
     @pytest.mark.asyncio
     async def test_escapes_from_addr_with_quote(self, client, monkeypatch):
-        """from_addr med " ska escapas korrekt i IMAP-sökkriterierna."""
-        # FROM skickas bara till servern för brev äldre än de som filtreras
-        # lokalt (fix-sok, N4), så låt bara det nyaste brevet filtreras lokalt
+        """A from_addr with " is to be escaped correctly in the IMAP search criteria."""
+        # FROM is only sent to the server for emails older than those filtered
+        # locally (fix-sok, N4), so let only the newest email be filtered locally
         from protonmail_mcp import imap_client as imap_module
         monkeypatch.setattr(imap_module, "_LOCAL_SCAN_LIMIT", 1)
         client._client.search = AsyncMock(return_value=SimpleNamespace(
@@ -423,7 +423,7 @@ class TestSearchMessages:
             lines=['1 FETCH (UID 100)'],
         ))
         await client.search_messages("INBOX", from_addr='user"name@example.com')
-        # Verifiera att search anropades med escaped sträng
+        # Check that search was called with an escaped string
         call_args = client._client.search.call_args[0][0]
         assert '\\"' in call_args
         assert 'user\\"name@example.com' in call_args
@@ -450,7 +450,7 @@ class TestDeleteMessage:
 
     @pytest.mark.asyncio
     async def test_successful_delete(self, client):
-        # Standard är flytt till Trash; UID FETCH kontrollerar först att UID:t finns
+        # The default is a move to Trash; UID FETCH first checks that the UID exists
         client._client.uid = AsyncMock(return_value=SimpleNamespace(
             result="OK", lines=[b"1 FETCH (UID 42)", b"done"]
         ))
@@ -474,7 +474,7 @@ class TestConnectErrors:
 
     @pytest.mark.asyncio
     async def test_timeout_during_connect(self, client, monkeypatch):
-        """asyncio.TimeoutError från wait_hello_from_server ska bubbla upp."""
+        """asyncio.TimeoutError from wait_hello_from_server is to bubble up."""
         import asyncio
 
         mock_imap = _imap_mock()
@@ -486,7 +486,7 @@ class TestConnectErrors:
 
     @pytest.mark.asyncio
     async def test_login_failure(self, client, monkeypatch):
-        """Login som kastar exception ska bubbla upp."""
+        """A login that raises an exception is to bubble up."""
         mock_imap = _imap_mock()
         mock_imap.wait_hello_from_server = AsyncMock()
         mock_imap.login = AsyncMock(side_effect=Exception("LOGIN failed"))
@@ -510,7 +510,7 @@ class TestEnsureConnectedReconnect:
 
     @pytest.mark.asyncio
     async def test_ensure_connected_reconnects_on_noop_failure(self, client):
-        """Om NOOP misslyckas ska klienten återansluta."""
+        """If NOOP fails the client is to reconnect."""
         mock_old_client = _imap_mock()
         mock_old_client.noop = AsyncMock(side_effect=Exception("Connection lost"))
         client._client = mock_old_client
@@ -521,7 +521,7 @@ class TestEnsureConnectedReconnect:
         with patch("protonmail_mcp.imap_client.aioimaplib.IMAP4", return_value=mock_new_client):
             await client._ensure_connected()
 
-        # Gamla klienten ska vara borta, ny klient ska vara satt
+        # The old client is to be gone, a new client is to be set
         assert client._client is mock_new_client
         mock_new_client.login.assert_awaited_once()
 
@@ -542,7 +542,7 @@ class TestListMailboxesBadResult:
 
     @pytest.mark.asyncio
     async def test_bad_result_raises(self, client):
-        """list() med result='BAD' ska ge fel med serverns text, inte en tom lista (F3)."""
+        """list() with result='BAD' is to give an error with the server's text, not an empty list (F3)."""
         client._client.list = AsyncMock(return_value=SimpleNamespace(
             result="BAD",
             lines=["some error"],
@@ -567,7 +567,7 @@ class TestSearchMessagesMetadata:
 
     @pytest.mark.asyncio
     async def test_search_messages_returns_metadata_dicts(self, client):
-        """search_messages ska returnera lista med dicts (uid, subject, from, date, flags)."""
+        """search_messages is to return a list of dicts (uid, subject, from, date, flags)."""
         client._client.search = AsyncMock(return_value=SimpleNamespace(
             result="OK",
             lines=[b"1 2"],
@@ -586,7 +586,7 @@ class TestSearchMessagesMetadata:
         result = (await client.search_messages("INBOX"))["messages"]
         assert isinstance(result, list)
         assert len(result) == 2
-        # Nyaste först (reverserad)
+        # Newest first (reversed)
         assert result[0]["uid"] == "200"
         assert result[1]["uid"] == "100"
         assert result[1]["subject"] == "Hello"
@@ -595,7 +595,7 @@ class TestSearchMessagesMetadata:
 
     @pytest.mark.asyncio
     async def test_search_messages_empty_returns_empty_list(self, client):
-        """Tom sökning ska returnera tom lista."""
+        """An empty search is to return an empty list."""
         client._client.search = AsyncMock(return_value=SimpleNamespace(
             result="OK",
             lines=[b""],
@@ -620,7 +620,7 @@ class TestSearchMessagesEmpty:
 
     @pytest.mark.asyncio
     async def test_empty_search_returns_empty(self, client):
-        """search som returnerar OK men tom rad ska ge tom lista."""
+        """A search that returns OK but an empty line is to give an empty list."""
         client._client.search = AsyncMock(return_value=SimpleNamespace(
             result="OK",
             lines=[b""],
@@ -630,7 +630,7 @@ class TestSearchMessagesEmpty:
 
     @pytest.mark.asyncio
     async def test_search_no_result_raises(self, client):
-        """search som returnerar NO ska ge ett fel, inte en tom lista som ser ut som inga träffar."""
+        """A search that returns NO is to give an error, not an empty list that looks like no hits."""
         client._client.search = AsyncMock(return_value=SimpleNamespace(
             result="NO",
             lines=[],
@@ -672,7 +672,7 @@ class TestGetMessageHeaders:
 
     @pytest.mark.asyncio
     async def test_get_message_headers_raises_on_bad_result(self, client):
-        """NO är ett serverfel, inte "inget meddelande" (F3/K3)."""
+        """NO is a server error, not "no message" (F3/K3)."""
         client._client.uid = AsyncMock(return_value=SimpleNamespace(
             result="NO",
             lines=[],
@@ -704,11 +704,11 @@ class TestFolderManagement:
 
     @pytest.mark.asyncio
     async def test_delete_folder_ok(self, client):
-        # delete_folder kontrollerar först att mappen är tom
+        # delete_folder first checks that the folder is empty
         client._client.status = AsyncMock(return_value=SimpleNamespace(
             result="OK", lines=[b'"Folders/OldFolder" (MESSAGES 0)', b"STATUS completed"]
         ))
-        # ... och saknar undermappar (S3)
+        # ... and has no subfolders (S3)
         client._client.list = AsyncMock(return_value=SimpleNamespace(result="OK", lines=[b"LIST completed"]))
         client._client.delete = AsyncMock(return_value=SimpleNamespace(result="OK"))
         result = await client.delete_folder("Folders/OldFolder")
@@ -741,7 +741,7 @@ class TestListMessagesPagination:
         return SimpleNamespace(result="OK", lines=[f"{exists} EXISTS"])
 
     def _make_fetch_resp(self, uids: list[int]):
-        """Bygger ett FETCH-svar med givna UID:n (i sekvensordning)."""
+        """Builds a FETCH response with the given UIDs (in sequence order)."""
         lines = []
         for uid in uids:
             lines.append(
@@ -753,7 +753,7 @@ class TestListMessagesPagination:
 
     @pytest.mark.asyncio
     async def test_list_messages_returns_pagination_envelope(self, client):
-        """Returvärdet ska ha nycklar: messages, total, page, pages, has_more."""
+        """The return value is to have the keys: messages, total, page, pages, has_more."""
         client._client.select = AsyncMock(return_value=self._make_select_resp(5))
         client._client.fetch = AsyncMock(return_value=self._make_fetch_resp([1, 2, 3, 4, 5]))
 
@@ -777,7 +777,7 @@ class TestListMessagesPagination:
 
     @pytest.mark.asyncio
     async def test_list_messages_last_page(self, client):
-        """Sista sidan → has_more=False, rätt antal meddelanden."""
+        """The last page → has_more=False, the right number of messages."""
         client._client.select = AsyncMock(return_value=self._make_select_resp(12))
         client._client.fetch = AsyncMock(return_value=self._make_fetch_resp([1, 2]))
 
@@ -801,12 +801,12 @@ class TestListMessagesPagination:
 
 
 # ---------------------------------------------------------------------------
-# Läsning ska inte sätta \Seen, mappnamn citeras, metadata avkodas och sorteras
+# Reading must not set \Seen, mailbox names are quoted, metadata is decoded and sorted
 #
-# Givet en inkorg med mejl vars ämnen är RFC 2047-kodade
-# När Claude listar eller öppnar mejl
-# Så markeras inget som läst, ämnen och avsändare visas avkodade
-# och listan är sorterad nyast först (högst UID först)
+# Given an inbox with emails whose subjects are RFC 2047 encoded
+# When Claude lists or opens emails
+# Then nothing is marked as read, subjects and senders are shown decoded
+# and the list is sorted newest first (highest UID first)
 # ---------------------------------------------------------------------------
 class TestReadOnlyAndDecodedListing:
     @pytest.fixture
@@ -880,12 +880,12 @@ class TestReadOnlyAndDecodedListing:
 
 
 # ---------------------------------------------------------------------------
-# Samtidiga verktygsanrop
+# Concurrent tool calls
 #
-# Givet att Claude anropar två verktyg parallellt mot samma IMAP-anslutning
-# När båda startar innan någon anslutning finns
-# Så loggar klienten in en gång och kommandona körs ett i taget
-# (annars: "LOGIN illegal in state SELECTED" och SELECT som byter mapp mitt i)
+# Given that Claude calls two tools in parallel against the same IMAP connection
+# When both start before any connection exists
+# Then the client logs in once and the commands run one at a time
+# (otherwise: "LOGIN illegal in state SELECTED" and a SELECT that changes mailbox midway)
 # ---------------------------------------------------------------------------
 class TestConcurrentCalls:
     @pytest.fixture

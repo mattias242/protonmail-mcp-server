@@ -1,11 +1,11 @@
-"""Facit för MCP-kontraktet: allt en klient ser av servern, som JSON.
+"""The reference for the MCP contract: everything a client sees of the server, as JSON.
 
-Används som karaktäriseringssvit vid byte av MCP-SDK. Allt hämtas över ett
-riktigt klientpass i minnet (tests/mcp_resurser_support.client_session) och
-sparas i wire-format, så att jämförelsen inte beror på SDK:ns Python-typer.
+Used as a characterisation suite when the MCP SDK is changed. Everything is fetched over a
+real client session in memory (tests/mcp_resurser_support.client_session) and
+stored in wire format, so that the comparison does not depend on the SDK's Python types.
 
-Facitfilen skrivs om med PROTONMAIL_UPDATE_SNAPSHOT=1. Gör det bara medvetet,
-granska diffen och förklara varje ändrat fält i commit-meddelandet.
+The reference file is rewritten with PROTONMAIL_UPDATE_SNAPSHOT=1. Do that only deliberately,
+review the diff and explain every changed field in the commit message.
 """
 import json
 import os
@@ -18,7 +18,7 @@ from tests.release_support import pyproject_version
 
 SNAPSHOT = Path(__file__).parent / "snapshots" / "mcp_kontrakt.json"
 
-# Prefix som SDK:n lägger på fel som inte är serverns egna (engelska, utan råd)
+# The prefix the SDK puts on errors that are not the server's own (English, without advice)
 SDK_PREFIXES = ("Error executing tool", "Error reading resource", "Error creating resource")
 
 
@@ -46,11 +46,11 @@ async def _read(session, uri: str) -> dict:
 
 
 async def listing(monkeypatch) -> dict:
-    """serverInfo, instruktioner, förmågor, verktyg, resurser, mallar och promptar."""
+    """serverInfo, instructions, capabilities, tools, resources, templates and prompts."""
     async with client_session(monkeypatch) as session:
         server = sdk.init_info(session)
-        # Versionen ändras vid varje release och kontrolleras av release-testerna
-        # (tests/features/release_version.feature); facit ska inte behöva skrivas om då
+        # The version changes with every release and is checked by the release tests
+        # (tests/features/release_version.feature); the reference should not need rewriting then
         if server["serverInfo"]["version"] == pyproject_version():
             server["serverInfo"]["version"] = "<version ur pyproject.toml>"
         tools = sdk.wire(await session.list_tools())["tools"]
@@ -67,7 +67,7 @@ async def listing(monkeypatch) -> dict:
 
 
 async def errors(monkeypatch) -> dict:
-    """Felen modellen ser i typiska fellägen (Bridge nere, fel URI, saknad parameter)."""
+    """The errors the model sees in typical failure modes (Bridge down, wrong URI, missing parameter)."""
     out = {}
     async with client_session(monkeypatch, imap=_failing_imap()) as session:
         out["verktyg_bridge_nere"] = await _call(session, "get_email", {"uid": "42", "mailbox": "INBOX"})
@@ -79,7 +79,7 @@ async def errors(monkeypatch) -> dict:
     return out
 
 
-# Serverns egna fel → en fras ur den svenska texten som måste nå klienten
+# The server's own errors → a phrase from the Swedish text that must reach the client
 OWN_ERRORS = {
     "verktyg_bridge_nere": "Kan inte nå ProtonMail Bridge",
     "resurs_bridge_nere": "Kan inte nå ProtonMail Bridge",
@@ -92,7 +92,7 @@ def error_text(result: dict) -> str:
 
 
 async def policy_refusal(monkeypatch, tool: str, arguments: dict) -> dict:
-    """Anropa ett verktyg med PROTONMAIL_READ_ONLY=true."""
+    """Call a tool with PROTONMAIL_READ_ONLY=true."""
     from protonmail_mcp import config
 
     async with client_session(monkeypatch) as session:
@@ -106,7 +106,7 @@ def load() -> dict:
 
 
 def check(section: str, actual) -> None:
-    """Jämför ett avsnitt med facit; skriv om det med PROTONMAIL_UPDATE_SNAPSHOT=1."""
+    """Compare a section with the reference; rewrite it with PROTONMAIL_UPDATE_SNAPSHOT=1."""
     data = load()
     if os.environ.get("PROTONMAIL_UPDATE_SNAPSHOT") == "1":
         data[section] = actual

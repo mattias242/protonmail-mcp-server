@@ -1,4 +1,4 @@
-"""BDD-tester för fynden från granskningen efter buggfixarna (efterfix-parser)."""
+"""BDD tests for the findings from the review after the bug fixes (efterfix-parser)."""
 import asyncio
 import time
 
@@ -34,7 +34,7 @@ def subject_is(result, subject):
     target_fixture="fetch_lines",
 )
 def imap_page_with_huge_subject(count, chunk):
-    # Varje rad är under 998 tecken, så rubriken följer RFC 5322
+    # Every line is under 998 characters, so the header follows RFC 5322
     header = ("Subject: " + "\r\n ".join([chunk * 128] * count) + "\r\n\r\n").encode()
     return [
         b"* 1 FETCH (UID 1 FLAGS () BODY[HEADER] {%d}" % len(header),
@@ -104,7 +104,7 @@ def body_is(result, body):
 )
 def mail_with_mislabelled_charset(mock_ctx, charset, text):
     body = text.encode()
-    assert len(body) % 2 == 0  # udda längd kan aldrig avkodas som utf-16
+    assert len(body) % 2 == 0  # an odd length can never be decoded as utf-16
     raw = (
         f"From: a@b.se\r\nSubject: s\r\nContent-Type: text/plain; charset={charset}\r\n"
         "Content-Transfer-Encoding: 8bit\r\n\r\n"

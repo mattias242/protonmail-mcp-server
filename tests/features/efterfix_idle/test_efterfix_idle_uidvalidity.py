@@ -1,4 +1,4 @@
-"""BDD: UIDVALIDITY-byte som bevakningen upptäcker (G4I-4)."""
+"""BDD: a UIDVALIDITY change that the watcher detects (G4I-4)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when

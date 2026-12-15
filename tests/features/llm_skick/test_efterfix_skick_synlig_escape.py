@@ -1,8 +1,8 @@
-"""BDD-steg för efterfix_skick_synlig_escape.feature.
+"""BDD steps for efterfix_skick_synlig_escape.feature.
 
-Stegen med "den kopierade adressen" använder adressen som den står, med
-"[U+…]"-texten (det som en LLM kopierar ur visningen). Övriga steg (svarsadress
-med råa dolda tecken, utkast, svar) kommer från test_efterfix_skick_dolda_tecken.
+The steps with "the copied address" use the address as it stands, with the
+"[U+…]" text (what an LLM copies from the display). The other steps (a reply address
+with raw hidden characters, drafts, replies) come from test_efterfix_skick_dolda_tecken.
 """
 from unittest.mock import AsyncMock
 

@@ -1,4 +1,4 @@
-"""BDD-tester för att söka olästa mail."""
+"""BDD tests for searching unread email."""
 import asyncio
 
 from pytest_bdd import scenarios, given, when, then, parsers

@@ -1,17 +1,17 @@
-"""Låtsas-Bridge för efterfix-l7: flytt till Trash av ett mejl som redan ligger där.
+"""Fake Bridge for efterfix-l7: a move to Trash of an email that is already there.
 
-Bygger på LabelBridge (tests/feat_etiketter_bridge.py) och efterliknar det
-livetestet visade (fix-efterfix-live.md, L2/L7):
+Builds on LabelBridge (tests/feat_etiketter_bridge.py) and mimics what the
+live test showed (see "Bridge facts" in CLAUDE.md):
 
-- Ett mejl till sig själv är ETT Proton-mejl med både Inbox och Sent; det
-  syns i båda vyerna med var sitt UID (läggs in med ``put`` i båda vyerna).
-- Bridge hämtar händelser från Proton var 20:e–40:e sekund. När mejlet flyttas
-  ur en vy till Trash/Drafts försvinner det bara ur källvyn; övriga mappvyer
-  (t.ex. Sent) visar det kvar tills nästa synk, som aldrig kommer här.
-- gluon: UID COPY/MOVE till Trash eller Drafts av ett mejl som redan ligger där
-  tar först bort det därifrån, och Proton-anropet som ska lägga dit det igen
-  får "Message does not exist" (Code=2501). Bridge svarar NO, men mejlet är då
-  raderat permanent — borta ur alla vyer, även All Mail.
+- An email to yourself is ONE Proton email with both Inbox and Sent; it
+  shows in both views with a UID each (added with ``put`` in both views).
+- Bridge fetches events from Proton every 20–40 seconds. When the email is moved
+  out of a view to Trash/Drafts it only disappears from the source view; the other
+  folder views (e.g. Sent) still show it until the next sync, which never comes here.
+- gluon: UID COPY/MOVE to Trash or Drafts of an email that is already there
+  first removes it from there, and the Proton call that is to put it back
+  gets "Message does not exist" (Code=2501). Bridge answers NO, but the email has then been
+  deleted permanently — gone from every view, All Mail too.
 """
 from __future__ import annotations
 
@@ -26,11 +26,11 @@ _READD = ("Trash", "Drafts")
 class GluonBridge(LabelBridge):
     def __init__(self) -> None:
         super().__init__()
-        self.no_message_id: set[str] = set()  # nycklar för mejl utan Message-ID-rubrik
+        self.no_message_id: set[str] = set()  # keys of emails without a Message-ID header
         self.permanently_deleted: set[str] = set()
 
     def put_twin(self, view: str, uid: str, message_id: str, size: int) -> str:
-        """Ett ANNAT mejl med samma Message-ID-rubrik (men annan storlek)."""
+        """ANOTHER email with the same Message-ID header (but a different size)."""
         key = f"{message_id}#tvilling-{view}-{uid}"
         return self.put(view, uid, key, size=size)
 
@@ -76,7 +76,7 @@ class GluonBridge(LabelBridge):
                         self._remove_everywhere(mid)
                         return _no(CODE_2501)
                     if cmd == "MOVE":
-                        # Bara källvyn uppdateras direkt; övriga vyer släpar
+                        # Only the source view is updated at once; the other views lag
                         self._detach(view, u)
                     self._attach(target, mid)
                 return _ok()

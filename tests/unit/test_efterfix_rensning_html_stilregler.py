@@ -1,4 +1,4 @@
-"""F9: enkla regler i <style> (klass/element) med display:none eller visibility:hidden."""
+"""F9: simple rules in <style> (class/element) with display:none or visibility:hidden."""
 import pytest
 
 from protonmail_mcp.html_text import html_to_text, html_to_text_report
@@ -23,14 +23,14 @@ class TestRegler:
         assert S not in report.text
         assert "Slut" in report.text
         assert report.hidden_elements == 1
-        # display:none ur en regel har ett eget skäl; visibility räknas som visibility:hidden
+        # display:none from a rule has a reason of its own; visibility counts as visibility:hidden
         expected = "visibility:hidden" if "visibility" in css else "<style>-regel"
         assert report.hidden_reasons == {expected: 1}
 
     @pytest.mark.parametrize("css,element", [
         ("@media (max-width:600px){.h{display:none}}", f"<div class=h>{S}</div>"),
         ("@media screen{.a{color:red}} @supports (x){.h{display:none}}", f"<div class=h>{S}</div>"),
-        ("div .h{display:none}", f"<div><span class=h>{S}</span></div>"),  # sammansatt väljare
+        ("div .h{display:none}", f"<div><span class=h>{S}</span></div>"),  # a compound selector
         (".h:hover{display:none}", f"<div class=h>{S}</div>"),
         ("[owa] .h{display:none}", f"<div class=h>{S}</div>"),
         (".h{display:none}", f"<div class=hx>{S}</div>"),
@@ -67,6 +67,6 @@ class TestLinjarTid:
         lambda n: "<style>" + "/*" * n + "</style>x",
     ], ids=["manga-regler", "nastlade-media", "oppna", "stangda", "manga-klasser", "kommentarer"])
     def test_tiden_vaxer_linjart(self, make):
-        # n mot 4n, bästa av tre (tidigare n mot 2n med en mätning och gränsen
-        # 4×, som är precis vad kvadratisk tid ger och som föll under last)
+        # n against 4n, best of three (previously n against 2n with one measurement and the limit
+        # 4×, which is exactly what quadratic time gives and which failed under load)
         assert_linear(html_to_text_report, make, 10_000)

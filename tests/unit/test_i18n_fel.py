@@ -1,10 +1,10 @@
-"""Felmeddelanden genom i18n.t: varje svensk mall i koden har en engelsk motsvarighet.
+"""Error messages through i18n.t: every Swedish template in the code has an English counterpart.
 
-Mallarna hittas i källkoden: varje anrop i18n.t("…", …) med en strängliteral
-som första argument. Testet kräver en post i i18n_en.TEXTS med nyckeln
-i18n.sv_hash(mallen) och samma platshållare, och att inga felmeddelanden
-byggs med f-strängar direkt i raise ValueError(...) (utom i config.py, som
-körs medan inställningarna tolkas och därför inte kan slå upp språket).
+The templates are found in the source code: every call i18n.t("…", …) with a string literal
+as the first argument. The test requires an entry in i18n_en.TEXTS with the key
+i18n.sv_hash(template) and the same placeholders, and that no error messages
+are built with f-strings directly in raise ValueError(...) (except in config.py, which
+runs while the settings are parsed and therefore cannot look up the language).
 """
 import ast
 import pathlib
@@ -15,8 +15,8 @@ import pytest
 from protonmail_mcp import i18n, i18n_en
 
 SRC = pathlib.Path(__file__).resolve().parents[2] / "src" / "protonmail_mcp"
-# config.py: valideringen körs innan get_settings() finns, så språket kan inte
-# slås upp där (i18n.current_language läser inställningarna).
+# config.py: the validation runs before get_settings() exists, so the language cannot
+# be looked up there (i18n.current_language reads the settings).
 EXEMPT = {"config.py"}
 
 
@@ -35,7 +35,7 @@ def _is_t_call(node: ast.AST) -> bool:
 
 
 def _module_constants(tree: ast.Module) -> dict[str, str]:
-    """Strängkonstanter på modulnivå (NAMN = "…"), för i18n.t(NAMN)."""
+    """String constants at module level (NAME = "…"), for i18n.t(NAME)."""
     constants = {}
     for node in tree.body:
         if (
@@ -50,7 +50,7 @@ def _module_constants(tree: ast.Module) -> dict[str, str]:
 
 
 def source_templates() -> dict[str, str]:
-    """{plats: svensk mall} för varje i18n.t("literal", …) och i18n.t(KONSTANT, …) i paketet."""
+    """{location: Swedish template} for every i18n.t("literal", …) and i18n.t(CONSTANT, …) in the package."""
     found = {}
     for path in sorted(SRC.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -65,7 +65,7 @@ def source_templates() -> dict[str, str]:
             elif isinstance(arg, ast.Name) and arg.id in constants:
                 found[where] = constants[arg.id]
             elif isinstance(arg, ast.Subscript) and isinstance(arg.value, ast.Name) and arg.value.id in (
-                "_HIDDEN_KINDS",  # värdena kontrolleras i test_hidden_kinds_are_translated
+                "_HIDDEN_KINDS",  # the values are checked in test_hidden_kinds_are_translated
                 "_TEMPLATES",  # promptarnas mallar kontrolleras i test_i18n_texter.py
             ):
                 continue
@@ -82,7 +82,7 @@ def test_hidden_kinds_are_translated():
 
 
 def raw_raises() -> list[str]:
-    """raise ValueError(f"…"/"…") som inte går genom i18n.t."""
+    """raise ValueError(f"…"/"…") that does not go through i18n.t."""
     found = []
     for path in sorted(SRC.rglob("*.py")):
         if path.name in EXEMPT:
@@ -120,16 +120,16 @@ def test_every_template_is_translated(where):
 
 @pytest.mark.parametrize("where", sorted(source_templates()))
 def test_template_formats_with_its_own_fields(where):
-    """Mallen går att formatera: inga ensamma klamrar (JSON i texten är dubblerad)."""
+    """The template can be formatted: no lone braces (JSON in the text is doubled)."""
     sv = source_templates()[where]
-    values = {name: 1 for name in _fields(sv)}  # 1 duger för !r, :g, :o och vanlig text
+    values = {name: 1 for name in _fields(sv)}  # 1 works for !r, :g, :o and plain text
     if values:
         sv.format(**values)
         i18n_en.TEXTS.get(i18n.sv_hash(sv), sv).format(**values)
 
 
 def test_no_unused_texts():
-    """TEXTS har bara poster för mallar som finns (felmeddelanden, instruktioner, promptar)."""
+    """TEXTS only has entries for templates that exist (error messages, instructions, prompts)."""
     from protonmail_mcp import prompts, server
 
     from protonmail_mcp.smtp_client import _HIDDEN_KINDS

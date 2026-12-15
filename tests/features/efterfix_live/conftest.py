@@ -1,9 +1,9 @@
-"""Gemensamma steg för efterfix-live: fynden från skrivtestet mot riktiga Bridge.
+"""Shared steps for efterfix-live: the findings from the write test against the real Bridge.
 
-Scenarierna kör de riktiga MCP-verktygen och den riktiga IMAPClient mot
-LiveBridge (tests/efterfix_live_bridge.py), som efterliknar det Bridge gjorde
-live: Starred-vyn som släpar efter, NO på permanent radering som ändå raderar,
-och utkast som blir föräldralösa i All Mail.
+The scenarios run the real MCP tools and the real IMAPClient against
+LiveBridge (tests/efterfix_live_bridge.py), which mimics what Bridge did
+live: the Starred view that lags, NO on permanent deletion that deletes anyway,
+and drafts that become orphaned in All Mail.
 """
 import asyncio
 

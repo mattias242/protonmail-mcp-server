@@ -1,9 +1,9 @@
-"""BDD-steg för ci_linux_bilagekatalog.feature.
+"""BDD steps for ci_linux_bilagekatalog.feature.
 
-ext4 och overlayfs (GitHub Actions, Docker) återanvänder ofta inodnumret
-direkt när en fil tas bort och en ny skapas, och i en container körs testerna
-ofta som root. Båda simuleras här så att scenarierna beter sig likadant på
-alla filsystem och för alla användare.
+ext4 and overlayfs (GitHub Actions, Docker) often reuse the inode number
+at once when a file is deleted and a new one created, and in a container the tests
+often run as root. Both are simulated here so that the scenarios behave the same on
+every file system and for every user.
 """
 import os
 from pathlib import Path
@@ -30,13 +30,13 @@ def root(tmp_path):
 
 @pytest.fixture
 def store(root, state):
-    """Bilagekatalogen som används — direkt, eller via en symlänk (steg nedan)."""
+    """The attachment directory in use — directly, or via a symlink (step below)."""
     return state.setdefault("store", att.AttachmentStore(root))
 
 
 @pytest.fixture
 def root_owned(monkeypatch):
-    """Sökvägar vars lstat ska se ut att ägas av root (uid 0)."""
+    """Paths whose lstat is to look owned by root (uid 0)."""
     paths: set[Path] = set()
     real_lstat = os.lstat
 
@@ -59,7 +59,7 @@ def root_with_file(root, name):
 
 
 def _reuse_inode(checked, path):
-    """Som ext4: den nya filen får samma (st_dev, st_ino) som den kontrollerade."""
+    """Like ext4: the new file gets the same (st_dev, st_ino) as the checked one."""
     new = os.lstat(path)
     _, (seq, extra) = checked.stat.__reduce__()
     seq = list(seq)

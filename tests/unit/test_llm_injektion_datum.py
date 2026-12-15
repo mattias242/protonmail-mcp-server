@@ -14,7 +14,7 @@ from protonmail_mcp.email_parser import iso_date, parse_email
         ("Tue, 14 Oct 2026 21:45 +0200", "2026-10-14T21:45:00+02:00"),
         ("14 Oct 2026 21:45:52 UT", "2026-10-14T21:45:52+00:00"),
         ("Tue, 14 Oct 2026 21:45:52 EST", "2026-10-14T21:45:52-05:00"),
-        # Ändrat i efterfix-rensning (F12): utan zon blir det lokal tid utan offset
+        # Changed in efterfix-rensning (F12): without a zone it becomes local time without an offset
         ("Tue, 14 Oct 2026 21:45:52", "2026-10-14T21:45:52"),
         ("  Tue,  14  Oct  2026 21:45:52 +0200  ", "2026-10-14T21:45:52+02:00"),
     ],

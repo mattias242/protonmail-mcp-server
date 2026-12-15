@@ -1,7 +1,7 @@
-"""Hjälp för HTTP-testerna: servern som ASGI-app i minnet, med attrapper i stället för Bridge.
+"""Helpers for the HTTP tests: the server as an ASGI app in memory, with fakes instead of Bridge.
 
-Anropen går över riktig HTTP-semantik (httpx2 → ASGI → API-nyckelskyddet →
-SDK:ns Streamable HTTP), men utan nätverk: ingen port öppnas.
+The calls use real HTTP semantics (httpx2 → ASGI → the API key protection →
+the SDK's Streamable HTTP), but without a network: no port is opened.
 """
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock
@@ -18,7 +18,7 @@ from tests.mcp_resurser_support import fake_imap
 TOKEN = "testnyckel-0123456789-abcdefghijklmnop"
 LOCAL_HOST = "127.0.0.1:8765"
 
-# Ett initialize-anrop som det en riktig klient skickar först
+# An initialize call like the one a real client sends first
 INITIALIZE = {
     "jsonrpc": "2.0",
     "id": 1,
@@ -33,7 +33,7 @@ MCP_HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": 
 
 
 def set_env(monkeypatch, *, token: str | None = TOKEN, allowed_hosts: str = "") -> None:
-    """Inloggning, API-nyckel och värdnamn som miljövariabler (som i en LaunchAgent)."""
+    """Login, API key and host name as environment variables (as in a LaunchAgent)."""
     monkeypatch.setenv("PROTONMAIL_USERNAME", "user")
     monkeypatch.setenv("PROTONMAIL_PASSWORD", "pass")
     monkeypatch.setenv("PROTONMAIL_WATCH_ENABLED", "false")
@@ -42,14 +42,14 @@ def set_env(monkeypatch, *, token: str | None = TOKEN, allowed_hosts: str = "") 
     else:
         monkeypatch.setenv("PROTONMAIL_HTTP_TOKEN", token)
     monkeypatch.setenv("PROTONMAIL_HTTP_ALLOWED_HOSTS", allowed_hosts)
-    # Testerna får inte läsa en .env från projektroten eller arbetskatalogen
+    # The tests must not read a .env from the project root or the working directory
     monkeypatch.setitem(config.Settings.model_config, "env_file", ())
     monkeypatch.setattr(config, "get_settings", lambda: config.Settings())
 
 
 @asynccontextmanager
 async def running_app(monkeypatch, *, allowed_hosts: str = ""):
-    """HTTP-appen med lifespan igång och IMAP/SMTP-attrapper."""
+    """The HTTP app with the lifespan running and IMAP/SMTP fakes."""
     register_tools()
     set_env(monkeypatch, allowed_hosts=allowed_hosts)
     app_context = AppContext(imap=fake_imap(), smtp=AsyncMock())
@@ -76,7 +76,7 @@ async def post_initialize(app, *, host: str = LOCAL_HOST, headers: dict | None =
 
 
 async def list_tools_over_http(app, *, headers: dict, host: str = LOCAL_HOST) -> list[str]:
-    """Verktygsnamnen som en riktig MCP-klient ser över HTTP."""
+    """The tool names a real MCP client sees over HTTP."""
     async with http_client(app, host=host, headers=headers) as client:
         transport = streamable_http_client(f"http://{host}/mcp", http_client=client)
         async with Client(transport, mode="legacy", cache=None) as session:
@@ -85,7 +85,7 @@ async def list_tools_over_http(app, *, headers: dict, host: str = LOCAL_HOST) ->
 
 
 def capture_serve(monkeypatch) -> dict:
-    """Byt uvicorn-starten mot en som bara fångar värd och port."""
+    """Replace the uvicorn start with one that only captures host and port."""
     captured: dict = {}
 
     def fake_serve(app, host, port):

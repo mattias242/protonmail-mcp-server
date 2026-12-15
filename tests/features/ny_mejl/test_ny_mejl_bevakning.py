@@ -1,7 +1,7 @@
-"""BDD: bevakningen av nya mejl med IMAP IDLE (ny-mejl).
+"""BDD: watching for new email with IMAP IDLE (ny-mejl).
 
-Scenarierna kör den riktiga MailWatcher (och därmed riktiga IMAPClient och
-aioimaplib) mot låtsas-Bridgen i tests/ny_mejl_fakeidle.py på en slumpport.
+The scenarios run the real MailWatcher (and with it the real IMAPClient and
+aioimaplib) against the fake Bridge in tests/ny_mejl_fakeidle.py on a random port.
 """
 import asyncio
 import socket
@@ -98,7 +98,7 @@ def unreachable(env):
     env.fake = None
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
-        env.port = s.getsockname()[1]  # stängs direkt: ingen lyssnar på porten
+        env.port = s.getsockname()[1]  # closed at once: nobody listens on the port
 
 
 @given("watching INBOX has started")
@@ -120,7 +120,7 @@ def watching_with_bad_listener(env):
     async def broken(mailbox, messages):
         raise RuntimeError("lyssnaren gick sönder")
 
-    # Den trasiga lyssnaren först, så att den andra måste anropas ändå
+    # The broken listener first, so that the other one has to be called anyway
     env.watcher._listeners.insert(0, broken)
     _wait_watching(env)
 
@@ -132,7 +132,7 @@ def watching_two(env):
     _wait_watching(env, "Folders/Kunder")
 
 
-# --- När ----------------------------------------------------------------------
+# --- When ---------------------------------------------------------------------
 
 @when(parsers.parse('an email with the subject "{subject}" arrives in INBOX'))
 def deliver(env, subject):
@@ -191,7 +191,7 @@ def stop(env):
     run(env, env.watcher.stop())
 
 
-# --- Så -----------------------------------------------------------------------
+# --- Then ---------------------------------------------------------------------
 
 @then(parsers.parse('the listener should have got the email with UID {uid} in INBOX with the subject "{subject}"'))
 def listener_got(env, uid, subject):
@@ -240,7 +240,7 @@ def own_connection(env):
 
 @then("the tools' shared connection should not have been used")
 def shared_not_used(env):
-    # MailWatcher tar bara inställningarna — den kan inte nå verktygens IMAPClient
+    # MailWatcher only takes the settings — it cannot reach the tools' IMAPClient
     shared = IMAPClient(_settings(env.port))
     assert shared._client is None
     assert not hasattr(env.watcher, "imap")
@@ -250,7 +250,7 @@ def shared_not_used(env):
 def renewed(env, count):
     assert env.fake.connections_total == 1, "förnyelsen ska inte kräva ny anslutning"
     assert env.fake.idle_count(conn=1) >= count
-    # Varje IDLE avslutades med DONE innan nästa skickades
+    # Every IDLE was ended with DONE before the next one was sent
     lines = [line for _, line in env.fake.commands]
     idles = [i for i, line in enumerate(lines) if line.split(" ")[1:2] == ["IDLE"]]
     for a, b in zip(idles, idles[1:]):

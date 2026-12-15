@@ -1,4 +1,4 @@
-"""BDD: versionen anges i pyproject.toml och stämmer överallt (release)."""
+"""BDD: the version is given in pyproject.toml and matches everywhere (release)."""
 import asyncio
 from importlib.metadata import version as package_version
 

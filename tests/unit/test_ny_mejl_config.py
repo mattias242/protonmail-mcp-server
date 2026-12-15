@@ -1,4 +1,4 @@
-"""Enhetstester: bevakningsinställningarna (ny-mejl)."""
+"""Unit tests: the watcher settings (ny-mejl)."""
 import pytest
 from pydantic import ValidationError
 

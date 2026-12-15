@@ -1,4 +1,4 @@
-"""BDD: search_emails hämtar TO och MESSAGE-ID som list_emails (K7)."""
+"""BDD: search_emails fetches TO and MESSAGE-ID like list_emails (K7)."""
 from pytest_bdd import given, parsers, scenarios, then
 
 from .conftest import install_bodies

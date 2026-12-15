@@ -1,7 +1,7 @@
-"""BDD-steg för efterfix_bilagekatalog_karantan.feature (granskning 2, S5).
+"""BDD steps for efterfix_bilagekatalog_karantan.feature (review 2, S5).
 
-Själva xattr-anropet ersätts med en attrapp; det riktiga anropet provas i
-tests/unit/test_efterfix_bilagekatalog_karantan.py (bara på macOS).
+The xattr call itself is replaced with a fake; the real call is tried in
+tests/unit/test_efterfix_bilagekatalog_karantan.py (on macOS only).
 """
 import logging
 import time

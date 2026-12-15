@@ -1,9 +1,9 @@
-"""G5K-2: mejlets identitet är Protons X-Pm-Internal-Id, inte Message-ID + tid + storlek.
+"""G5K-2: the email's identity is Proton's X-Pm-Internal-Id, not Message-ID + time + size.
 
-Live (läs-endast, 2026-10-15): två OLIKA Proton-mejl i Trash har samma
-Message-ID, INTERNALDATE och RFC822.SIZE men olika X-Pm-Internal-Id. Alla mejl
-i INBOX, Sent, Trash, Spam och All Mail har rubriken, och samma mejl har samma
-värde i alla vyer.
+Live (read-only, 2026-10-15): two DIFFERENT Proton emails in Trash have the same
+Message-ID, INTERNALDATE and RFC822.SIZE but different X-Pm-Internal-Id. All emails
+in INBOX, Sent, Trash, Spam and All Mail have the header, and the same email has the same
+value in every view.
 """
 import pytest
 

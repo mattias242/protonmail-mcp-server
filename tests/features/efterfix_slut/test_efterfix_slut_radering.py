@@ -1,4 +1,4 @@
-"""BDD: Code=2501 vid permanent radering — kontroll i All Mail för alla mejl i omgången (G5K-1)."""
+"""BDD: Code=2501 on permanent deletion — a check in All Mail for every email in the batch (G5K-1)."""
 from pytest_bdd import given, parsers, scenarios, when
 
 from protonmail_mcp.tools.manage import delete_email

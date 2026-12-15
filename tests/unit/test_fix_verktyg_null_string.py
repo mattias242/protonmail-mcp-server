@@ -1,7 +1,7 @@
-"""Enhetstester: valfria strängparametrar i search_emails json-tolkas inte (punkt 16).
+"""Unit tests: optional string parameters in search_emails are not JSON-parsed (point 16).
 
-MCP-SDK:ns pre_parse_json kör json.loads på strängvärden för alla parametrar
-vars annotation inte är exakt `str`. För `str | None` blir "null" då None.
+The MCP SDK's pre_parse_json runs json.loads on string values for all parameters
+whose annotation is not exactly `str`. For `str | None` "null" then becomes None.
 """
 from unittest.mock import AsyncMock, MagicMock
 

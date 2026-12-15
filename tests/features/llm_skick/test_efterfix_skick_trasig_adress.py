@@ -1,4 +1,4 @@
-"""BDD-steg för efterfix_skick_trasig_adress.feature (gemensamma steg i conftest.py)."""
+"""BDD steps for efterfix_skick_trasig_adress.feature (shared steps in conftest.py)."""
 import logging
 
 import pytest
@@ -41,7 +41,7 @@ def not_unexpected(state):
 
 @then(parsers.parse('the server\'s log should not contain "{text}"'))
 def log_lacks(caplog, text):
-    # pytest-bdd loggar själv stegtexten på DEBUG; bara serverns loggar räknas
+    # pytest-bdd itself logs the step text at DEBUG; only the server's logs count
     server_log = "\n".join(
         f"{r.getMessage()}\n{r.exc_text or ''}" for r in caplog.records if not r.name.startswith("pytest_bdd")
     )

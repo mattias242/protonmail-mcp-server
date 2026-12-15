@@ -1,4 +1,4 @@
-"""BDD-steg för efterfix_skick_bilaga_text.feature."""
+"""BDD steps for efterfix_skick_bilaga_text.feature."""
 import asyncio
 import re
 from unittest.mock import AsyncMock, MagicMock

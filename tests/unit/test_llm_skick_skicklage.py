@@ -1,4 +1,4 @@
-"""PROTONMAIL_SEND_MODE: send (standard), draft_only och disabled."""
+"""PROTONMAIL_SEND_MODE: send (the default), draft_only and disabled."""
 import email
 import email.policy
 from email.message import EmailMessage
@@ -59,7 +59,7 @@ async def test_draft_only_refuses_send_tools_with_hint(tool):
 
 @pytest.mark.parametrize("tool", DRAFT_TOOLS)
 def test_draft_only_lets_draft_tools_through(tool):
-    policy.check_tool(make_settings(send_mode="draft_only"), tool)  # kastar inte
+    policy.check_tool(make_settings(send_mode="draft_only"), tool)  # does not raise
 
 
 @pytest.mark.parametrize("tool", SEND_TOOLS + DRAFT_TOOLS)
@@ -74,7 +74,7 @@ async def test_disabled_refuses_send_and_draft_tools(tool):
 @pytest.mark.parametrize("tool", ["move_email", "delete_email", "mark_email_read", "add_label", "create_folder"])
 def test_send_mode_does_not_affect_other_writes(tool):
     for mode in ("draft_only", "disabled"):
-        policy.check_tool(make_settings(send_mode=mode), tool)  # kastar inte
+        policy.check_tool(make_settings(send_mode=mode), tool)  # does not raise
 
 
 @pytest.mark.parametrize("mode", ["draft_only", "disabled"])
@@ -128,5 +128,5 @@ async def test_draft_only_allows_append_draft(monkeypatch):
 
 
 def test_send_mode_does_not_block_plain_deletes():
-    """remove_sent_draft är en radering, inte ett utkast: skickläget rör den inte."""
-    policy.require_write(make_settings(send_mode="disabled"), "remove_sent_draft")  # kastar inte
+    """remove_sent_draft is a deletion, not a draft: the send mode does not touch it."""
+    policy.require_write(make_settings(send_mode="disabled"), "remove_sent_draft")  # does not raise

@@ -1,9 +1,9 @@
-"""Gemensamma steg för etikett-, stjärn- och massoperationsscenarierna (feat-etiketter).
+"""Shared steps for the label, star and bulk operation scenarios (feat-etiketter).
 
-Scenarierna kör de riktiga MCP-verktygen och den riktiga IMAPClient mot en
-låtsas-Bridge med Protons etikettsemantik (tests/feat_etiketter_bridge.py),
-så det som kontrolleras är vilka IMAP-kommandon Bridge faktiskt får och var
-mejlen hamnar.
+The scenarios run the real MCP tools and the real IMAPClient against a
+fake Bridge with Proton's label semantics (tests/feat_etiketter_bridge.py),
+so what is checked is which IMAP commands Bridge actually gets and where
+the emails end up.
 """
 import asyncio
 
@@ -21,7 +21,7 @@ def bridge(monkeypatch, mock_ctx):
 
 
 def run_tool(bridge, coro) -> None:
-    """Kör ett verktyg och sparar resultatet eller felet på bridge."""
+    """Runs a tool and stores the result or the error on bridge."""
     try:
         bridge.result = asyncio.run(coro)
     except ValueError as e:

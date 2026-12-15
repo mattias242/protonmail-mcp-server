@@ -1,4 +1,4 @@
-"""PROTONMAIL_ALLOWED_RECIPIENTS: tolkning av listan och jämförelsen."""
+"""PROTONMAIL_ALLOWED_RECIPIENTS: parsing of the list and the comparison."""
 import email
 import email.policy
 
@@ -13,7 +13,7 @@ from tests.llm_skick_support import BridgeSpy, make_settings, record_smtp, spy_s
 def test_default_allows_everyone():
     settings = make_settings()
     assert settings.allowed_recipients == ""
-    policy.check_recipients(settings, ["vem@som.helst"])  # kastar inte
+    policy.check_recipients(settings, ["vem@som.helst"])  # does not raise
 
 
 @pytest.mark.parametrize(

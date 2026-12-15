@@ -1,4 +1,4 @@
-"""BDD-tester för body_format/max_length i get_email (fix-verktyg, punkt 14)."""
+"""BDD tests for body_format/max_length in get_email (fix-verktyg, point 14)."""
 import asyncio
 
 from pytest_bdd import scenarios, given, when, then, parsers

@@ -1,4 +1,4 @@
-"""Enhetstester: mejl som kommer under bevakningens sökning, hämtning eller förnyelse (G4I-1)."""
+"""Unit tests: emails that arrive during the watcher's search, fetch or renewal (G4I-1)."""
 import asyncio
 from unittest.mock import MagicMock
 
@@ -25,7 +25,7 @@ def _protocol():
 
 
 async def test_exists_outside_a_sync_command_is_noticed():
-    """EXISTS i svaret på UID SEARCH/FETCH kastas av aioimaplib; bevakningen ska märka det."""
+    """An EXISTS in the response to UID SEARCH/FETCH is dropped by aioimaplib; the watcher must notice it."""
     protocol = _protocol()
     assert protocol.saw_push is False
     protocol._untagged_response(b"* 5 EXISTS")
@@ -39,7 +39,7 @@ async def test_recent_outside_a_sync_command_is_noticed():
 
 
 async def test_exists_in_select_or_idle_is_not_a_missed_push():
-    """Under SELECT och IDLE (synkrona kommandon) hör EXISTS till kommandot."""
+    """During SELECT and IDLE (synchronous commands) the EXISTS belongs to the command."""
     protocol = _protocol()
     protocol.pending_sync_command = MagicMock()
     protocol._untagged_response(b"* 5 EXISTS")
@@ -80,7 +80,7 @@ async def test_mail_during_fetch_is_picked_up_without_waiting_for_renewal():
 
 
 async def test_every_idle_round_ends_with_a_search_even_without_push():
-    """Förnyelsen söker också, så en EXISTS som kom mellan DONE och OK inte tappas."""
+    """The renewal searches too, so that an EXISTS that came between DONE and OK is not lost."""
     fake = FakeIdleBridge()
     fake.add_box("INBOX", [1, 2, 3])
     await fake.start()
@@ -95,7 +95,7 @@ async def test_every_idle_round_ends_with_a_search_even_without_push():
 
 
 class _ChattyBridge(FakeIdleBridge):
-    """Skickar EXISTS i svaret på varje kommando, för evigt."""
+    """Sends EXISTS in the response to every command, forever."""
 
     def _flush(self, conn):
         return "* 3 EXISTS\r\n" if conn.selected and conn.idle_tag is None else ""

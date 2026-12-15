@@ -1,4 +1,4 @@
-"""Brödtext, bilagor och body_format (PE2, PE4, PE5, PE8, PE9, PE10, PE12-PE14)."""
+"""Body, attachments and body_format (PE2, PE4, PE5, PE8, PE9, PE10, PE12-PE14)."""
 import pytest
 
 from protonmail_mcp.email_parser import parse_email
@@ -14,11 +14,11 @@ def _alternative(plain: str, html: str) -> bytes:
 
 
 class TestHtmlIsLimited:
-    """PE2: förvalda parametrar ger ingen stor HTML.
+    """PE2: the default parameters give no large HTML.
 
-    Ändrat i efterfix-rensning (F3): i "text" och "stripped" returneras ingen
-    HTML alls (body_html är None, has_html säger att den finns), eftersom det
-    är i rå HTML som gömd text finns. Hela HTML:en ges av "full"."""
+    Changed in efterfix-rensning (F3): in "text" and "stripped" no
+    HTML is returned at all (body_html is None, has_html says that there is one), since it
+    is in the raw HTML that hidden text is. The whole HTML is given by "full"."""
 
     BIG = "<html><body>" + "x" * 10_000 + "</body></html>"
 
@@ -52,7 +52,7 @@ PDF = (
 
 
 class TestAttachmentDetection:
-    """PE5: bilagor avgörs av disposition och filnamn, skiftlägesokänsligt."""
+    """PE5: attachments are decided by disposition and file name, case-insensitively."""
 
     def _names(self, raw):
         return [a["filename"] for a in parse_email(raw)["attachments"]]
@@ -107,7 +107,7 @@ class TestAttachmentDetection:
 
 
 class TestBodyStructure:
-    """PE4, PE8, PE9: brödtexten hör till ytterbrevet och tas med i sin helhet."""
+    """PE4, PE8, PE9: the body belongs to the outer email and is included in full."""
 
     def test_alternative_in_mixed_picks_one_of_each(self):
         raw = _msg(_multipart(
@@ -153,7 +153,7 @@ class TestBodyStructure:
 
 
 class TestAttachedMessageSize:
-    """PE10: ett bifogat .eml får sin verkliga storlek."""
+    """PE10: an attached .eml gets its real size."""
 
     def test_rfc822_size_is_nonzero(self):
         raw = _msg(_multipart(
@@ -167,7 +167,7 @@ class TestAttachedMessageSize:
 
 
 class TestWhitespaceOnlyPlainFallsBackToHtml:
-    """PE12: en textdel med bara blanktecken stänger inte av HTML-fallbacken."""
+    """PE12: a text part with only whitespace does not switch off the HTML fallback."""
 
     @pytest.mark.parametrize("fmt", ["text", "stripped"])
     @pytest.mark.parametrize("plain", [" ", "\r\n", " \r\n \t"])
@@ -181,7 +181,7 @@ class TestWhitespaceOnlyPlainFallsBackToHtml:
 
 
 class TestArgumentValidation:
-    """PE13: ogiltiga argument ger ValueError i stället för tyst felbeteende."""
+    """PE13: invalid arguments give a ValueError instead of silent misbehaviour."""
 
     @pytest.mark.parametrize("fmt", ["html", "TEXT", "", "Full"])
     def test_unknown_body_format(self, fmt):
@@ -199,7 +199,7 @@ class TestArgumentValidation:
 
 
 class TestSignatureDelimiter:
-    """PE14: bara "-- " (RFC 3676) inleder signaturen i stripped-läget."""
+    """PE14: only "-- " (RFC 3676) starts the signature in stripped mode."""
 
     def _stripped(self, text: str, ctype: str = "text/plain") -> str:
         raw = (

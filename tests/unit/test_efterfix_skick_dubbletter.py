@@ -1,5 +1,5 @@
-"""RCPT TO dedupliceras utan hänsyn till skiftläge i alla skickvägar, och
-mottagarlistans längd har ett hårt tak (granskning 3, policy F2)."""
+"""RCPT TO is deduplicated case-insensitively in every send path, and
+the length of the recipient list has a hard cap (review 3, policy F2)."""
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -57,7 +57,7 @@ async def test_hard_cap_on_list_length_before_validation(monkeypatch):
     smtp = SMTPClient(make_settings(max_recipients=0))
     with record_smtp(spy), pytest.raises(ValueError, match="för många adresser"):
         await smtp.send_email(to=["a@x.se"] * (smtp_client.MAX_RECIPIENT_ENTRIES + 1), subject="Hej", body="Hej")
-    assert calls == []  # vägrat innan någon adress bearbetades
+    assert calls == []  # refused before any address was processed
     assert not spy.contacted
 
 
@@ -84,7 +84,7 @@ def test_draft_builder_has_the_same_hard_cap():
 
 
 async def test_reply_path_dedupes_too():
-    """reply_to_email och forward_email går genom send_email och får samma deduplicering."""
+    """reply_to_email and forward_email go through send_email and get the same deduplication."""
     smtp = SMTPClient(make_settings())
     smtp._deliver = AsyncMock(return_value=True)
     await smtp.send_email(to="a@x.se", cc=["A@X.se", "b@x.se"], subject="Re: Hej", body="Tack")

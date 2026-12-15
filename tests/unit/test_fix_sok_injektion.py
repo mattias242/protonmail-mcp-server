@@ -1,4 +1,4 @@
-"""Enhetstester: strikt validering av allt som interpoleras i SEARCH (fix-sok, N1)."""
+"""Unit tests: strict validation of everything interpolated into SEARCH (fix-sok, N1)."""
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 

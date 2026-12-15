@@ -1,4 +1,4 @@
-"""BDD: svar på ett förfalskat mejl med From = det egna kontot (säkerhetsnotering i granskning 5)."""
+"""BDD: a reply to a forged email with From = your own account (security note in review 5)."""
 import asyncio
 from unittest.mock import AsyncMock
 

@@ -1,4 +1,4 @@
-"""BDD: move_email flyttar ett enda mejl med UID MOVE och avvisar farliga flyttar."""
+"""BDD: move_email moves a single email with UID MOVE and rejects dangerous moves."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.tools.manage import move_email

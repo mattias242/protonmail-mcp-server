@@ -1,10 +1,10 @@
-"""Gemensamma fixtures för alla tester."""
+"""Shared fixtures for all tests."""
 import asyncio.base_events
 
 import pytest
 
-# Bridges standardportar (IMAP, SMTP). Enhets- och BDD-tester får aldrig nå
-# dem: en mock som faller igenom skulle annars logga in mot riktiga Bridge.
+# Bridge's default ports (IMAP, SMTP). Unit and BDD tests must never reach
+# them: a mock that falls through would otherwise log in to the real Bridge.
 _BRIDGE_PORTS = {1143, 1026}
 
 
@@ -26,7 +26,7 @@ def _block_bridge_ports(request, monkeypatch):
 
 @pytest.fixture
 def sample_raw_email():
-    """Ett minimalt RFC822-meddelande för parsertester."""
+    """A minimal RFC822 message for parser tests."""
     return (
         "From: sender@example.com\r\n"
         "To: recipient@example.com\r\n"
@@ -41,7 +41,7 @@ def sample_raw_email():
 
 @pytest.fixture
 def sample_html_email():
-    """E-post med enbart HTML-body."""
+    """An email with an HTML body only."""
     return (
         "From: sender@example.com\r\n"
         "To: recipient@example.com\r\n"
@@ -54,7 +54,7 @@ def sample_html_email():
 
 @pytest.fixture
 def sample_multipart_email():
-    """E-post med plain + HTML."""
+    """An email with plain + HTML."""
     return (
         "From: sender@example.com\r\n"
         "To: a@b.com, c@d.com\r\n"

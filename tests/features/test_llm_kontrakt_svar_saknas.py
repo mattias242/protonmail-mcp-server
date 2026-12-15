@@ -1,4 +1,4 @@
-"""BDD: reply_to_email/forward_email på obefintligt UID kastar fel (llm-kontrakt, K1)."""
+"""BDD: reply_to_email/forward_email on a non-existent UID raise an error (llm-kontrakt, K1)."""
 import asyncio
 from unittest.mock import AsyncMock
 

@@ -1,4 +1,4 @@
-"""_check_move: felet för Starred som mål hänvisar till flag_email nu när verktyget finns."""
+"""_check_move: the error for Starred as a target points to flag_email now that the tool exists."""
 import pytest
 
 from protonmail_mcp.imap_client import _check_move

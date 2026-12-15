@@ -1,4 +1,4 @@
-"""BDD: list_mailboxes returnerar typ, valbarhet och special-use från LIST-attributen."""
+"""BDD: list_mailboxes returns type, selectability and special-use from the LIST attributes."""
 from pytest_bdd import parsers, then
 from pytest_bdd import scenarios
 

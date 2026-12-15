@@ -1,4 +1,4 @@
-"""BDD-steg för efterfix_skick_maskering.feature (gemensamma steg i conftest.py)."""
+"""BDD steps for efterfix_skick_maskering.feature (shared steps in conftest.py)."""
 import json
 import logging
 

@@ -1,4 +1,4 @@
-"""BDD: enkla <style>-regler som gömmer text (efterfix-rensning, F9)."""
+"""BDD: simple <style> rules that hide text (efterfix-rensning, F9)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when

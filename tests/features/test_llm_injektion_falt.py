@@ -1,4 +1,4 @@
-"""BDD: avsändarstyrda fält rensas i get_email och listningar (llm-injektion)."""
+"""BDD: sender-controlled fields are cleaned in get_email and the listings (llm-injektion)."""
 import asyncio
 import re
 from email.header import Header

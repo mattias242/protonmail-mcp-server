@@ -1,7 +1,7 @@
-"""BDD: notiser efter lyckade skrivverktyg (efterfix-resurser, R4-2).
+"""BDD: notifications after successful writing tools (efterfix-resurser, R4-2).
 
-Verktygen anropas via en riktig MCP-klientsession i minnet (klient → MCPServer →
-verktyg), med attrapper i stället för Bridge och SMTP.
+The tools are called via a real MCP client session in memory (client → MCPServer →
+tool), with fakes instead of Bridge and SMTP.
 """
 import asyncio
 import time
@@ -87,7 +87,7 @@ def _call(monkeypatch, state, tool, arguments):
             if "hang" in state:
                 state["hang"].set()
             await subscriptions.wait_for_pending_notices()
-            await session.send_ping()  # notiser före svaret har då nått klienten
+            await session.send_ping()  # notifications sent before the response have then reached the client
         state["received"] = collector.uris
 
     asyncio.run(run())

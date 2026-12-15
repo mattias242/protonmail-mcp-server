@@ -1,4 +1,4 @@
-"""BDD: osynliga och vilseledande tecken rensas (llm-injektion)."""
+"""BDD: invisible and misleading characters are removed (llm-injektion)."""
 import re
 import time
 

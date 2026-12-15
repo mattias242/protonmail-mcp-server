@@ -1,4 +1,4 @@
-"""BDD: injektionsvarningen läser fler fält och varianter (efterfix-rensning, F11)."""
+"""BDD: the injection warning reads more fields and variants (efterfix-rensning, F11)."""
 import asyncio
 from email.message import EmailMessage
 

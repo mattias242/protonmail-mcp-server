@@ -1,7 +1,7 @@
-"""Enhetstester: get_email_headers byter bindestreck mot understreck (efterfix-verktyg, K6).
+"""Unit tests: get_email_headers replaces hyphens with underscores (efterfix-verktyg, K6).
 
-imap_client._parse_headers behåller headernamnen (message-id, reply-to).
-Verktygslagret gör dem konsekventa med get_email (message_id, reply_to).
+imap_client._parse_headers keeps the header names (message-id, reply-to).
+The tool layer makes them consistent with get_email (message_id, reply_to).
 """
 from unittest.mock import AsyncMock, MagicMock
 
@@ -28,7 +28,7 @@ async def test_keys_use_underscore(mock_ctx):
         "reply-to": "r@ex.se",
     }
     result = await get_email_headers(mock_ctx, uid="5", mailbox="INBOX")
-    # efterfix-rensning (F2): get_email_headers har samma märkning som get_email
+    # efterfix-rensning (F2): get_email_headers has the same marking as get_email
     assert result.pop("untrusted_content_notice")
     assert result.pop("sanitized") == {}
     assert result.pop("suspicious_content") == []

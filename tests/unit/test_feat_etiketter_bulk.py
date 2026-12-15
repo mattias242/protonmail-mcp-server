@@ -1,4 +1,4 @@
-"""Massoperationer: upp till 100 UID:n per anrop, ett kommando med UID-set och resultat per UID."""
+"""Bulk operations: up to 100 UIDs per call, one command with a UID set and a result per UID."""
 import pytest
 
 from protonmail_mcp import imap_bulk

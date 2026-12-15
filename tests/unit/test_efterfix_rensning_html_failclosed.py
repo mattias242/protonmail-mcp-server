@@ -1,4 +1,4 @@
-"""Säkerhetsgranskningen: HTML-tolkningen är fail-closed — ett fel ger aldrig mer text till modellen."""
+"""The security review: the HTML parsing is fail-closed — an error never gives more text to the model."""
 import random
 
 import pytest
@@ -11,7 +11,7 @@ BIG = "9" * 400
 
 
 def _feed(html: str) -> str:
-    """Kör tolken UTAN skyddsnätet i html_to_text_report: inget undantag får uppstå."""
+    """Runs the parser WITHOUT the safety net in html_to_text_report: no exception may occur."""
     parser = _TextExtractor()
     parser.feed(html)
     parser.close()

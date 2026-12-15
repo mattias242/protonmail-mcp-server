@@ -1,4 +1,4 @@
-"""BDD-steg för efterfix_skick_losenord.feature."""
+"""BDD steps for efterfix_skick_losenord.feature."""
 from types import SimpleNamespace
 from urllib.parse import quote
 
@@ -28,7 +28,7 @@ def connection_error(pw_state, form):
     if form == "URL-kodat":
         text = f"login failed for imaps://me:{quote(pw, safe='')}@127.0.0.1"
     elif form == "med hopslagna blanksteg":
-        text = f"login failed: {pw}"  # _detail slår ihop blankstegen
+        text = f"login failed: {pw}"  # _detail collapses the spaces
     else:
         text = "x" * (_errors._MAX_DETAIL_CHARS - 12) + " " + pw  # kapas efter "hemligt-los"
     pw_state["message"] = _errors.describe_error(ConnectionError(text), tool_name="list_emails", open_world=False)

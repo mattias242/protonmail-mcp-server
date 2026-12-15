@@ -1,8 +1,8 @@
-"""Gemensamma steg för efterfix-idle-scenarierna (bevakningen av nya mejl).
+"""Shared steps for the efterfix-idle scenarios (watching for new email).
 
-Scenarierna kör den riktiga MailWatcher, de riktiga verktygen och den riktiga
-IMAPClient (med aioimaplib) mot låtsas-Bridgen i tests/ny_mejl_fakeidle.py,
-som köar EXISTS och svarar NO på en UID-sökning i en tom mapp som Bridge gör.
+The scenarios run the real MailWatcher, the real tools and the real
+IMAPClient (with aioimaplib) against the fake Bridge in tests/ny_mejl_fakeidle.py,
+which queues EXISTS and answers NO to a UID search in an empty mailbox as Bridge does.
 """
 import asyncio
 import time

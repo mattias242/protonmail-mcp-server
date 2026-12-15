@@ -1,4 +1,4 @@
-"""BDD-tester för avkodning av rubriker (fix-parser)."""
+"""BDD tests for the decoding of headers (fix-parser)."""
 import asyncio
 
 from pytest_bdd import scenarios, given, when, then, parsers

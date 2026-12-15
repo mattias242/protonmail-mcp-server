@@ -1,4 +1,4 @@
-"""Enhetstester: delad metadatahämtning och max_results (fix-sok, N2)."""
+"""Unit tests: split metadata fetching and max_results (fix-sok, N2)."""
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 

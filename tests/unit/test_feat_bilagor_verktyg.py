@@ -1,4 +1,4 @@
-"""Enhetstester för verktyget get_attachment."""
+"""Unit tests for the tool get_attachment."""
 import asyncio
 from unittest.mock import AsyncMock, MagicMock
 
@@ -86,7 +86,7 @@ def test_saved_result_has_no_content_and_keeps_original_filename(attachment_env)
 
 
 def test_invalid_uid_is_rejected_before_fetch(attachment_env):
-    from protonmail_mcp.imap_client import _validate_uid  # noqa: F401 — finns
+    from protonmail_mcp.imap_client import _validate_uid  # noqa: F401 — exists
 
     ctx = _ctx(None)
     ctx.request_context.lifespan_context.imap.get_message.side_effect = ValueError("Ogiltigt UID")

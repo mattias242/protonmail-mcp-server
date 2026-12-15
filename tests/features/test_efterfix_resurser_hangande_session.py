@@ -1,4 +1,4 @@
-"""BDD: en hängande session glöms efter N tidsgränser i rad (efterfix-resurser, R4-3)."""
+"""BDD: a hanging session is forgotten after N time limits in a row (efterfix-resurser, R4-3)."""
 import asyncio
 import logging
 
@@ -28,7 +28,7 @@ def state():
 
 
 class _Scripted:
-    """Session vars notiser tar för lång tid enligt ett schema (True = för långsam)."""
+    """A session whose notifications take too long according to a schedule (True = too slow)."""
 
     def __init__(self, script):
         self.script = list(script)
@@ -57,9 +57,9 @@ def notify_until_forgotten(monkeypatch, state, caplog, mailbox):
             await slow_client.subscribe_resource(uri)
             (slow_session,) = subscriptions.registry.sessions()
             await fast_client.subscribe_resource(uri)
-            stop_reading.set()  # den första klienten slutar läsa
+            stop_reading.set()  # the first client stops reading
             sent = 0
-            # Minnesströmmen buffrar några notiser innan sändningen börjar vänta
+            # The memory stream buffers a few notifications before the sending starts to wait
             with caplog.at_level(logging.INFO, logger="protonmail_mcp.subscriptions"):
                 while slow_session in subscriptions.registry.sessions() and sent < 20:
                     await subscriptions.notify_resource_updated(uri)

@@ -1,4 +1,4 @@
-"""BDD: remove_label tar bort bara etiketten, med UID EXPUNGE i etikettens vy."""
+"""BDD: remove_label removes only the label, with UID EXPUNGE in the label's view."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.tools.labels import remove_label

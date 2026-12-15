@@ -1,4 +1,4 @@
-"""BDD: gemensamma parametertyper (UID, bilagor, laxa tal/bool) i alla verktyg (llm-kontrakt, K7/K8)."""
+"""BDD: shared parameter types (UID, attachments, lax numbers/booleans) in all tools (llm-kontrakt, K7/K8)."""
 import asyncio
 import json
 from unittest.mock import AsyncMock
@@ -89,7 +89,7 @@ def uid_received(state, result, uid):
 def call_with_single_attachment(monkeypatch, state, tool, name):
     def fake_load(paths):
         state["seen"]["files"] = paths
-        raise ValueError("stoppad i testet")  # inget ska skickas
+        raise ValueError("stoppad i testet")  # nothing is to be sent
 
     monkeypatch.setattr(send, "load_for_sending", fake_load)
     monkeypatch.setattr(reply, "load_for_sending", fake_load)

@@ -1,9 +1,9 @@
-"""BDD: en riktig session glöms när den stängs, före någon notis (efterfix-resurser, R4-4).
+"""BDD: a real session is forgotten when it closes, before any notification (efterfix-resurser, R4-4).
 
-Skyddar beroendet av mcp:s privata BaseSession._exit_stack: om kroken inte
-fäster på en riktig ServerSession faller scenariot, eftersom registret då
-fortfarande har sessionen kvar (den städas annars bort först när en notis
-till den misslyckas).
+Protects the dependency on mcp's private BaseSession._exit_stack: if the hook does not
+attach to a real ServerSession the scenario fails, since the registry then
+still has the session (otherwise it is only cleaned up when a notification
+to it fails).
 """
 import asyncio
 
@@ -48,7 +48,7 @@ def disconnects(monkeypatch, state):
             for uri in state["uris"]:
                 await session.subscribe_resource(uri)
             state["during"] = subscriptions.registry.sessions()
-        # Ingen notis, ingen ping: bara att sessionen stängts
+        # No notification, no ping: only that the session has closed
         state["after"] = subscriptions.registry.sessions()
         state["hooked_after"] = set(subscriptions.registry._hooked)
 

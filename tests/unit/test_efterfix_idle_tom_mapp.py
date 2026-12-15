@@ -1,4 +1,4 @@
-"""Enhetstester: UID-sökningen i en tom mapp (Bridge svarar NO no such message) (G4I-3)."""
+"""Unit tests: the UID search in an empty mailbox (Bridge answers NO no such message) (G4I-3)."""
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 

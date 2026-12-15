@@ -1,7 +1,7 @@
-"""BDD: integrationstester kräver -m integration (efterfix-verktyg).
+"""BDD: integration tests require -m integration (efterfix-verktyg).
 
-Testerna kör bara pytest --collect-only i en underprocess; inget test i
-tests/integration körs och Bridge kontaktas aldrig.
+The tests only run pytest --collect-only in a subprocess; no test in
+tests/integration runs and Bridge is never contacted.
 """
 import shlex
 import subprocess

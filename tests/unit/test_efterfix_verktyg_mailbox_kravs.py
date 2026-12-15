@@ -1,8 +1,8 @@
-"""Enhetstester: skrivverktygen saknar standardmapp (efterfix-verktyg, F2).
+"""Unit tests: the writing tools have no default mailbox (efterfix-verktyg, F2).
 
-UID gäller per mapp. Ett UID från Starred eller Labels/X som skickas utan
-mailbox träffade tidigare ett annat brev i INBOX. Listnings- och sökverktygen
-behåller INBOX; get_email och get_email_headers kräver mailbox (llm-kontrakt, K4).
+A UID applies per mailbox. A UID from Starred or Labels/X sent without
+mailbox used to hit another email in INBOX. The listing and search tools
+keep INBOX; get_email and get_email_headers require mailbox (llm-kontrakt, K4).
 """
 import inspect
 from unittest.mock import AsyncMock, MagicMock

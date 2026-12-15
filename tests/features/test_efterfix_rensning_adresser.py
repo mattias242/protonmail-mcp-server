@@ -1,4 +1,4 @@
-"""BDD: visad adress = mottagare, och ord med @ i visningsnamn rensas (efterfix-rensning, F6/F7)."""
+"""BDD: the address shown = the recipient, and words with @ in display names are cleaned (efterfix-rensning, F6/F7)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when

@@ -8,7 +8,7 @@ from tests.tidsmatning import assert_linear
 @pytest.mark.parametrize(
     "html, expected",
     [
-        # style/script/head läcker inte
+        # style/script/head do not leak
         ("<html><head><title>T</title><style>p{color:red}</style></head>"
          "<body><p>Hej</p><script>alert(1)</script></body></html>", "Hej"),
         # entiteter avkodas, &nbsp; blir blanksteg
@@ -20,20 +20,20 @@ from tests.tidsmatning import assert_linear
         ("<h1>Rubrik</h1>Text", "Rubrik\n\nText"),
         ("<ul><li>a</li><li>b</li></ul>", "- a\n- b"),
         ("<table><tr><td>a</td><td>b</td></tr><tr><td>c</td></tr></table>", "a b\nc"),
-        # '>' i attributvärde läcker inte
+        # '>' in an attribute value does not leak
         ('<a title="a>b" href="x">länk</a>', "länk"),
         # MSO-villkorskommentarer
         ("<!--[if mso]><p>Bara Outlook</p><![endif]--><p>Alla</p>", "Alla"),
-        # blanktecken i källan kollapsas
+        # whitespace in the source is collapsed
         ("<p>  många\n   blanksteg  </p>", "många blanksteg"),
-        # pre behåller radbrytningar
+        # pre keeps line breaks
         ("<pre>rad 1\n  rad 2</pre>", "rad 1\n  rad 2"),
-        # blockquote blir citat som stripped kan ta bort
+        # blockquote becomes a quote that stripped can remove
         ("<p>Svar</p><blockquote><p>Citat</p><blockquote>Djupare</blockquote></blockquote>",
          "Svar\n\n> Citat\n>\n> > Djupare"),
-        # head utan </head> tappar inte resten av brevet
+        # head without </head> does not lose the rest of the email
         ("<head><style>x{}</style><body><p>Text</p>", "Text"),
-        # signaturavgränsare bevaras
+        # the signature separator is kept
         ("Hej<br>-- <br>Namn", "Hej\n-- \nNamn"),
         ("", ""),
         ("bara text", "bara text"),
@@ -53,15 +53,15 @@ def test_large_input_is_fast():
 
 
 class TestHostileHtml:
-    """Givet fientlig HTML i ett inkommande mejl
-    När den görs om till text
-    Så tar det linjär tid och utdata växer inte mer än indata."""
+    """Given hostile HTML in an incoming email
+    When it is turned into text
+    Then it takes linear time and the output grows no more than the input."""
 
     def test_many_inline_fragments_on_one_line_is_linear(self):
-        # En lång rad av inline-fragment: med str += blir det kvadratiskt.
-        # Tiden jämförs mellan n och 4n i stället för mot en absolut gräns,
-        # som föll på långsamma CI-maskiner trots linjär kod. 100 tecken per
-        # fragment gör att en kvadratisk kopiering av raden syns (≈ 18×).
+        # A long line of inline fragments: with str += it becomes quadratic.
+        # The time is compared between n and 4n instead of against an absolute limit,
+        # which failed on slow CI machines despite linear code. 100 characters per
+        # fragment make a quadratic copying of the line show (≈ 18×).
         fragment = "<b>" + "x" * 100 + "</b> "
         assert_linear(html_to_text, lambda n: fragment * n, 10_000)
 

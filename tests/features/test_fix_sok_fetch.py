@@ -1,4 +1,4 @@
-"""BDD-tester: robust tolkning av FETCH-svaret i sökningen (fix-sok, N7 + UID efter literal)."""
+"""BDD tests: robust parsing of the FETCH response in the search (fix-sok, N7 + UID after a literal)."""
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock

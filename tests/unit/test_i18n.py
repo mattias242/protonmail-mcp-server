@@ -1,11 +1,11 @@
-"""PROTONMAIL_LANGUAGE: katalogen i i18n_en.py och översättningen i list-metoderna.
+"""PROTONMAIL_LANGUAGE: the catalogue in i18n_en.py and the translation in the list methods.
 
-Svenska är källan. Testerna kräver att varje svensk text klienten ser (titel
-och beskrivning för verktyg, promptar, resurser och resursmallar, och varje
-parameter- och argumentbeskrivning) har en engelsk motsvarighet vars
-hashvärde stämmer, och att katalogen inte har poster för sådant som inte
-finns. Ändras en svensk text skriver felet ut det nya hashvärdet: uppdatera
-översättningen och sätt sv till det.
+Swedish is the source. The tests require every Swedish text the client sees (title
+and description for tools, prompts, resources and resource templates, and every
+parameter and argument description) to have an English counterpart whose
+hash matches, and the catalogue to have no entries for things that do not
+exist. If a Swedish text changes, the failure prints the new hash: update
+the translation and set sv to it.
 """
 import asyncio
 
@@ -20,7 +20,7 @@ from tests.llm_skick_support import make_settings
 
 
 def _swedish():
-    """Basklassens listor: det som registrerats, på svenska."""
+    """The base class's lists: what has been registered, in Swedish."""
     register_tools()
 
     async def run():
@@ -56,7 +56,7 @@ def _without_descriptions(schema):
     return schema
 
 
-# --- Inställningen -----------------------------------------------------------------
+# --- The setting -------------------------------------------------------------------
 
 def test_default_language_is_swedish():
     assert make_settings().language == "sv"
@@ -83,7 +83,7 @@ def test_listing_without_valid_settings_uses_default(monkeypatch):
     from protonmail_mcp import config, server
 
     def broken():
-        return config.Settings(_env_file=None)  # saknar användarnamn och lösenord
+        return config.Settings(_env_file=None)  # lacks a username and a password
 
     monkeypatch.delenv("PROTONMAIL_USERNAME", raising=False)
     monkeypatch.delenv("PROTONMAIL_PASSWORD", raising=False)
@@ -91,7 +91,7 @@ def test_listing_without_valid_settings_uses_default(monkeypatch):
     assert server._language() == "sv"
 
 
-# --- Katalogen: komplett och i takt med den svenska texten ---------------------------
+# --- The catalogue: complete and in step with the Swedish text -----------------------
 
 @pytest.mark.parametrize(
     "table, items, key",
@@ -140,7 +140,7 @@ def test_translations_are_not_empty_or_swedish_copies(table):
         assert entry.description != swedish[key][1], f"{key}: beskrivningen är oöversatt"
 
 
-# --- Översättningen ----------------------------------------------------------------
+# --- The translation ---------------------------------------------------------------
 
 def test_swedish_listing_is_untouched():
     tools, prompts, resources, templates = _swedish()

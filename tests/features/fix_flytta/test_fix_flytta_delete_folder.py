@@ -1,4 +1,4 @@
-"""BDD: delete_folder vägrar ta bort en mapp som inte är tom, utom med force."""
+"""BDD: delete_folder refuses to delete a folder that is not empty, except with force."""
 from pytest_bdd import given, parsers, scenarios, when
 
 from protonmail_mcp.tools.folders import delete_folder

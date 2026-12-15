@@ -1,4 +1,4 @@
-"""BDD-tester för IMAP-anslutningens livscykel, mot en fejkad Bridge."""
+"""BDD tests for the IMAP connection's life cycle, against a fake Bridge."""
 import asyncio
 import time
 from types import SimpleNamespace
@@ -20,7 +20,7 @@ def env():
     loop.run_until_complete(bridge.start())
     settings = Settings(username="u@example.com", password="pw", imap_port=bridge.port, _env_file=None)
     e = SimpleNamespace(loop=loop, bridge=bridge, client=IMAPClient(settings), result=None, error=None)
-    # Korta timeouter så att scenarierna om uteblivna svar går snabbt
+    # Short timeouts so that the scenarios about missing responses run quickly
     e.client.timeout = 0.3
     e.client.uid_timeout = 0.3
     e.client.noop_timeout = 0.3
@@ -32,7 +32,7 @@ def env():
 
 
 async def _guarded(coro, limit=5.0):
-    """Kör coro men avbryt efter limit sekunder, så att ett hängande anrop blir ett testfel."""
+    """Run coro but cancel after limit seconds, so that a hanging call becomes a test failure."""
     task = asyncio.ensure_future(coro)
     done, _ = await asyncio.wait({task}, timeout=limit)
     if not done:
@@ -87,7 +87,7 @@ def error_mailbox_missing(env, mailbox):
 
 @then("Bridge should not have received any write command")
 def no_writes(env):
-    # Radering är UID MOVE till Trash, inte STORE: kontrollera alla skrivkommandon (T5)
+    # Deletion is UID MOVE to Trash, not STORE: check all writing commands (T5)
     assert env.bridge.writes == []
 
 
@@ -179,7 +179,7 @@ def list_many_times(env, mailbox, times):
 
 @then(parsers.parse("Bridge should have at most {count:d} open connection"))
 def bridge_open_connections(env, count):
-    env.run(asyncio.sleep(0.05))  # låt servern märka stängda socketar
+    env.run(asyncio.sleep(0.05))  # let the server notice closed sockets
     assert env.bridge.open_connections <= count, (
         f"{env.bridge.open_connections} öppna av {env.bridge.total_connections} totalt"
     )
@@ -193,7 +193,7 @@ def bridge_not_running(env):
 @when("Bridge is restarted")
 def bridge_restarts(env):
     env.bridge.drop_connections()
-    env.run(asyncio.sleep(0.05))  # låt klienten se att anslutningen stängts
+    env.run(asyncio.sleep(0.05))  # let the client see that the connection has closed
 
 
 @then("I should get an error saying that Bridge cannot be reached")

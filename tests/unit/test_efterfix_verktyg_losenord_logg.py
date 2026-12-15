@@ -1,7 +1,7 @@
-"""Enhetstester: valideringsfel i Settings visar inte indata (efterfix-verktyg, S4).
+"""Unit tests: validation errors in Settings do not show the input (efterfix-verktyg, S4).
 
-Utan hide_input_in_errors skriver pydantic input_value={'password': '...'}
-i felet, och lifespan loggar felet till stderr.
+Without hide_input_in_errors pydantic writes input_value={'password': '...'}
+in the error, and the lifespan logs the error to stderr.
 """
 import pytest
 from pydantic import ValidationError

@@ -1,4 +1,4 @@
-"""BDD: move_email avvisar Starred som mål (S2)."""
+"""BDD: move_email rejects Starred as a target (S2)."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.tools.manage import move_email

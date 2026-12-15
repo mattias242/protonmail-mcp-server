@@ -1,4 +1,4 @@
-"""BDD-tester: sökning på åäö och i RFC 2047-kodade headers (fix-sok, N4)."""
+"""BDD tests: searching for åäö and in RFC 2047 encoded headers (fix-sok, N4)."""
 import asyncio
 
 import pytest

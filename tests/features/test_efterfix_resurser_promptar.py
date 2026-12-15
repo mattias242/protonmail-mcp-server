@@ -1,4 +1,4 @@
-"""BDD: promptargument med Unicode-radbrytningar vägras (efterfix-resurser, R4-5)."""
+"""BDD: prompt arguments with Unicode line breaks are refused (efterfix-resurser, R4-5)."""
 import asyncio
 
 import pytest

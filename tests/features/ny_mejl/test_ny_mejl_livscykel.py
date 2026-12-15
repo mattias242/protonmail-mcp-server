@@ -1,4 +1,4 @@
-"""BDD: bevakningen startas och stoppas i serverns lifespan (ny-mejl)."""
+"""BDD: the watcher is started and stopped in the server's lifespan (ny-mejl)."""
 import asyncio
 import socket
 import time

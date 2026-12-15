@@ -1,4 +1,4 @@
-"""BDD (efterfix-tradetikett): etikettverktygen svarar rätt per UID i svåra fall."""
+"""BDD (efterfix-tradetikett): the label tools answer correctly per UID in hard cases."""
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from protonmail_mcp.tools.labels import add_label, remove_label
@@ -31,7 +31,7 @@ def partial_expunge(bridge, done, text):
     'the email with UID "{uid}" has the folded Message-ID "{mid}" with the comment "{comment}" in "{mailbox}" and in "{label}" with UID "{label_uid}"'
 ))
 def folded_message_id(bridge, uid, mid, comment, mailbox, label, label_uid):
-    raw = f"{mid}\r\n {comment}"  # så står det i mejlets rubrik
+    raw = f"{mid}\r\n {comment}"  # this is how it looks in the email's header
     bridge.put(mailbox, uid, raw)
     bridge.put(label, label_uid, raw)
 

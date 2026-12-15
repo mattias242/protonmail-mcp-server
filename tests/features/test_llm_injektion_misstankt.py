@@ -1,4 +1,4 @@
-"""BDD: typiska injektionsmönster flaggas i get_email (llm-injektion)."""
+"""BDD: typical injection patterns are flagged in get_email (llm-injektion)."""
 import asyncio
 import re
 from email.header import Header

@@ -1,4 +1,4 @@
-"""BDD: date_iso i get_email och listningar (llm-injektion)."""
+"""BDD: date_iso in get_email and the listings (llm-injektion)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when

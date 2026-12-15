@@ -1,4 +1,4 @@
-"""BDD: lösenordet läcker inte i lifespans fellogg (efterfix-verktyg, S4)."""
+"""BDD: the password does not leak in the lifespan's error log (efterfix-verktyg, S4)."""
 import asyncio
 import logging
 
@@ -17,7 +17,7 @@ scenarios("efterfix_verktyg_losenord_logg.feature")
 def password_without_username(monkeypatch, password):
     monkeypatch.delenv("PROTONMAIL_USERNAME", raising=False)
     monkeypatch.setenv("PROTONMAIL_PASSWORD", password)
-    # Ingen .env får fylla i användarnamnet
+    # No .env may fill in the username
     monkeypatch.setattr(config, "get_settings", lambda: config.Settings(_env_file=None))
 
 

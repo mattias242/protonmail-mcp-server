@@ -1,4 +1,4 @@
-"""BDD-steg för fix_svar_skicka.feature (SMTP-klienten bygger och skickar)."""
+"""BDD steps for fix_svar_skicka.feature (the SMTP client builds and sends)."""
 import asyncio
 
 import pytest

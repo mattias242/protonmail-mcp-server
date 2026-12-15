@@ -1,10 +1,10 @@
-"""Säkerhetsnotering (reply.py): ett förfalskat mejl med From = det egna kontot är inte "eget".
+"""Security note (reply.py): a forged email with From = your own account is not "your own".
 
-Ett eget skickat mejl får svaret till sina mottagare (To/Cc). Det gäller nu
-bara när mejlet bevisligen kommer från kontot: Bridge märker det
-`X-Pm-Origin: internal` (live: alla 153 egna mejl i Sent, aldrig ett externt
-mejl), eller så finns samma Proton-mejl (X-Pm-Internal-Id) i Sent. Annars
-behandlas det som ett vanligt mottaget mejl: svaret går till Reply-To/From.
+An email you sent gets the reply to its recipients (To/Cc). That now applies
+only when the email demonstrably comes from the account: Bridge marks it
+`X-Pm-Origin: internal` (live: all 153 of your own emails in Sent, never an external
+email), or the same Proton email (X-Pm-Internal-Id) is in Sent. Otherwise
+it is treated as an ordinary received email: the reply goes to Reply-To/From.
 """
 import asyncio
 from types import SimpleNamespace
@@ -62,7 +62,7 @@ class TestForgedFromOwnAccount:
 class TestGenuineOwnMail:
     async def test_marked_internal_replies_to_its_recipients(self, app):
         assert await _to(app, _raw("X-Pm-Origin: internal")) == [LOOKALIKE]
-        assert not app.bridge.sent("SELECT")  # rubriken räcker, ingen sökning
+        assert not app.bridge.sent("SELECT")  # the header is enough, no search
 
     async def test_found_in_sent_replies_to_its_recipients(self, app):
         key = "<mine@proton.me>"

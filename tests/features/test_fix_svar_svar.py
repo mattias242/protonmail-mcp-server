@@ -1,7 +1,7 @@
-"""BDD-steg för fix_svar_svar.feature och fix_svar_vidarebefordra.feature.
+"""BDD steps for fix_svar_svar.feature and fix_svar_vidarebefordra.feature.
 
-Verktygen körs mot den riktiga SMTPClient; bara IMAP-hämtningen och
-aiosmtplib är attrapper, så stegen granskar det som skulle gått ut på tråden.
+The tools run against the real SMTPClient; only the IMAP fetch and
+aiosmtplib are fakes, so the steps check what would have gone out on the wire.
 """
 import asyncio
 from unittest.mock import AsyncMock, MagicMock
@@ -31,7 +31,7 @@ def captured():
 
 @pytest.fixture
 def mailbox():
-    """(mapp, uid) -> rått meddelande."""
+    """(mailbox, uid) -> raw message."""
     return {}
 
 
@@ -69,8 +69,8 @@ def simple_message(mailbox, uid, sender, subject):
 
 
 def _store(mailbox, folder, uid, docstring):
-    """Lägg ett meddelande i attrappens brevlåda. Docstringen är headers,
-    eventuellt följda av en tom rad och brödtexten."""
+    """Put a message in the fake's mailbox. The docstring is the headers,
+    possibly followed by an empty line and the body."""
     head, _, body = docstring.strip().partition("\n\n")
     head = "\r\n".join(line.strip() for line in head.splitlines())
     body = "\r\n".join(body.splitlines()) if body else "Originaltext"

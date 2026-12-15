@@ -1,4 +1,4 @@
-"""Backslash och citattecken i mappnamn: avescapas i LIST, tillåts och escapas tillbaka."""
+"""Backslashes and quotes in mailbox names: unescaped in LIST, allowed and escaped back."""
 import pytest
 
 from protonmail_mcp.imap_client import _parse_list_line, _quote_mailbox, _validate_mailbox
@@ -13,7 +13,7 @@ class TestParseListLineUnescapes:
         assert _parse_list_line('(\\Unmarked) "/" "Labels/Citat \\"x\\""') == 'Labels/Citat "x"'
 
     def test_trailing_escaped_backslash(self):
-        """Pseudo-föräldrar under Labels/ slutar med ett backslash."""
+        """Pseudo-parents under Labels/ end with a backslash."""
         assert _parse_list_line('(\\Noselect) "/" "Labels/Neomeda\\\\"') == "Labels/Neomeda\\"
 
     def test_unquoted_atom(self):

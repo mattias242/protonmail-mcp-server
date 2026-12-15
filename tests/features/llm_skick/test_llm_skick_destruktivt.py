@@ -1,4 +1,4 @@
-"""BDD-steg för llm_skick_destruktivt.feature (gemensamma steg i conftest.py)."""
+"""BDD steps for llm_skick_destruktivt.feature (shared steps in conftest.py)."""
 from unittest.mock import AsyncMock
 
 from pytest_bdd import given, parsers, scenarios, then, when

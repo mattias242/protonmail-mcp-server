@@ -1,4 +1,4 @@
-"""BDD: verktygen registreras både via entrypointen och med python -m (llm-kontrakt)."""
+"""BDD: the tools are registered both via the entry point and with python -m (llm-kontrakt)."""
 import runpy
 import warnings
 
@@ -13,7 +13,7 @@ scenarios("llm_kontrakt_startsatt.feature")
 
 @pytest.fixture
 def started(monkeypatch):
-    """Fångar servern som run() anropas på, i stället för att starta stdio."""
+    """Captures the server that run() is called on, instead of starting stdio."""
     return sdk.patch_run(monkeypatch)
 
 
@@ -24,7 +24,7 @@ def _names(mcp_server: sdk.MCPServer) -> set[str]:
 @when(parsers.parse('the server is started with "python -m protonmail_mcp.server"'))
 def start_as_module(started):
     with warnings.catch_warnings():
-        # runpy varnar för att modulen redan är importerad — det är avsikten här
+        # runpy warns that the module is already imported — that is intended here
         warnings.simplefilter("ignore", RuntimeWarning)
         runpy.run_module("protonmail_mcp.server", run_name="__main__")
 

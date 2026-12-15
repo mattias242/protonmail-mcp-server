@@ -1,4 +1,4 @@
-"""BDD: create_folder/rename_folder kräver Folders/ eller Labels/ och förklarar varför."""
+"""BDD: create_folder/rename_folder require Folders/ or Labels/ and explain why."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.tools.folders import create_folder, rename_folder

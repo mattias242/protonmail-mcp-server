@@ -1,4 +1,4 @@
-"""BDD: PROTONMAIL_WATCH_ENABLED och PROTONMAIL_WATCH_MAILBOXES (ny-mejl)."""
+"""BDD: PROTONMAIL_WATCH_ENABLED and PROTONMAIL_WATCH_MAILBOXES (ny-mejl)."""
 import pytest
 from pydantic import ValidationError
 from pytest_bdd import given, parsers, scenarios, then

@@ -1,4 +1,4 @@
-"""BDD: get_email_headers rensar och märker rubrikerna (efterfix-rensning, F2)."""
+"""BDD: get_email_headers cleans and marks the headers (efterfix-rensning, F2)."""
 import asyncio
 import base64
 import json
@@ -28,7 +28,7 @@ def _expand(text: str) -> str:
 
 @given(parsers.parse('an email whose headers are "{header}"'), target_fixture="imap")
 def headers_mail(mock_ctx, header):
-    # Rubrikerna som IMAP-klientens _parse_headers ger dem (råa värden)
+    # The headers as the IMAP client's _parse_headers gives them (raw values)
     block = (_expand(header) + "\r\n\r\n").encode("utf-8")
     imap = mock_ctx.request_context.lifespan_context.imap
     imap.get_message_headers.return_value = _parse_headers(block)

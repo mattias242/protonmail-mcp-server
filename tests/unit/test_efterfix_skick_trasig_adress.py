@@ -1,5 +1,5 @@
-"""Adresser som klarar mönstret men får email.headerregistry att kasta
-(HeaderParseError) ska ge ValueError "Ogiltig e-postadress" (granskning 3, policy F4)."""
+"""Addresses that pass the pattern but make email.headerregistry raise
+(HeaderParseError) must give ValueError "Ogiltig e-postadress" (review 3, policy F4)."""
 import pytest
 
 from protonmail_mcp.smtp_client import _to_address, _validate_email_addr, prepared_recipients
@@ -12,7 +12,7 @@ BROKEN = ['"<hemlig.chef\\"@firma.se', '"a\\"@firma.se']
 def test_validate_rejects_address_that_address_cannot_build(addr):
     with pytest.raises(ValueError, match="Ogiltig e-postadress") as exc:
         _validate_email_addr(addr)
-    # Inget kedjat HeaderParseError med adressen i ett eventuellt stackspår
+    # No chained HeaderParseError with the address in a possible stack trace
     assert exc.value.__cause__ is None
     assert exc.value.__suppress_context__
 
@@ -41,7 +41,7 @@ def test_prepared_recipients_rejects_broken_display_parse():
     msg = EmailMessage()
     msg["To"] = "a@b.se"
     msg.set_content("x")
-    # Rubriken sätts rått: email.policy skulle annars vägra den redan här
+    # The header is set raw: email.policy would otherwise refuse it already here
     msg._headers.append(("Bcc", '"<hemlig.chef\\"@firma.se'))
     with pytest.raises(ValueError):
         prepared_recipients(msg)

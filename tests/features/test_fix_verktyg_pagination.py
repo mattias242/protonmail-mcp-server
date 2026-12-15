@@ -1,4 +1,4 @@
-"""BDD-tester för sidindelningen i list_emails (fix-verktyg, punkt 5)."""
+"""BDD tests for the paging in list_emails (fix-verktyg, point 5)."""
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -31,7 +31,7 @@ def mailbox_with_messages(mock_ctx, settings, exists):
     imap._client.select = AsyncMock(
         return_value=SimpleNamespace(result="OK", lines=[f"{exists} EXISTS"])
     )
-    # En server som inte kan räkna baklänges svarar på 1:1 med det äldsta brevet
+    # A server that cannot count backwards answers 1:1 with the oldest email
     imap._client.fetch = AsyncMock(
         return_value=SimpleNamespace(
             result="OK",

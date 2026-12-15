@@ -1,4 +1,4 @@
-"""BDD: verktygsannoteringar som klienten ser dem i list_tools (llm-kontrakt)."""
+"""BDD: tool annotations as the client sees them in list_tools (llm-kontrakt)."""
 import asyncio
 
 import pytest
@@ -25,7 +25,7 @@ def list_tools(listed):
 
 
 def _hint(tools, name, hint):
-    """En annotering i wire-format (camelCase), None om den saknas."""
+    """An annotation in wire format (camelCase), None if it is missing."""
     return sdk.wire(tools[name].annotations).get(hint)
 
 

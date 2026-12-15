@@ -1,7 +1,7 @@
-"""En ny installation (t.ex. `uv tool install`) läser inte uv.lock utan löser
-beroendena från pyproject.toml. Servern är skriven för mcp 2.x (MCPServer):
-1.x saknar mcp.server.mcpserver, och en framtida 3.x kan ändra API:erna igen,
-så en installation utan gränser åt båda hållen startar kanske inte alls."""
+"""A new installation (e.g. `uv tool install`) does not read uv.lock but resolves
+the dependencies from pyproject.toml. The server is written for mcp 2.x (MCPServer):
+1.x lacks mcp.server.mcpserver, and a future 3.x may change the APIs again,
+so an installation without bounds in both directions may not start at all."""
 import tomllib
 from pathlib import Path
 

@@ -1,4 +1,4 @@
-"""Enhetstester för get_thread (feat-sok): konversationer byggda av Message-ID-kedjan."""
+"""Unit tests for get_thread (feat-sok): conversations built from the Message-ID chain."""
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -53,7 +53,7 @@ class TestMessageIds:
         assert _message_ids('<a"b@x>', "<a\x00b@x>") == []
 
     def test_proton_internal_ids_are_skipped(self):
-        # Bridge lägger till Protons eget ID i References; det är aldrig ett Message-ID
+        # Bridge adds Proton's own ID to References; it is never a Message-ID
         refs = "<abc==@protonmail.internalid> <a@x>"
         assert _message_ids(refs) == ["<a@x>"]
 
@@ -77,7 +77,7 @@ class TestGetThread:
         bridge.add("All Mail", _msg(2, "<b@x>", "Mon, 05 Oct 2026 10:00:00 +0200", "<a@x>", "<a@x>"))
         bridge.add("All Mail", _msg(3, "<c@x>", "Tue, 06 Oct 2026 08:00:00 +0200", "<b@x>", "<a@x> <b@x>"))
         bridge.add("All Mail", _msg(4, "<d@x>", "Tue, 06 Oct 2026 09:00:00 +0200"))
-        # Svarar bara med In-Reply-To (vissa klienter skriver ingen References)
+        # Replies with In-Reply-To only (some clients write no References)
         bridge.add("All Mail", _msg(5, "<e@x>", "Wed, 07 Oct 2026 08:00:00 +0200", "<c@x>"))
 
     async def test_whole_chain_from_the_first_message(self, bridge):
@@ -101,7 +101,7 @@ class TestGetThread:
 
     async def test_sorted_by_date_not_by_uid(self, bridge):
         bridge.add("All Mail", _msg(9, "<a@x>", "Mon, 05 Oct 2026 09:00:00 +0200"))
-        # Senare UID men tidigare datum (t.ex. importerat mejl), annan tidszon
+        # A later UID but an earlier date (e.g. an imported email), another time zone
         bridge.add("All Mail", _msg(3, "<b@x>", "Mon, 05 Oct 2026 08:00:00 +0000", "<a@x>", "<a@x>"))
         _start(bridge, 70, "<a@x>")
         result = await get_thread(bridge.imap, "70", "INBOX")
@@ -114,7 +114,7 @@ class TestGetThread:
         assert _uids(await get_thread(bridge.imap, "70", "INBOX")) == ["2", "1"]
 
     async def test_substring_matches_are_not_part_of_the_thread(self, bridge):
-        # Servern söker delsträngar; bara exakta ID:n räknas
+        # The server searches substrings; only exact IDs count
         bridge.add("All Mail", _msg(1, "<a@x>", "Mon, 05 Oct 2026 09:00:00 +0200"))
         bridge.add("All Mail", _msg(2, "<xa@x>", "Mon, 05 Oct 2026 10:00:00 +0200",
                                     subject="se <a@x>", References="<ba@x>"))
@@ -125,7 +125,7 @@ class TestGetThread:
         self._fill(bridge)
         _start(bridge, 70, "<a@x>")
         result = await get_thread(bridge.imap, "70", "INBOX", max_messages=2)
-        # Runda 1 hittar a, b och c (c refererar a); taket nås och sökningen stannar
+        # Round 1 finds a, b and c (c refers to a); the cap is reached and the search stops
         assert _uids(result) == ["1", "3"]
         assert result["complete"] is False
         assert result["total"] >= 3
@@ -136,7 +136,7 @@ class TestGetThread:
         self._fill(bridge)
         _start(bridge, 70, "<a@x>")
         result = await get_thread(bridge.imap, "70", "INBOX")
-        # Runda 1 hittar a och allt som refererar a; e (svar på c) kräver en runda till
+        # Round 1 finds a and everything that refers to a; e (a reply to c) needs another round
         assert _uids(result) == ["1", "2", "3"]
         assert result["complete"] is False
 

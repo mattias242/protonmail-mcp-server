@@ -1,4 +1,4 @@
-"""BDD: bästa försök-steg fångar timeout och avbrott och redovisar dem (G5K-5)."""
+"""BDD: best-effort steps catch timeouts and disconnections and report them (G5K-5)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when

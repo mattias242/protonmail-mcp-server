@@ -1,4 +1,4 @@
-"""Enhetstester: send_draft skickar till exakt de mottagare som get_email visar (S3)."""
+"""Unit tests: send_draft sends to exactly the recipients get_email shows (S3)."""
 import email
 import email.policy
 
@@ -31,8 +31,8 @@ class TestDuplicateHeaders:
         assert cap.sent == []
 
 
-# Fall där parsningen för visning (get_email) och den strukturella parsern
-# kan skilja sig (gransk2-sakerhet s2_addr_diff.py, s3_comment_hidden.py)
+# Cases where the parsing for display (get_email) and the structural parser
+# can differ (from the second security review)
 CASES = [
     b"Bcc: angripare@evil.example (Lindqvist, Anna)",
     b"Bcc: a@x.se (kommentar, b@evil.example)",
@@ -64,7 +64,7 @@ class TestOneInterpretation:
         try:
             sent = prepared_recipients(_msg(raw))
         except ValueError:
-            return  # vägrat: ingenting skickas
+            return  # refused: nothing is sent
         for key in ("to", "cc", "bcc"):
             assert sent[key] == [a for _, a in shown[key]], key
 

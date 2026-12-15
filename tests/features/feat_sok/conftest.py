@@ -1,8 +1,8 @@
-"""Gemensamma steg för feat-sok-scenarierna (utökad sökning och get_thread).
+"""Shared steps for the feat-sok scenarios (extended search and get_thread).
 
-Scenarierna kör de riktiga MCP-verktygen och den riktiga IMAPClient. Bara
-aioimaplib-anslutningen är utbytt mot en falsk Bridge som söker i okodade
-meddelanden, precis som riktiga Bridge.
+The scenarios run the real MCP tools and the real IMAPClient. Only the
+aioimaplib connection is replaced by a fake Bridge that searches in undecoded
+messages, just like the real Bridge.
 """
 import asyncio
 
@@ -53,7 +53,7 @@ def mailbox_with_messages(bridge, mailbox, datatable):
             uid=int(row["uid"]),
             headers=headers,
             body=row.get("body", ""),
-            # I tabellen utan backslash (Gherkin tolkar "\F" som escape): Flagged → \Flagged
+            # In the table without a backslash (Gherkin reads "\F" as an escape): Flagged → \Flagged
             flags=["\\" + f for f in row["flags"].split()] if row.get("flags") else [],
             size=int(row.get("size") or 1000),
         )

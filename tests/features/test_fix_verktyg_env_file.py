@@ -1,7 +1,7 @@
-"""BDD-tester: .env läses från projektroten oavsett CWD (fix-verktyg, punkt 15).
+"""BDD tests: .env is read from the project root whatever the CWD (fix-verktyg, point 15).
 
-config.py kopieras till en temporär projektstruktur (<rot>/src/protonmail_mcp/)
-så att testet aldrig läser eller skriver repots riktiga .env.
+config.py is copied to a temporary project structure (<root>/src/protonmail_mcp/)
+so that the test never reads or writes the repository's real .env.
 """
 import importlib.util
 import shutil

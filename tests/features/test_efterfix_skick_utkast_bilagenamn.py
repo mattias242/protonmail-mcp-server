@@ -1,4 +1,4 @@
-"""BDD-steg för efterfix_skick_utkast_bilagenamn.feature."""
+"""BDD steps for efterfix_skick_utkast_bilagenamn.feature."""
 import asyncio
 import email
 import email.policy

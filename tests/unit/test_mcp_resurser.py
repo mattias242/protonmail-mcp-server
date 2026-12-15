@@ -1,4 +1,4 @@
-"""Enhetstester: resurs-URI:er och resurserna (mcp-resurser)."""
+"""Unit tests: resource URIs and the resources (mcp-resurser)."""
 import asyncio
 import json
 
@@ -29,8 +29,8 @@ class TestMailboxUri:
         assert resources.parse_mailbox_uri(resources.mailbox_uri(name)) == name
 
     def test_uri_survives_the_sdk_round_trip(self, monkeypatch):
-        # URI:n går genom SDK:ns modeller (i mcp 1.x en pydantic-URL) från klient till
-        # server och tillbaka; den får inte normaliseras om på vägen
+        # The URI goes through the SDK's models (in mcp 1.x a pydantic URL) from client to
+        # server and back; it must not be renormalised on the way
         for name in ("INBOX", "Inbox", "Labels/Näs Samfällighet", "Folders/A/B"):
             uri = resources.mailbox_uri(name)
             result, _ = _read(monkeypatch, uri)

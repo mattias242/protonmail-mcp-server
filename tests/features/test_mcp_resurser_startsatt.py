@@ -1,4 +1,4 @@
-"""BDD: resurser, promptar och prenumerationer oavsett startsätt (mcp-resurser)."""
+"""BDD: resources, prompts and subscriptions however the server is started (mcp-resurser)."""
 import runpy
 import warnings
 
@@ -13,7 +13,7 @@ scenarios("mcp_resurser_startsatt.feature")
 
 @pytest.fixture
 def started(monkeypatch):
-    """Fångar servern som run() anropas på, i stället för att starta stdio."""
+    """Captures the server that run() is called on, instead of starting stdio."""
     return sdk.patch_run(monkeypatch)
 
 

@@ -1,4 +1,4 @@
-"""BDD-steg för feat_bilagor_lista.feature (index och utplockning av bilagor)."""
+"""BDD steps for feat_bilagor_lista.feature (index and extraction of attachments)."""
 import email
 
 import pytest

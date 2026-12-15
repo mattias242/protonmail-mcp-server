@@ -1,4 +1,4 @@
-"""BDD: identifierare kan inte smuggla dold text (efterfix-rensning, F1)."""
+"""BDD: identifiers cannot smuggle hidden text (efterfix-rensning, F1)."""
 import asyncio
 import base64
 import json

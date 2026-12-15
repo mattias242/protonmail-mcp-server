@@ -1,22 +1,22 @@
-"""Låtsas-Bridge för efterfix-live: beteenden som livetestet mot riktiga Bridge visade.
+"""Fake Bridge for efterfix-live: behaviour the live test against the real Bridge showed.
 
-Bygger på LabelBridge (tests/feat_etiketter_bridge.py) och lägger till:
+Builds on LabelBridge (tests/feat_etiketter_bridge.py) and adds:
 
-- Permanent radering i Trash/Drafts (UID EXPUNGE på \\Deleted-UID:n) tar bort
-  mejlet helt, ur alla vyer inklusive All Mail — som när Bridge anropar
+- Permanent deletion in Trash/Drafts (UID EXPUNGE on the \\Deleted UIDs) removes
+  the email entirely, from every view including All Mail — as when Bridge calls
   DeleteMessage.
-- ``no_then_vanish``: Bridge svarar NO på UID EXPUNGE i en vy (som "failed to
-  unlabel messages: Message does not exist (Code=2501)") men mejlen försvinner
-  ändå ur vyn några SELECT senare, när Bridge hämtat händelserna från Proton
-  (var 20:e–40:e sekund). Som i Bridges connector.go
-  (removeMessagesFromMailboxWithUnlabelCallOnFolders): UnlabelMessages för
-  hela omgången, och vid felet return FÖRE DeleteMessage. Mejl i ``phantoms``
-  (redan raderade i Proton — de som ger 2501) försvinner helt; alla andra,
-  vanliga mejl som utkast, tappar bara vyn och blir kvar i All Mail utan mapp
-  (föräldralösa). Live sågs det för ett utkast; för vanliga mejl följer det av
-  Bridge-koden, som inte gör något undantag för utkast.
-- \\Flagged tas bort direkt, men mejlet ligger kvar i Starred-vyn tills det
-  tas bort därifrån (Starred-vyn uppdateras först vid nästa händelse).
+- ``no_then_vanish``: Bridge answers NO to UID EXPUNGE in a view (as "failed to
+  unlabel messages: Message does not exist (Code=2501)") but the emails still
+  disappear from the view a few SELECTs later, when Bridge has fetched the events from Proton
+  (every 20–40 seconds). As in Bridge's connector.go
+  (removeMessagesFromMailboxWithUnlabelCallOnFolders): UnlabelMessages for
+  the whole batch, and on the error return BEFORE DeleteMessage. Emails in ``phantoms``
+  (already deleted in Proton — those that give 2501) disappear entirely; all others,
+  ordinary emails as well as drafts, only lose the view and remain in All Mail without a folder
+  (orphaned). Live it was seen for a draft; for ordinary emails it follows from
+  the Bridge code, which makes no exception for drafts.
+- \\Flagged is removed at once, but the email stays in the Starred view until it
+  is removed from there (the Starred view is updated only at the next event).
 """
 from __future__ import annotations
 
@@ -28,15 +28,15 @@ CODE_2501 = "failed to unlabel messages: Message does not exist (Code=2501, Stat
 class LiveBridge(LabelBridge):
     def __init__(self) -> None:
         super().__init__()
-        # vy -> (antal SELECT innan mejlen försvinner, hur många EXPUNGE som nekas)
+        # view -> (number of SELECTs before the emails disappear, how many EXPUNGEs are refused)
         self.no_then_vanish: dict[str, list[int]] = {}
         self._pending: list[tuple[str, list[str], int]] = []  # (vy, uid:n, SELECT kvar)
-        self.orphans: set[str] = set()  # Message-ID för föräldralösa mejl
-        self.phantoms: set[str] = set()  # redan raderade i Proton, men syns ännu i vyn
+        self.orphans: set[str] = set()  # Message-IDs of orphaned emails
+        self.phantoms: set[str] = set()  # already deleted in Proton, but still visible in the view
 
     def put_mail(self, view: str, uid: str, message_id: str, *, draft: bool = False,
                  all_mail_uid: str | None = None, flags: tuple[str, ...] = ()) -> None:
-        """Mejlet i vyn och (om all_mail_uid anges) i All Mail."""
+        """The email in the view and (if all_mail_uid is given) in All Mail."""
         self.put(view, uid, message_id)
         msg_flags = self.messages[message_id]["flags"]
         msg_flags.update(flags)
@@ -63,7 +63,7 @@ class LiveBridge(LabelBridge):
                     if mid in self.phantoms:
                         self._remove_everywhere(mid)
                     else:
-                        # Tappar platsen men raderas inte: kvar i All Mail
+                        # Loses its place but is not deleted: stays in All Mail
                         self._detach(view, uid)
                         self.orphans.add(mid)
             elif view == name:

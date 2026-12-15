@@ -13,7 +13,7 @@ scenarios("efterfix_resurser_startsatt.feature")
 
 @pytest.fixture
 def started(monkeypatch):
-    """Fångar servern som run() anropas på, i stället för att starta stdio."""
+    """Captures the server that run() is called on, instead of starting stdio."""
     return sdk.patch_run(monkeypatch)
 
 

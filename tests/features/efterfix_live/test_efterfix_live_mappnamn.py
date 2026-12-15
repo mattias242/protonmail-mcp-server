@@ -1,4 +1,4 @@
-"""BDD: create_folder med upptaget namn ger ett begripligt svenskt fel (L5)."""
+"""BDD: create_folder with a name in use gives an understandable Swedish error (L5)."""
 import asyncio
 from unittest.mock import MagicMock
 

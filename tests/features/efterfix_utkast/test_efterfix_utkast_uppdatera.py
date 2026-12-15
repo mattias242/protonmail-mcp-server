@@ -1,4 +1,4 @@
-"""BDD-steg för efterfix_utkast_uppdatera.feature (update_draft behåller trådning och bilagor)."""
+"""BDD steps for efterfix_utkast_uppdatera.feature (update_draft keeps threading and attachments)."""
 import asyncio
 from email.message import EmailMessage
 
@@ -51,8 +51,8 @@ def draft_with_inline_image(bridge, filename):
     target_fixture="draft",
 )
 def proton_draft(bridge, internal_id, parent):
-    # Så som Bridge visar ett utkast: X-Pm-Internal-Id, och References med
-    # förälderns interna id och utkastets eget (pkg/message/build.go)
+    # The way Bridge shows a draft: X-Pm-Internal-Id, and References with
+    # the parent's internal id and the draft's own (pkg/message/build.go)
     raw = (
         "From: me@proton.me\r\nTo: anna@example.se\r\nSubject: Re: Offert\r\n"
         f"Message-ID: <{internal_id}@protonmail.internalid>\r\n"

@@ -1,4 +1,4 @@
-"""Enhetstester: wait_for_new_email håller timeout_seconds (plus marginal) (G4I-5)."""
+"""Unit tests: wait_for_new_email keeps timeout_seconds (plus a margin) (G4I-5)."""
 import asyncio
 import time
 from types import SimpleNamespace
@@ -57,8 +57,8 @@ async def test_caller_cancellation_also_cancels_the_poll(monkeypatch):
 
     monkeypatch.setattr(new_mail, "_collect", hanging)
     task = asyncio.create_task(new_mail.wait_for_new_email(_ctx(), mailbox="INBOX", timeout_seconds=60))
-    # Avbryt först när frågan har startat; en fast väntetid kan på en långsam
-    # maskin avbryta innan den startat, och då körs aldrig except-grenen
+    # Cancel only once the query has started; a fixed wait can on a slow
+    # machine cancel before it has started, and then the except branch never runs
     await started.wait()
     task.cancel()
     with pytest.raises(asyncio.CancelledError):

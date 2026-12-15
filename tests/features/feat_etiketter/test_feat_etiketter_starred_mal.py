@@ -1,4 +1,4 @@
-"""BDD: move_email till Starred avvisas och hänvisar till flag_email."""
+"""BDD: move_email to Starred is rejected and points to flag_email."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.tools.manage import move_email

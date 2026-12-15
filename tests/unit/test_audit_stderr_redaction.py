@@ -1,6 +1,6 @@
-"""Granskningsraden på stderr (som t.ex. Claude Desktop sparar i en loggfil)
-får inte innehålla mottagaradresser — inte minst Bcc. Fullständiga adresser
-hamnar bara i den uttryckliga granskningsfilen PROTONMAIL_AUDIT_LOG."""
+"""The audit line on stderr (which e.g. Claude Desktop saves in a log file)
+must not contain recipient addresses — Bcc least of all. Complete addresses
+end up only in the explicit audit file PROTONMAIL_AUDIT_LOG."""
 import json
 import logging
 from types import SimpleNamespace

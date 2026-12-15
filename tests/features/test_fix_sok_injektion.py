@@ -1,4 +1,4 @@
-"""BDD-tester: sökvärden kan inte injicera IMAP-kommandon (fix-sok, N1)."""
+"""BDD tests: search values cannot inject IMAP commands (fix-sok, N1)."""
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -37,7 +37,7 @@ def connected(mock_ctx, settings):
 
 @when(parsers.parse('I search with {param} "{value}"'), target_fixture="outcome")
 def do_search(mock_ctx, param, value):
-    # Feature-filen skriver kontrolltecken som \r och \n
+    # The feature file writes control characters as \r and \n
     value = value.replace("\\r", "\r").replace("\\n", "\n")
     tool = sdk.get_tool(mcp, "search_emails")
     try:

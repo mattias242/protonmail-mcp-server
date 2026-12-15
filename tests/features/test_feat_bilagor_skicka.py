@@ -1,7 +1,7 @@
-"""BDD-steg för feat_bilagor_skicka.feature (attachments på send/reply/forward).
+"""BDD steps for feat_bilagor_skicka.feature (attachments on send/reply/forward).
 
-Verktygen körs mot den riktiga SMTPClient; IMAP och aiosmtplib är attrapper,
-så stegen granskar det som skulle ha gått ut på tråden. Inget mejl skickas.
+The tools run against the real SMTPClient; IMAP and aiosmtplib are fakes,
+so the steps check what would have gone out on the wire. No email is sent.
 """
 import asyncio
 import os

@@ -1,4 +1,4 @@
-"""Enhetstester: mejl som kom medan bevakningen var nere och UIDVALIDITY byttes (G4I-4)."""
+"""Unit tests: emails that arrived while the watcher was down and UIDVALIDITY changed (G4I-4)."""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -37,7 +37,7 @@ async def _imap(fake):
 
 async def test_recover_finds_mail_after_cutoff_and_skips_known_message_ids():
     fake = FakeIdleBridge()
-    fake.add_box("INBOX", [1, 2])  # en timme gamla
+    fake.add_box("INBOX", [1, 2])  # an hour old
     cutoff = datetime.now(timezone.utc) - timedelta(minutes=5)
     fake.deliver("INBOX", subject="Redan visat")
     fake.deliver("INBOX", subject="Nytt")

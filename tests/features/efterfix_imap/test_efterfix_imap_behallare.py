@@ -1,4 +1,4 @@
-"""BDD: \\Noselect-behållare ger ett tydligt fel (F4/K8, N9 del 2)."""
+"""BDD: \\Noselect containers give a clear error (F4/K8, N9 part 2)."""
 from pytest_bdd import given, parsers, scenarios, when
 
 from protonmail_mcp.tools.messages import list_emails
@@ -11,7 +11,7 @@ scenarios("efterfix_imap_behallare.feature")
 @given(parsers.parse('Bridge shows "{name}" as a container'))
 def container(bridge, name):
     install_bodies(bridge)
-    # Som Bridge: LIST visar \Noselect, men SELECT och STATUS svarar OK med 0 mejl
+    # Like Bridge: LIST shows \Noselect, but SELECT and STATUS answer OK with 0 emails
     bridge.containers.add(name)
     bridge.mailboxes[name] = set()
 

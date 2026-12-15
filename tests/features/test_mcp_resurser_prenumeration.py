@@ -1,7 +1,7 @@
-"""BDD: prenumerationer på resurser, sett via MCP-klienten (mcp-resurser).
+"""BDD: subscriptions to resources, seen via the MCP client (mcp-resurser).
 
-Stegen bygger upp en plan (Given) som körs i ett enda asyncio-pass (When),
-eftersom klientsessionen inte kan överleva mellan synkrona steg.
+The steps build up a plan (Given) that runs in a single asyncio pass (When),
+since the client session cannot survive between synchronous steps.
 """
 import asyncio
 from contextlib import AsyncExitStack
@@ -29,7 +29,7 @@ def state():
 
 
 class _Client:
-    """En klientsession som samlar resursnotiser."""
+    """A client session that collects resource notifications."""
 
     def __init__(self, name, received):
         self.name = name
@@ -72,9 +72,9 @@ def _run_plan(monkeypatch, state, notify_uri):
 
             try:
                 await subscriptions.notify_resource_updated(notify_uri)
-            except Exception as exc:  # noqa: BLE001 — scenariot kontrollerar det
+            except Exception as exc:  # noqa: BLE001 — the scenario checks it
                 state["errors"].append(exc)
-            # En rundresa per session: notiser som skickats före svaret har då nått klienten
+            # One round trip per session: notifications sent before the response have then reached the client
             for session in sessions.values():
                 await session.send_ping()
             state["left"] = subscriptions.registry.subscribers(notify_uri)

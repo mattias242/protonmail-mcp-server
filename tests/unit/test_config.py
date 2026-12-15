@@ -1,4 +1,4 @@
-"""Tester for config.py — Settings och get_settings()."""
+"""Tests for config.py — Settings and get_settings()."""
 import os
 
 import pytest
@@ -11,7 +11,7 @@ class TestSettings:
     """Testar Settings-klassen."""
 
     def test_loads_from_env_vars(self, monkeypatch):
-        """Settings ska ladda varden fran PROTONMAIL_-prefix miljovariabler."""
+        """Settings should load the values from PROTONMAIL_-prefixed environment variables."""
         monkeypatch.setenv("PROTONMAIL_USERNAME", "testuser")
         monkeypatch.setenv("PROTONMAIL_PASSWORD", "testpass")
         monkeypatch.setenv("PROTONMAIL_IMAP_HOST", "10.0.0.1")
@@ -29,7 +29,7 @@ class TestSettings:
         assert settings.smtp_port == 587
 
     def test_default_values(self, monkeypatch):
-        """Standardvarden ska vara korrekta."""
+        """The default values should be correct."""
         monkeypatch.setenv("PROTONMAIL_USERNAME", "user")
         monkeypatch.setenv("PROTONMAIL_PASSWORD", "pass")
 
@@ -41,7 +41,7 @@ class TestSettings:
         assert settings.smtp_port == 1026
 
     def test_validation_error_missing_username(self, monkeypatch):
-        """ValidationError ska kastas om username saknas."""
+        """ValidationError should be raised if username is missing."""
         monkeypatch.delenv("PROTONMAIL_USERNAME", raising=False)
         monkeypatch.setenv("PROTONMAIL_PASSWORD", "pass")
 
@@ -49,7 +49,7 @@ class TestSettings:
             Settings(_env_file=None)
 
     def test_validation_error_missing_password(self, monkeypatch):
-        """ValidationError ska kastas om password saknas."""
+        """ValidationError should be raised if password is missing."""
         monkeypatch.setenv("PROTONMAIL_USERNAME", "user")
         monkeypatch.delenv("PROTONMAIL_PASSWORD", raising=False)
 
@@ -58,10 +58,10 @@ class TestSettings:
 
 
 class TestGetSettings:
-    """Testar get_settings() med lru_cache."""
+    """Tests get_settings() with lru_cache."""
 
     def test_returns_settings_instance(self, monkeypatch):
-        """get_settings() ska returnera en Settings-instans."""
+        """get_settings() should return a Settings instance."""
         get_settings.cache_clear()
         monkeypatch.setenv("PROTONMAIL_USERNAME", "user")
         monkeypatch.setenv("PROTONMAIL_PASSWORD", "pass")
@@ -71,7 +71,7 @@ class TestGetSettings:
         assert isinstance(result, Settings)
 
     def test_returns_cached_instance(self, monkeypatch):
-        """get_settings() ska returnera samma cachade instans vid upprepade anrop."""
+        """get_settings() should return the same cached instance on repeated calls."""
         get_settings.cache_clear()
         monkeypatch.setenv("PROTONMAIL_USERNAME", "user")
         monkeypatch.setenv("PROTONMAIL_PASSWORD", "pass")

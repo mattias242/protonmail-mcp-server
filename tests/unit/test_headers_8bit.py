@@ -1,5 +1,5 @@
-"""get_email_headers lämnar RFC 2047-ord råa (för analys), men rå UTF-8 i en
-header ska bli läsbar text, inte ersättningstecken."""
+"""get_email_headers leaves RFC 2047 words raw (for analysis), but raw UTF-8 in a
+header is to become readable text, not replacement characters."""
 from protonmail_mcp.imap_client import _parse_headers
 
 

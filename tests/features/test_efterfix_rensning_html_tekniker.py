@@ -1,4 +1,4 @@
-"""BDD: fler sätt att gömma text i HTML fångas (efterfix-rensning, F9)."""
+"""BDD: more ways of hiding text in HTML are caught (efterfix-rensning, F9)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when

@@ -1,4 +1,4 @@
-"""Råa 8-bitars rubriker (PE3/B6)."""
+"""Raw 8-bit headers (PE3/B6)."""
 import json
 
 from protonmail_mcp.email_parser import decode_header_value, parse_email
@@ -11,9 +11,9 @@ RAW_UTF8 = (
 
 
 class TestRawUtf8Headers:
-    """Givet ett mejl med rå UTF-8 i rubrikerna (RFC 6532)
-    När det parsas
-    Så blir alla fält str med rätt tecken, utan U+FFFD."""
+    """Given an email with raw UTF-8 in the headers (RFC 6532)
+    When it is parsed
+    Then all fields become str with the right characters, without U+FFFD."""
 
     def test_subject_from_to(self):
         r = parse_email(RAW_UTF8)
@@ -24,8 +24,8 @@ class TestRawUtf8Headers:
     def test_date_and_message_id_are_str(self):
         r = parse_email(RAW_UTF8)
         assert type(r["date"]) is str and r["date"] == "Mån, 1 Jan 2024"
-        # Ändrat i efterfix-rensning (F1): bara ASCII-<msg-id> visas — ett id
-        # med 8-bitars tecken kan inte användas i trådar eller svar
+        # Changed in efterfix-rensning (F1): only an ASCII <msg-id> is shown — an id
+        # with 8-bit characters cannot be used in threads or replies
         assert type(r["message_id"]) is str and r["message_id"] == ""
 
     def test_headers_dict_is_decoded_text(self):
@@ -49,7 +49,7 @@ class TestRawUtf8Headers:
 
 
 class TestDecodeHeaderValueAcceptsHeaderObjects:
-    """imap_client skickar compat32-Header-objekt för 8-bitars värden."""
+    """imap_client passes compat32 Header objects for 8-bit values."""
 
     def test_header_object_with_raw_utf8(self):
         from email.parser import BytesHeaderParser

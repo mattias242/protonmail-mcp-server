@@ -1,4 +1,4 @@
-"""BDD-steg för efterfix_utkast_skicka_bridge.feature (send_draft och Bridges egen borttagning)."""
+"""BDD steps for efterfix_utkast_skicka_bridge.feature (send_draft and Bridge's own removal)."""
 from types import SimpleNamespace
 
 from pytest_bdd import given, parsers, scenarios, then

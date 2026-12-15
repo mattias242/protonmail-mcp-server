@@ -1,8 +1,8 @@
-"""BDD-steg för utkastflödet (feat_utkast_*.feature).
+"""BDD steps for the draft flow (feat_utkast_*.feature).
 
-Verktygen körs mot den riktiga IMAPClient och SMTPClient; bara aioimaplib
-(låtsas-Bridge med riktiga meddelanden) och aiosmtplib är attrapper, så
-stegen granskar både det som hamnar i Drafts och det som går ut på tråden.
+The tools run against the real IMAPClient and SMTPClient; only aioimaplib
+(a fake Bridge with real messages) and aiosmtplib are fakes, so the
+steps check both what ends up in Drafts and what goes out on the wire.
 """
 import asyncio
 from email.message import EmailMessage

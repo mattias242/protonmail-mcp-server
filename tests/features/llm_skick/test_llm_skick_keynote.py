@@ -1,4 +1,4 @@
-"""BDD-steg för llm_skick_keynote.feature: load_for_sending mot en riktig bilagekatalog."""
+"""BDD steps for llm_skick_keynote.feature: load_for_sending against a real attachment directory."""
 import io
 import zipfile
 

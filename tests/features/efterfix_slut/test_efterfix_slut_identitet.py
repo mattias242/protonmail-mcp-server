@@ -1,4 +1,4 @@
-"""BDD: identiteten X-Pm-Internal-Id i move/delete (L7-kontrollen) och remove_label (G5K-2)."""
+"""BDD: the identity X-Pm-Internal-Id in move/delete (the L7 check) and remove_label (G5K-2)."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.tools.labels import remove_label

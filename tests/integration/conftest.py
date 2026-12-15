@@ -1,4 +1,4 @@
-"""Fixtures för integrationstester mot en riktig ProtonMail Bridge."""
+"""Fixtures for integration tests against a real ProtonMail Bridge."""
 
 import os
 from pathlib import Path
@@ -15,7 +15,7 @@ INTEGRATION_DIR = Path(__file__).resolve().parent
 
 
 def _env_available() -> bool:
-    """Bridge-konfiguration finns: .env i projektroten eller PROTONMAIL_*-variabler."""
+    """Bridge configuration exists: .env in the project root or PROTONMAIL_* variables."""
     if (PROJECT_ROOT / ".env").is_file():
         return True
     return bool(os.environ.get("PROTONMAIL_USERNAME") and os.environ.get("PROTONMAIL_PASSWORD"))
@@ -26,10 +26,10 @@ skip_without_env = pytest.mark.skip(
 )
 
 
-# pytestmark i en conftest.py gäller inte testerna i katalogen. Därför märks
-# varje test här under tests/integration som integration, så att
-# addopts "-m 'not integration'" i pyproject.toml väljer bort det även om
-# testfilen saknar egen pytestmark. tryfirst: före markeringsfiltret.
+# pytestmark in a conftest.py does not apply to the tests in the directory. Therefore
+# every test here under tests/integration is marked as integration, so that
+# addopts "-m 'not integration'" in pyproject.toml deselects it even if
+# the test file has no pytestmark of its own. tryfirst: before the marker filter.
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config, items):
     available = _env_available()
@@ -43,8 +43,8 @@ def pytest_collection_modifyitems(config, items):
 
 @pytest.fixture
 async def imap_client():
-    """Ansluter en IMAPClient, yield:ar den, och kopplar ner."""
-    # Rensa lru_cache så att .env läses på nytt
+    """Connects an IMAPClient, yields it, and disconnects."""
+    # Clear the lru_cache so that .env is read again
     get_settings.cache_clear()
     settings = get_settings()
     client = IMAPClient(settings)
@@ -55,7 +55,7 @@ async def imap_client():
 
 @pytest.fixture
 def smtp_client():
-    """Skapar en SMTPClient (anslutning sker per send_email-anrop)."""
+    """Creates an SMTPClient (it connects per send_email call)."""
     get_settings.cache_clear()
     settings = get_settings()
     return SMTPClient(settings)

@@ -1,4 +1,4 @@
-"""BDD: NO/BAD på LIST och FETCH ger fel med Bridges text (F3/K3)."""
+"""BDD: NO/BAD on LIST and FETCH give an error with Bridge's text (F3/K3)."""
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from protonmail_mcp.tools.mailboxes import list_mailboxes

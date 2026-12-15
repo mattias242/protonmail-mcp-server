@@ -1,6 +1,6 @@
-"""BDD-steg för efterfix_bilagekatalog.feature (granskning 2, S1).
+"""BDD steps for efterfix_bilagekatalog.feature (review 2, S1).
 
-Allt byggs under tmp_path: en låtsas-hemkatalog med ~/.ssh och ~/Downloads.
+Everything is built under tmp_path: a fake home directory with ~/.ssh and ~/Downloads.
 """
 import asyncio
 import logging

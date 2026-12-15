@@ -1,4 +1,4 @@
-"""BDD-steg för feat_sprak_fel.feature: felmeddelanden per språk genom MCP-servern."""
+"""BDD steps for feat_sprak_fel.feature: error messages per language through the MCP server."""
 import asyncio
 from unittest.mock import AsyncMock
 

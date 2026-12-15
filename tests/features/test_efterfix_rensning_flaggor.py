@@ -1,4 +1,4 @@
-"""BDD: flaggemojin för England, Skottland och Wales bevaras (efterfix-rensning, F13)."""
+"""BDD: the flag emoji for England, Scotland and Wales are kept (efterfix-rensning, F13)."""
 import asyncio
 from email.header import Header
 

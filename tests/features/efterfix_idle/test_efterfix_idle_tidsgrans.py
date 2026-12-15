@@ -1,4 +1,4 @@
-"""BDD: wait_for_new_email:s tidsgräns när Bridge hänger (G4I-5)."""
+"""BDD: wait_for_new_email's time limit when Bridge hangs (G4I-5)."""
 import asyncio
 import time
 

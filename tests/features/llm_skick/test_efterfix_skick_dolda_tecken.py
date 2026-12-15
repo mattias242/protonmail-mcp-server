@@ -1,7 +1,7 @@
-"""BDD-steg för efterfix_skick_dolda_tecken.feature (gemensamma steg i conftest.py).
+"""BDD steps for efterfix_skick_dolda_tecken.feature (shared steps in conftest.py).
 
-De dolda tecknen skrivs [U+E0041] osv. i feature-filen, så att de syns i
-scenariot; stegen avkodar dem.
+The hidden characters are written [U+E0041] etc. in the feature file, so that they show in
+the scenario; the steps decode them.
 """
 import re
 from unittest.mock import AsyncMock
@@ -17,7 +17,7 @@ scenarios("efterfix_skick_dolda_tecken.feature")
 
 
 def _decode(text: str) -> str:
-    """[U+XXXX] i scenariot blir det (osynliga) tecknet med den kodpunkten."""
+    """[U+XXXX] in the scenario becomes the (invisible) character with that code point."""
     return re.sub(r"\[U\+([0-9A-Fa-f]{4,6})\]", lambda m: chr(int(m.group(1), 16)), text)
 
 

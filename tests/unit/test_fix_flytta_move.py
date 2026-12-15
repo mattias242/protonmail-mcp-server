@@ -1,4 +1,4 @@
-"""IMAPClient.move_message: UID MOVE, vakter mot Bridge-fällor och kontrollerade svar."""
+"""IMAPClient.move_message: UID MOVE, guards against Bridge traps and checked responses."""
 import pytest
 
 from tests.fix_flytta_bridge import make_client
@@ -30,7 +30,7 @@ class TestMoveUsesUidMove:
         assert bridge.sent("EXPUNGE") == []
 
     async def test_label_target_uses_uid_move(self, imap_and_bridge):
-        # Bridge behåller mejlet i INBOX när målet för MOVE är en etikett
+        # Bridge keeps the email in INBOX when the target of MOVE is a label
         imap, bridge = imap_and_bridge
         bridge.add("INBOX", "42")
         await imap.move_message("INBOX", "42", "Labels/Kvitton")
@@ -58,7 +58,7 @@ class TestMoveGuards:
     @pytest.mark.parametrize("source", ["Starred", "Labels/X"])
     @pytest.mark.parametrize("target", ["Trash", "Drafts"])
     async def test_rejects_trash_or_drafts_from_label_view(self, imap_and_bridge, source, target):
-        # Mejlet kan redan ligga i målet; då raderar Bridge det permanent (N1)
+        # The email may already be in the target; then Bridge deletes it permanently (N1)
         imap, bridge = imap_and_bridge
         bridge.add(source, "7")
         with pytest.raises(ValueError, match=f"redan ligga i {target}"):

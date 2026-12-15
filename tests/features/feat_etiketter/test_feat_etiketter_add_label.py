@@ -1,4 +1,4 @@
-"""BDD: add_label lägger till en etikett med UID COPY och mejlet ligger kvar."""
+"""BDD: add_label adds a label with UID COPY and the email stays."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.tools.labels import add_label

@@ -1,4 +1,4 @@
-"""BDD: avbrott i bevakningens väntan och i APPEND av utkast tappas inte (bpo-42130)."""
+"""BDD: cancellations in the watcher's wait and in the APPEND of drafts are not lost (bpo-42130)."""
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock

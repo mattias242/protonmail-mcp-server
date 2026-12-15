@@ -1,4 +1,4 @@
-"""BDD-tester: stora sökresultat hämtas i delar och max_results har tak (fix-sok, N2)."""
+"""BDD tests: large search results are fetched in parts and max_results has a cap (fix-sok, N2)."""
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -53,9 +53,9 @@ def many_hits(imap, count):
 
 @when(parsers.parse('I search for the subject "{subject}" with max_results {n:d}'), target_fixture="hits")
 def search_with_max(imap, subject, n):
-    # Med ett ämne jämförs alla 450 kandidater lokalt, så metadata för alla
-    # hämtas — utan ämne skulle bara de max_results nyaste hämtas (T1).
-    # _FETCH_CHUNK_SIZE används som den är i imap_client.
+    # With a subject all 450 candidates are compared locally, so the metadata for all of them
+    # is fetched — without a subject only the max_results newest would be fetched (T1).
+    # _FETCH_CHUNK_SIZE is used as it is in imap_client.
     return _messages(asyncio.run(imap.search_messages("INBOX", subject=subject, max_results=n)))
 
 

@@ -1,4 +1,4 @@
-"""Enhetstester för utkastverktygen (feat-utkast)."""
+"""Unit tests for the draft tools (feat-utkast)."""
 import email
 import email.policy
 from unittest.mock import AsyncMock, MagicMock
@@ -19,7 +19,7 @@ def _ctx():
 
 
 def _appended(monkeypatch):
-    """Fånga det som skulle läggas i Drafts."""
+    """Capture what would be put in Drafts."""
     saved = {}
 
     async def fake_append(imap, raw, message_id):
@@ -52,7 +52,7 @@ class TestCreateDraft:
         assert msg["Reply-To"] == "svar@example.se"
         assert msg["Subject"] == "Ämne"
         assert msg["Date"]
-        # Message-ID med kontots domän, inte maskinens värdnamn
+        # A Message-ID with the account's domain, not the machine's host name
         assert msg["Message-ID"].endswith("@proton.me>")
         assert msg.get_body(("html",)).get_content().strip() == "<p>Hej</p>"
         assert b"\r\n" in saved["raw"]
@@ -206,7 +206,7 @@ class TestUpdateDraft:
 
         monkeypatch.setattr(drafts.imap_drafts, "replace_draft", fake_replace)
         ctx, app = _ctx()
-        # efterfix-utkast: det gamla utkastet läses först, och svaret anger vad som behölls
+        # efterfix-utkast: the old draft is read first, and the response states what was kept
         app.imap.get_message = AsyncMock(
             return_value=b"To: a@example.se\r\nSubject: Gammal\r\n\r\nx\r\n"
         )
@@ -241,8 +241,8 @@ class TestSendDraft:
 
     @pytest.mark.asyncio
     async def test_reads_drafts_and_removes_it_after_send(self, monkeypatch):
-        # efterfix-utkast: borttagningen går via imap_drafts.remove_sent_draft,
-        # som räknar med att Bridge kan ha tagit bort utkastet själv
+        # efterfix-utkast: the removal goes via imap_drafts.remove_sent_draft,
+        # which expects that Bridge may have removed the draft itself
         remove = AsyncMock(return_value=True)
         monkeypatch.setattr(drafts.imap_drafts, "remove_sent_draft", remove)
         ctx, app = _ctx()

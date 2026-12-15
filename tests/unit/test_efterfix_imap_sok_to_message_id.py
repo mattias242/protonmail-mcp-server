@@ -1,4 +1,4 @@
-"""search_messages hämtar TO och MESSAGE-ID, inte bara DATE FROM SUBJECT (K7)."""
+"""search_messages fetches TO and MESSAGE-ID, not only DATE FROM SUBJECT (K7)."""
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 

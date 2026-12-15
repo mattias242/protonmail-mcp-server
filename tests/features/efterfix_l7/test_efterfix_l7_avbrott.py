@@ -1,4 +1,4 @@
-"""BDD: avbrott som sammanfaller med Bridges svar tappas inte (bpo-42130 på Python 3.10/3.11)."""
+"""BDD: a cancellation that coincides with Bridge's response is not lost (bpo-42130 on Python 3.10/3.11)."""
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock

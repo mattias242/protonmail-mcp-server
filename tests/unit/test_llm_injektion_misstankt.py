@@ -1,4 +1,4 @@
-"""Heuristik för injektionsmönster (llm-injektion)."""
+"""Heuristics for injection patterns (llm-injektion)."""
 import pytest
 
 from protonmail_mcp.email_parser import parse_email
@@ -82,7 +82,7 @@ class TestFraser:
         assert labels(text) == []
 
     def test_linjar_tid(self):
-        # n mot 4n i stället för en absolut gräns, som föll på långsamma maskiner
+        # n against 4n instead of an absolute limit, which failed on slow machines
         assert_linear(
             labels, lambda n: ("ignore " * n) + ("<|" * n) + ("du är nu " * n), 12_500
         )

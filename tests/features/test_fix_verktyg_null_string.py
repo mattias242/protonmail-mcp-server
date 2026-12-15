@@ -1,4 +1,4 @@
-"""BDD-tester: strängen "null" json-tolkas inte till None (fix-verktyg, punkt 16)."""
+"""BDD tests: the string "null" is not JSON-parsed to None (fix-verktyg, point 16)."""
 import asyncio
 
 from pytest_bdd import scenarios, given, when, then, parsers

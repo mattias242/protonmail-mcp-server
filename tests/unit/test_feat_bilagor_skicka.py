@@ -1,4 +1,4 @@
-"""Enhetstester: filer från bilagekatalogen blir MIME-bilagor att skicka."""
+"""Unit tests: files from the attachment directory become MIME attachments to send."""
 import pytest
 
 from protonmail_mcp import attachments as att
@@ -25,7 +25,7 @@ def test_none_and_empty_give_no_parts(store):
         ("a.pdf", "application/pdf"),
         ("a.txt", "text/plain"),
         ("a.PNG", "image/png"),
-        ("a.tar.gz", "application/octet-stream"),  # komprimerad: inte application/x-tar
+        ("a.tar.gz", "application/octet-stream"),  # compressed: not application/x-tar
         ("utan_andelse", "application/octet-stream"),
     ],
 )
@@ -63,7 +63,7 @@ def test_total_size_limit(store, tmp_path, monkeypatch):
     monkeypatch.setattr(att, "MAX_SEND_BYTES", 10)
     (tmp_path / "a").write_bytes(b"12345")
     (tmp_path / "b").write_bytes(b"123456")
-    assert len(load_for_sending(["a", "a"], store)) == 2  # exakt 10 byte går
+    assert len(load_for_sending(["a", "a"], store)) == 2  # exactly 10 bytes is fine
     with pytest.raises(ValueError, match="25 MB"):
         load_for_sending(["a", "b"], store)
 

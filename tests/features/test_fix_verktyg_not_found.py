@@ -1,4 +1,4 @@
-"""BDD-tester för get_email/get_email_headers på obefintligt UID (fix-verktyg, punkt 13)."""
+"""BDD tests for get_email/get_email_headers on a non-existent UID (fix-verktyg, point 13)."""
 import asyncio
 
 from pytest_bdd import scenarios, given, when, then, parsers

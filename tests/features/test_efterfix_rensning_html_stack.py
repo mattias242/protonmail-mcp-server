@@ -1,4 +1,4 @@
-"""BDD: gömd HTML tolkas som i en webbläsare (efterfix-rensning, F8a/b, F10)."""
+"""BDD: hidden HTML is interpreted as in a browser (efterfix-rensning, F8a/b, F10)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when

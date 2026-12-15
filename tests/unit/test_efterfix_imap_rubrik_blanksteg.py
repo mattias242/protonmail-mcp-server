@@ -1,9 +1,9 @@
-"""_parse_headers: blanktecken mitt i ett värde får inte ge kvadratisk tid (S5).
+"""_parse_headers: whitespace in the middle of a value must not give quadratic time (S5).
 
-Mönstret \\s*\\r?\\n\\s* provar från varje blanksteg i en lång följd utan
-radbrytning: 100 000 blanksteg tog 50 s. Det befintliga testet med
-blanksteg direkt efter kolon fångade inte det, eftersom email-parsern
-redan tar bort inledande blanktecken.
+The pattern \\s*\\r?\\n\\s* tries from every space in a long run without
+a line break: 100,000 spaces took 50 s. The existing test with
+spaces right after the colon did not catch it, since the email parser
+already removes leading whitespace.
 """
 import time
 

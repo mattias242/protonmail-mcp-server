@@ -1,4 +1,4 @@
-"""BDD-steg för feat_bilagor_katalog.feature (bilagekatalogens sökvägssäkerhet)."""
+"""BDD steps for feat_bilagor_katalog.feature (the attachment directory's path safety)."""
 import os
 from pathlib import Path
 

@@ -1,4 +1,4 @@
-"""BDD: dold HTML-text når inte modellen (llm-injektion)."""
+"""BDD: hidden HTML text does not reach the model (llm-injektion)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when

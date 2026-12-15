@@ -1,9 +1,9 @@
-"""L2/L3: permanent radering när Bridge svarar NO men ändå raderar.
+"""L2/L3: permanent deletion when Bridge answers NO but deletes anyway.
 
-Live: UID EXPUNGE i Trash gav "NO failed to unlabel messages: Message does not
-exist (Code=2501)" för alla UID:n, men mejlen försvann ur Trash inom ~10 s
-(nästa händelsehämtning). Ett utkast i samma omgång blev kvar i All Mail utan
-mapp — föräldralöst, osynligt i Drafts och Trash.
+Live: UID EXPUNGE in Trash gave "NO failed to unlabel messages: Message does not
+exist (Code=2501)" for all UIDs, but the emails disappeared from Trash within ~10 s
+(the next event fetch). A draft in the same batch remained in All Mail without a
+folder — orphaned, invisible in Drafts and Trash.
 """
 import pytest
 
@@ -42,7 +42,7 @@ class TestNoButDeletedAnyway:
         assert res["ok"] == []
         assert "Code=2501" in res["failed"][0]["error"]
         assert "finns kvar" in res["failed"][0]["error"]
-        # \Deleted lämnas inte kvar
+        # \Deleted is not left behind
         assert ("Trash", "5") not in bridge.deleted
 
     async def test_single_still_there_raises(self, imap_and_bridge):
@@ -69,7 +69,7 @@ class TestOrphanedDraft:
         res = await imap_bulk.delete(imap, "Trash", ["5", "6"], permanent=True)
         assert res == {"ok": ["5", "6"], "failed": []}
         assert bridge.views_of("<d@x>") == []
-        # Återställningen: COPY från All Mail till Trash, sedan permanent på just det UID:t
+        # The recovery: COPY from All Mail to Trash, then permanently on exactly that UID
         assert ("UID COPY", "51", '"Trash"') in bridge.writes()
         assert not bridge.sent("EXPUNGE")
 

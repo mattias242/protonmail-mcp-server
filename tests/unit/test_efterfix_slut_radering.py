@@ -1,10 +1,10 @@
-"""G5K-1/F1: permanent radering med Code=2501 räknar ett mejl som raderat först när det är borta ur All Mail.
+"""G5K-1/F1: permanent deletion with Code=2501 counts an email as deleted only when it is gone from All Mail.
 
 Bridge (connector.go, removeMessagesFromMailboxWithUnlabelCallOnFolders):
-UnlabelMessages(Trash) för hela omgången, och vid fel return före
-DeleteMessage. Ett mejl som redan var raderat i Proton (fantomen) ger 2501;
-alla andra mejl i omgången tappar Trash men raderas inte — de blir kvar i All
-Mail utan mapp. Inget i koden gäller bara utkast.
+UnlabelMessages(Trash) for the whole batch, and on an error return before
+DeleteMessage. An email that was already deleted in Proton (the phantom) gives 2501;
+all other emails in the batch lose Trash but are not deleted — they remain in All
+Mail without a folder. Nothing in the code applies only to drafts.
 """
 import pytest
 
@@ -21,8 +21,8 @@ def imap_and_bridge(monkeypatch):
 
 def _phantom_and_regular(bridge):
     bridge.put_mail("Trash", "5", "<gone@x>", all_mail_uid="50")
-    bridge.phantoms.add("<gone@x>")  # redan raderat i Proton, Trash-vyn visar det ännu
-    bridge.put_mail("Trash", "6", "<keep@x>", all_mail_uid="51")  # vanligt mottaget mejl
+    bridge.phantoms.add("<gone@x>")  # already deleted in Proton, the Trash view still shows it
+    bridge.put_mail("Trash", "6", "<keep@x>", all_mail_uid="51")  # an ordinary received email
     bridge.no_then_vanish["Trash"] = [1, 1]
 
 
@@ -63,8 +63,8 @@ class TestRegularMailInA2501Batch:
         assert ("SELECT", "All Mail") in bridge.commands
 
     async def test_labelled_regular_mail_keeps_its_label(self, imap_and_bridge):
-        # Har mejlet en etikett raderar Bridge det inte, bara Trash tas bort —
-        # som vid en lyckad permanent radering. Återställningen gör samma sak.
+        # If the email has a label Bridge does not delete it, only Trash is removed —
+        # as on a successful permanent deletion. The recovery does the same.
         imap, bridge = imap_and_bridge
         _phantom_and_regular(bridge)
         bridge.put("Labels/Kvitton", "3", "<keep@x>")

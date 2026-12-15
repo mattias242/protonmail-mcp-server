@@ -21,7 +21,7 @@ def test_docstring_explains_why(tool):
 
 @pytest.mark.parametrize("tool", [list_emails, search_emails], ids=lambda t: t.__name__)
 def test_listing_tools_keep_inbox_default(tool):
-    # De tar inget UID; INBOX är en rimlig startpunkt
+    # They take no UID; INBOX is a reasonable starting point
     assert inspect.signature(tool).parameters["mailbox"].default == "INBOX"
 
 
@@ -29,4 +29,4 @@ def test_headers_docstring_documents_raw_values_and_missing_keys():
     doc = inspect.getdoc(get_email_headers)
     assert "RFC 2047" in doc and "avkodas inte" in doc
     assert "saknas" in doc
-    assert "to och cc" in doc  # råa strängar här, listor i get_email
+    assert "to och cc" in doc  # raw strings here, lists in get_email

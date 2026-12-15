@@ -1,4 +1,4 @@
-"""BDD-tester: IMAP-timeouten är konfigurerbar (fix-sok, N8)."""
+"""BDD tests: the IMAP timeout is configurable (fix-sok, N8)."""
 from pytest_bdd import scenarios, given, when, then, parsers
 
 from protonmail_mcp.config import Settings

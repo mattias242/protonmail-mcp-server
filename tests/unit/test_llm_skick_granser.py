@@ -1,4 +1,4 @@
-"""PROTONMAIL_MAX_RECIPIENTS och PROTONMAIL_MAX_SENDS_PER_HOUR."""
+"""PROTONMAIL_MAX_RECIPIENTS and PROTONMAIL_MAX_SENDS_PER_HOUR."""
 import pytest
 from pydantic import ValidationError
 
@@ -29,7 +29,7 @@ def test_negative_rejected(key):
 
 def test_recipient_count_counts_unique_addresses_case_insensitively():
     settings = make_settings(max_recipients=2)
-    policy.check_recipient_count(settings, ["a@x.se", "A@X.SE", "b@x.se"])  # två unika
+    policy.check_recipient_count(settings, ["a@x.se", "A@X.SE", "b@x.se"])  # two unique
     with pytest.raises(ValueError, match="3 mottagare.*högst 2"):
         policy.check_recipient_count(settings, ["a@x.se", "b@x.se", "c@x.se"])
 
@@ -49,7 +49,7 @@ def test_rate_limiter_sliding_window():
     with pytest.raises(ValueError, match="PROTONMAIL_MAX_SENDS_PER_HOUR") as exc:
         limiter.acquire(settings)
     assert "om 40 minuter" in str(exc.value)
-    clock.now += 40 * 60  # det första skicket är nu exakt en timme gammalt
+    clock.now += 40 * 60  # the first send is now exactly an hour old
     limiter.acquire(settings)
     with pytest.raises(ValueError, match="om 10 minuter"):
         limiter.acquire(settings)
@@ -85,7 +85,7 @@ def test_rate_limit_zero_means_unlimited():
 
 
 async def test_smtp_client_uses_one_counter_for_all_paths():
-    """send_email och send_prepared_message delar räknaren (båda går genom _deliver)."""
+    """send_email and send_prepared_message share the counter (both go through _deliver)."""
     import email
     import email.policy
 
@@ -114,8 +114,8 @@ async def test_too_many_recipients_does_not_consume_quota():
 
 
 async def test_smtp_failure_still_counts():
-    """Ett skick som nådde SMTP räknas även om det misslyckades — en loop som
-    försöker om och om igen ska också stoppas."""
+    """A send that reached SMTP counts even if it failed — a loop that
+    tries over and over again is to be stopped too."""
     from unittest.mock import patch
 
     smtp = SMTPClient(make_settings(max_sends_per_hour=1))

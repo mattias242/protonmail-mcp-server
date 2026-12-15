@@ -1,13 +1,13 @@
-"""Jämför dokumentationen (README.md, CLAUDE.md) med koden.
+"""Compares the documentation (README.md, CLAUDE.md) with the code.
 
-README:s tabeller över verktyg, resurser, promptar och inställningar läses
-som Markdown och jämförs med det servern faktiskt registrerar och med
-config.Settings. CLAUDE.md:s modulkarta jämförs med filerna i
-src/protonmail_mcp/. Läggs ett verktyg, en inställning eller en modul till
-utan att dokumentationen följer med faller testerna.
+README's tables of tools, resources, prompts and settings are read
+as Markdown and compared with what the server actually registers and with
+config.Settings. The module map in CLAUDE.md is compared with the files in
+src/protonmail_mcp/. If a tool, a setting or a module is added
+without the documentation following, the tests fail.
 
-Bara rader vars första cell börjar med ett `kodord` räknas som tabellrader,
-så att rubrikrader och vanlig text inte stör.
+Only rows whose first cell starts with a `code word` count as table rows,
+so that header rows and ordinary text do not interfere.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ README = ROOT / "README.md"
 CLAUDE_MD = ROOT / "CLAUDE.md"
 PACKAGE = ROOT / "src" / "protonmail_mcp"
 
-# Rubrikerna i README.md som tabellerna står under (nivå 2, "## ...")
+# The headings in README.md that the tables are under (level 2, "## ...")
 TOOLS_SECTION = "Tools"
 RESOURCES_SECTION = "Resources and subscriptions"
 PROMPTS_SECTION = "Prompts"
@@ -44,7 +44,7 @@ _FIRST_CODE_RE = re.compile(r"`([^`]*)`")
 
 
 def section(text: str, heading: str, level: int = 2) -> str:
-    """Texten under rubriken (exakt rubriktext) fram till nästa rubrik på samma eller högre nivå."""
+    """The text under the heading (exact heading text) up to the next heading at the same or a higher level."""
     marker = "#" * level + " "
     lines = text.splitlines()
     out: list[str] = []
@@ -64,7 +64,7 @@ def section(text: str, heading: str, level: int = 2) -> str:
 
 
 def table_rows(text: str) -> list[tuple[str, list[str]]]:
-    """(kodordet i första cellen, övriga celler) för varje tabellrad som börjar med `kodord`."""
+    """(the code word in the first cell, the other cells) for every table row that starts with `code word`."""
     rows = []
     for line in text.splitlines():
         m = _ROW_RE.match(line.strip())
@@ -84,7 +84,7 @@ def documented_tools(readme: str) -> dict[str, str]:
 
 
 def effect(annotations: Any) -> str:
-    """Effekten som README ska ange, ur verktygets MCP-annoteringar."""
+    """The effect README should state, from the tool's MCP annotations."""
     hints = wire(annotations)
     if hints.get("openWorldHint"):
         return SENDS
@@ -143,7 +143,7 @@ def _render_default(value: Any) -> str:
 
 
 def expected_settings() -> dict[str, str]:
-    """PROTONMAIL_*-variabel → standardvärdet som README ska ange, ur config.Settings."""
+    """PROTONMAIL_* variable → the default value README should state, from config.Settings."""
     from protonmail_mcp.config import Settings
 
     prefix = Settings.model_config["env_prefix"]
@@ -154,10 +154,10 @@ def expected_settings() -> dict[str, str]:
 
 
 def documented_settings(readme: str) -> dict[str, str]:
-    """PROTONMAIL_*-variabel → standardvärde (andra kolumnen) ur README:s inställningstabell.
+    """PROTONMAIL_* variable → default value (second column) from README's settings table.
 
-    Standardvärdet är det första `kodordet` i cellen, annars hela cellen
-    (t.ex. — eller required).
+    The default value is the first `code word` in the cell, otherwise the whole cell
+    (e.g. — or required).
     """
     settings: dict[str, str] = {}
     for name, cells in table_rows(section(readme, SETTINGS_SECTION)):
@@ -169,7 +169,7 @@ def documented_settings(readme: str) -> dict[str, str]:
 
 
 def source_modules() -> set[str]:
-    """Alla moduler i paketet, som sökvägar relativt src/protonmail_mcp/ (t.ex. tools/send.py)."""
+    """All modules in the package, as paths relative to src/protonmail_mcp/ (e.g. tools/send.py)."""
     return {
         p.relative_to(PACKAGE).as_posix()
         for p in PACKAGE.rglob("*.py")
@@ -178,5 +178,5 @@ def source_modules() -> set[str]:
 
 
 def documented_modules(claude_md: str) -> set[str]:
-    """Modulerna i CLAUDE.md:s modulkarta: rader som börjar med `x.py` eller `tools/x.py`."""
+    """The modules in the module map in CLAUDE.md: rows that start with `x.py` or `tools/x.py`."""
     return {name for name, _ in table_rows(section(claude_md, MODULE_MAP_SECTION))}

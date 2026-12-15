@@ -1,4 +1,4 @@
-"""BDD-steg för feat_bilagor_hamta.feature (verktyget get_attachment)."""
+"""BDD steps for feat_bilagor_hamta.feature (the tool get_attachment)."""
 import asyncio
 import base64
 import hashlib

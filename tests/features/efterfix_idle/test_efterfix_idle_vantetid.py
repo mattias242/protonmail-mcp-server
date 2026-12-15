@@ -1,4 +1,4 @@
-"""BDD: väntetiden mellan försöken när IDLE nekas eller bryts (G4I-2)."""
+"""BDD: the wait between attempts when IDLE is refused or broken off (G4I-2)."""
 import asyncio
 import logging
 

@@ -1,4 +1,4 @@
-"""BDD: skrivverktygen kräver mailbox, eftersom UID gäller per mapp (efterfix-verktyg, F2)."""
+"""BDD: the writing tools require mailbox, since a UID applies per mailbox (efterfix-verktyg, F2)."""
 import asyncio
 
 import pytest

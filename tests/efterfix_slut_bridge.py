@@ -1,15 +1,15 @@
-"""Låtsas-Bridge för efterfix-slut: Protons mejl-id och mejl som inte går att skilja åt.
+"""Fake Bridge for efterfix-slut: Proton's message id and emails that cannot be told apart.
 
-Bygger på LiveBridge (tests/efterfix_live_bridge.py) och lägger till:
+Builds on LiveBridge (tests/efterfix_live_bridge.py) and adds:
 
-- X-Pm-Internal-Id i FETCH-svaren (Protons eget mejl-id, samma i alla vyer;
-  verifierat live 2026-10-15 i INBOX, Sent, Trash, Spam och All Mail), och
-  SEARCH HEADER X-Pm-Internal-Id (fungerar live).
-- ``put_twin``: ett ANNAT Proton-mejl med samma Message-ID, tid och storlek.
-  Sådana par finns live (två i Trash). Nyckeln är "<id>#tvilling-N", men
-  Message-Id-rubriken visar "<id>".
-- gluon: UID COPY/MOVE till Trash eller Drafts av ett mejl som redan ligger
-  där raderar det permanent och ger NO med Code=2501 (som GluonBridge).
+- X-Pm-Internal-Id in the FETCH responses (Proton's own message id, the same in every view;
+  verified live 2026-10-15 in INBOX, Sent, Trash, Spam and All Mail), and
+  SEARCH HEADER X-Pm-Internal-Id (works live).
+- ``put_twin``: ANOTHER Proton email with the same Message-ID, time and size.
+  Such pairs exist live (two in Trash). The key is "<id>#tvilling-N", but
+  the Message-Id header shows "<id>".
+- gluon: UID COPY/MOVE to Trash or Drafts of an email that is already
+  there deletes it permanently and gives NO with Code=2501 (like GluonBridge).
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ class SlutBridge(LiveBridge):
 
     def put_twin(self, view: str, uid: str, message_id: str, *, all_mail_uid: str | None = None,
                  flags: tuple[str, ...] = ()) -> str:
-        """Ett annat mejl med samma Message-ID, tid och storlek som message_id. Returnerar nyckeln."""
+        """Another email with the same Message-ID, time and size as message_id. Returns the key."""
         self._twins += 1
         key = f"{message_id}#tvilling-{self._twins}"
         self.put_mail(view, uid, key, all_mail_uid=all_mail_uid, flags=flags)

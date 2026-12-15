@@ -1,4 +1,4 @@
-"""BDD-tester: list/search/get anger mailbox för varje brev (fix-verktyg, N5)."""
+"""BDD tests: list/search/get state the mailbox of every email (fix-verktyg, N5)."""
 import asyncio
 
 from pytest_bdd import scenarios, given, when, then, parsers

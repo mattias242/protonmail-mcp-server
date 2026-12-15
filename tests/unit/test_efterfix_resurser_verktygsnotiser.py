@@ -1,4 +1,4 @@
-"""Vilka resurser ett lyckat skrivverktyg ändrar, och efter-anrop-kroken (efterfix-resurser, R4-2)."""
+"""Which resources a successful writing tool changes, and the after-call hook (efterfix-resurser, R4-2)."""
 import asyncio
 import time
 
@@ -97,7 +97,7 @@ class TestChangedUris:
 
 
 def test_every_writing_tool_is_classified():
-    """Ett nytt skrivverktyg måste tas ställning till: vilka resurser ändrar det?"""
+    """A new writing tool must be decided on: which resources does it change?"""
     register_tools()
     writing = {
         t.name for t in sdk.list_tools(mcp)
@@ -228,7 +228,7 @@ class TestNotifySoon:
 
 
 class TestSubscribeNote:
-    """Prenumeration godtas alltid; loggen säger när bara egna verktyg ger notis."""
+    """A subscription is always accepted; the log says when only this server's own tools give notifications."""
 
     @pytest.fixture(autouse=True)
     def _settings(self, monkeypatch):

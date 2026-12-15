@@ -1,4 +1,4 @@
-"""BDD: get_thread har tak på sökningar och tid, och släpper anslutningen mellan sökningarna."""
+"""BDD: get_thread has caps on searches and time, and releases the connection between the searches."""
 import asyncio
 
 import pytest
@@ -13,7 +13,7 @@ scenarios("efterfix_tradetikett_trad.feature")
 
 @pytest.fixture
 def clock(monkeypatch):
-    """Låtsasklocka för imap_threads; sökningar kan ställa fram den."""
+    """A fake clock for imap_threads; searches can move it forward."""
     state = {"now": 0.0}
     monkeypatch.setattr(imap_threads, "_clock", lambda: state["now"])
     return state
@@ -23,7 +23,7 @@ def clock(monkeypatch):
     'an email in INBOX and All Mail with UID "{uid:d}" that replies to "{parent}" and has {count:d} made-up IDs in References'
 ))
 def message_with_junk_references(bridge, uid, parent, count):
-    # Det riktiga föräldra-ID:t står sist, som i ett vanligt svar
+    # The real parent ID is last, as in an ordinary reply
     refs = " ".join(f"<{i}@evil.example>" for i in range(count)) + f" {parent}"
     headers = {
         "From": "x@evil.example", "To": "me@proton.me", "Subject": "Re: Offert",
@@ -67,7 +67,7 @@ def fetch_thread_with_other_call(mock_ctx, bridge, outcome, uid):
     async def search(*args, **kwargs):
         events.append("sökning")
         if not started:
-            # Ett annat verktygsanrop kommer in medan första sökningen pågår
+            # Another tool call comes in while the first search is running
             started.append(asyncio.ensure_future(other_call(imap)))
             await asyncio.sleep(0)
         return await original(*args, **kwargs)

@@ -1,8 +1,8 @@
-"""Gemensamma steg för mappnamnsscenarierna (fix-mappnamn).
+"""Shared steps for the mailbox name scenarios (fix-mappnamn).
 
-Scenarierna kör de riktiga MCP-verktygen och den riktiga IMAPClient. Bara
-aioimaplib-anslutningen är mockad, så det som kontrolleras är vad Bridge
-skickar i LIST och vad Bridge får tillbaka i nästa kommando.
+The scenarios run the real MCP tools and the real IMAPClient. Only the
+aioimaplib connection is mocked, so what is checked is what Bridge
+sends in LIST and what Bridge gets back in the next command.
 """
 import asyncio
 from types import SimpleNamespace
@@ -15,7 +15,7 @@ from protonmail_mcp.config import Settings
 from protonmail_mcp.imap_client import IMAPClient
 from protonmail_mcp.tools.mailboxes import get_mailbox_status, list_mailboxes
 
-# Innehållet i en IMAP quoted-string (RFC 3501): allt utom " och \, eller ett escapat tecken
+# The content of an IMAP quoted-string (RFC 3501): everything except " and \, or an escaped character
 _WIRE = r'(?P<wire>(?:[^"\\]|\\.)*)'
 
 
@@ -106,5 +106,5 @@ def call_rejected(bridge):
 
 @then("Bridge should not have received any command")
 def bridge_untouched(bridge):
-    # Inte ens NOOP: namnet ska valideras innan anslutningen kontrolleras
+    # Not even a NOOP: the name must be validated before the connection is checked
     assert bridge.imap._client.method_calls == [], bridge.imap._client.method_calls

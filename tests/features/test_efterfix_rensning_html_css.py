@@ -1,4 +1,4 @@
-"""BDD: inline-stilar tolkas som i en webbläsare (efterfix-rensning, F8c/F8d)."""
+"""BDD: inline styles are interpreted as in a browser (efterfix-rensning, F8c/F8d)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when

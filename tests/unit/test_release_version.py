@@ -1,4 +1,4 @@
-"""Enhetstester: versionen kommer från pyproject.toml (release)."""
+"""Unit tests: the version comes from pyproject.toml (release)."""
 from importlib.metadata import PackageNotFoundError
 
 import pytest
@@ -23,8 +23,8 @@ def test_server_reports_package_version_not_mcp_library_version():
 
 
 def test_version_without_installed_metadata_is_marked_unknown(monkeypatch):
-    """Körs koden utan installerat paket (ingen metadata) blir versionen
-    tydligt okänd i stället för att servern inte startar."""
+    """If the code runs without an installed package (no metadata) the version becomes
+    clearly unknown instead of the server not starting."""
     import importlib
 
     import protonmail_mcp
@@ -88,8 +88,8 @@ def test_changelog_starts_with_current_version():
 
 
 def test_changelog_has_breaking_changes_first_in_current_section():
-    """Uppgraderingsanteckningarna står först i den aktuella versionens avsnitt,
-    före Added/Changed/Fixed, så att ingen missar dem."""
+    """The upgrade notes come first in the current version's section,
+    before Added/Changed/Fixed, so that nobody misses them."""
     text = rel.CHANGELOG.read_text(encoding="utf-8")
     current = text.split(f"## [{rel.pyproject_version()}]", 1)[1].split("\n## [", 1)[0]
     subsections = [line for line in current.splitlines() if line.startswith("### ")]

@@ -1,4 +1,4 @@
-"""Enhetstester: prenumerationsregistret och notiserna (mcp-resurser)."""
+"""Unit tests: the subscription registry and the notifications (mcp-resurser)."""
 import asyncio
 from contextlib import AsyncExitStack
 
@@ -76,7 +76,7 @@ class TestRegistry:
     def test_session_is_forgotten_when_it_exits(self, registry):
         async def run():
             session = FakeSession()
-            # Utan _connection räknas sessionen som sin egen anslutning
+            # Without _connection the session counts as its own connection
             session.exit_stack = AsyncExitStack()
             registry.subscribe(session, "mailbox://INBOX")
             assert registry.sessions() == [session]

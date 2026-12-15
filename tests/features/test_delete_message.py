@@ -1,4 +1,4 @@
-"""BDD-tester för att radera ett meddelande."""
+"""BDD tests for deleting a message."""
 import asyncio
 
 from pytest_bdd import scenarios, given, when, then, parsers

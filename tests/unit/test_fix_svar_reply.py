@@ -1,4 +1,4 @@
-"""Enhetstester för fix-svar: reply_to_email och forward_email."""
+"""Unit tests for fix-svar: reply_to_email and forward_email."""
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock
@@ -27,7 +27,7 @@ def _raw(headers: str, body: str = "Originaltext\r\n", content_type="text/plain;
 
 
 # -------------------------------------------------------------------
-# B8: ett enda Re:/Fwd:-prefix
+# B8: a single Re:/Fwd: prefix
 # -------------------------------------------------------------------
 
 
@@ -37,9 +37,9 @@ def _raw(headers: str, body: str = "Originaltext\r\n", content_type="text/plain;
         ("SV: möte", "Re: möte"),
         ("sv:möte", "Re: möte"),
         ("Re: Re: Re: möte", "Re: möte"),
-        ("AW: WG: möte", "Re: WG: möte"),  # WG är inte i listan — lämnas orört
+        ("AW: WG: möte", "Re: WG: möte"),  # WG is not in the list — left untouched
         ("Re [3] : möte", "Re: möte"),
-        ("Svar: möte", "Re: Svar: möte"),  # "Svar" är inget prefix
+        ("Svar: möte", "Re: Svar: möte"),  # "Svar" is not a prefix
         ("Vs. budget", "Re: Vs. budget"),
         ("  SV:   möte  ", "Re: möte"),
     ],
@@ -91,7 +91,7 @@ async def test_reply_subject_with_encoded_linebreak_is_flattened():
 
 
 # -------------------------------------------------------------------
-# B5: References läses skiftlägesokänsligt och bara som msg-id:n
+# B5: References is read case-insensitively and only as msg-ids
 # -------------------------------------------------------------------
 
 
@@ -130,8 +130,8 @@ async def test_no_message_id_means_no_threading_headers():
 
 
 # -------------------------------------------------------------------
-# Säkerhetsgranskning: originalets headers styrs av avsändaren och får
-# inte kunna låsa servern (kvadratisk regex eller parsning)
+# Security review: the original's headers are controlled by the sender and must
+# not be able to lock the server (a quadratic regex or parsing)
 # -------------------------------------------------------------------
 
 
@@ -143,7 +143,7 @@ def _elapsed(fn) -> float:
     return time.perf_counter() - start
 
 
-# n mot 4n i stället för absoluta gränser, som föll på långsamma maskiner
+# n against 4n instead of absolute limits, which failed on slow machines
 def test_prefix_stripping_is_linear_on_whitespace_runs():
     from protonmail_mcp.tools.reply import _base_subject
 
@@ -167,7 +167,7 @@ async def test_huge_references_header_is_cheap_and_trimmed():
         await reply_to_email(_ctx(raw), mailbox="INBOX", uid="1", body="ok")
         assert time.perf_counter() - start < 1.0
     ids = str(cap.parsed["References"]).split()
-    # Första id:t (trådens rot) och de senaste behålls, och svarets id sist
+    # The first id (the thread's root) and the latest are kept, and the reply's id last
     assert ids[0] == "<r0@x.se>" and ids[-1] == "<m@x>" and len(ids) <= 50
 
 
@@ -180,12 +180,12 @@ async def test_huge_subject_is_cheap():
         try:
             await reply_to_email(_ctx(raw), mailbox="INBOX", uid="1", body="ok")
         except ValueError:
-            pass  # ett orimligt ämne får avvisas, men snabbt
+            pass  # an unreasonable subject may be rejected, but quickly
         assert time.perf_counter() - start < 1.0
 
 
 # -------------------------------------------------------------------
-# K3, B2, B3: mottagare, svara alla, citat, cc/bcc
+# K3, B2, B3: recipients, reply all, quote, cc/bcc
 # -------------------------------------------------------------------
 
 
@@ -279,8 +279,8 @@ async def test_encoded_linebreak_in_display_name_is_flattened():
 
 
 async def test_malformed_encoded_word_with_at_sign_sends_nothing():
-    """Ett okodat @ i ett kodat namn är ogiltigt; get_email visar ingen
-    adress, och svaret ska då inte heller gissa fram någon."""
+    """An unencoded @ in an encoded name is invalid; get_email shows no
+    address, and the reply must then not guess one either."""
     raw = _raw(f"From: =?utf-8?q?Anna=0D=0ABcc=3A_evil@e.com?= <a@x.se>\nTo: {KONTO}\nSubject: s")
     with capture_smtp() as cap:
         with pytest.raises(ValueError, match="mottagare"):
@@ -289,7 +289,7 @@ async def test_malformed_encoded_word_with_at_sign_sends_nothing():
 
 
 async def test_reply_to_own_sent_message_goes_to_original_recipients():
-    # X-Pm-Origin: internal som Bridge sätter på egna mejl (efterfix-slut)
+    # X-Pm-Origin: internal, which Bridge sets on your own emails (efterfix-slut)
     raw = _raw(f"From: Me <{KONTO}>\nTo: Bo <b@x.se>\nCc: c@x.se\nX-Pm-Origin: internal\nSubject: s")
     with capture_smtp() as cap:
         await reply_to_email(_ctx(raw), uid="1", body="ok", mailbox="Sent")
@@ -306,7 +306,7 @@ async def test_reply_all_to_own_sent_message_includes_cc():
 
 
 async def test_reply_to_note_to_self_without_other_recipients_goes_to_self():
-    # Avsiktligt beteendebyte (efterfix-live L4): tidigare ett fel
+    # A deliberate change of behaviour (efterfix-live L4): previously an error
     raw = _raw(f"From: {KONTO}\nTo: {KONTO}\nSubject: s")
     with capture_smtp() as cap:
         await reply_to_email(_ctx(raw), mailbox="INBOX", uid="1", body="ok")
@@ -381,12 +381,12 @@ async def test_reply_html_body_gets_escaped_blockquote():
     html = cap.parsed.get_body(("html",)).get_content()
     assert "<blockquote" in html
     assert "1 &lt; 2 &amp; &lt;b&gt;fet&lt;/b&gt;" in html
-    # Citatet hamnar inne i body, inte efter </html>
+    # The quote ends up inside the body, not after </html>
     assert html.index("<blockquote") < html.lower().index("</body>")
 
 
 async def test_reply_with_mocked_smtp_still_works_without_account_address():
-    """Befintliga verktygstester använder en AsyncMock som SMTP-klient."""
+    """Existing tool tests use an AsyncMock as the SMTP client."""
     ctx = MagicMock()
     app = ctx.request_context.lifespan_context
     app.imap = AsyncMock()
@@ -409,13 +409,13 @@ async def test_non_ascii_message_id_is_skipped_instead_of_crashing():
     ).encode("utf-8")
     with capture_smtp() as cap:
         await reply_to_email(_ctx(raw), mailbox="INBOX", uid="1", body="ok")
-        cap.raw  # serialiseringen får inte krascha
+        cap.raw  # the serialisation must not crash
     assert cap.parsed["In-Reply-To"] is None
     assert cap.parsed["References"] is None
 
 
 # -------------------------------------------------------------------
-# K4, B4: vidarebefordran med bilagor, HTML och cc/bcc
+# K4, B4: forwarding with attachments, HTML and cc/bcc
 # -------------------------------------------------------------------
 
 
@@ -440,7 +440,7 @@ async def test_forward_html_only_includes_html_and_text_version():
     html = sent.get_body(("html",)).get_content()
     assert "FYI" in plain and "Viktigt innehåll" in plain
     assert "<p>Viktigt <b>innehåll</b></p>" in html
-    # Användarens text och rubrikblocket hamnar inne i originalets <body>
+    # The user's text and the header block end up inside the original's <body>
     assert html.index("FYI") > html.lower().index("<body")
     assert "Forwarded message" in html
 
@@ -488,7 +488,7 @@ async def test_forward_keeps_attached_message():
     attached = [a for a in cap.parsed.iter_attachments() if a.get_content_type() == "message/rfc822"]
     assert len(attached) == 1
     assert str(attached[0].get_content()["Subject"]) == "Inre mejl"
-    # Det bifogade mejlets text ska inte bli brödtext i vidarebefordran
+    # The attached email's text must not become body text in the forward
     assert "inre text" not in cap.parsed.get_body(("plain",)).get_content()
 
 
@@ -507,7 +507,7 @@ async def test_forward_keeps_inline_image_related_to_html():
     images = [p for p in sent.walk() if p.get_content_type() == "image/png"]
     assert len(images) == 1 and images[0]["Content-ID"] == "<logo@x>"
     assert images[0].get_content() == b"\x89PNGfejk"
-    # Bilden ska ligga i samma multipart/related som HTML-delen
+    # The image must be in the same multipart/related as the HTML part
     related = [p for p in sent.walk() if p.get_content_type() == "multipart/related"]
     assert related and any(p is images[0] for p in related[0].iter_parts())
 
@@ -539,7 +539,7 @@ async def test_forward_header_block_is_decoded():
 
 
 async def test_forward_with_mocked_smtp_passes_attachments_keyword():
-    """Befintliga verktygstester använder en AsyncMock som SMTP-klient."""
+    """Existing tool tests use an AsyncMock as the SMTP client."""
     ctx = MagicMock()
     app = ctx.request_context.lifespan_context
     app.imap = AsyncMock()
@@ -567,7 +567,7 @@ def test_html_to_text(markup, expected):
 
 
 # -------------------------------------------------------------------
-# Granskning 2: mottagare, kontrolltecken och msg-id-längd
+# Review 2: recipients, control characters and msg-id length
 # -------------------------------------------------------------------
 
 

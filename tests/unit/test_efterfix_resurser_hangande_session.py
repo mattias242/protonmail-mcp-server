@@ -1,4 +1,4 @@
-"""Tidsgränser i rad: en hängande session glöms efter MAX_CONSECUTIVE_TIMEOUTS (efterfix-resurser, R4-3)."""
+"""Time limits in a row: a hanging session is forgotten after MAX_CONSECUTIVE_TIMEOUTS (efterfix-resurser, R4-3)."""
 import asyncio
 import logging
 
@@ -11,7 +11,7 @@ URI = "mailbox://INBOX"
 
 class Session:
     def __init__(self, slow):
-        self.slow = list(slow)  # per anrop: True = för långsam
+        self.slow = list(slow)  # per call: True = too slow
         self.sent = []
 
     async def send_resource_updated(self, uri):

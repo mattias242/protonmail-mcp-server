@@ -1,4 +1,4 @@
-"""BDD: flag_email/unflag_email sätter och tar bort \\Flagged (Starred i Proton)."""
+"""BDD: flag_email/unflag_email set and remove \\Flagged (Starred in Proton)."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.tools.labels import flag_email, unflag_email

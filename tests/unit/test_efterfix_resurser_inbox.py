@@ -1,4 +1,4 @@
-"""canonical_uri: INBOX utan hänsyn till skiftläge, som imap_idle.mailbox_key (efterfix-resurser, R4-1)."""
+"""canonical_uri: INBOX case-insensitively, like imap_idle.mailbox_key (efterfix-resurser, R4-1)."""
 import pytest
 
 from protonmail_mcp import resources, subscriptions

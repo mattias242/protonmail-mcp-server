@@ -1,5 +1,5 @@
-"""get_thread (efterfix-tradetikett): tak på ID:n, sökningar och tid, låset släpps mellan sökningarna,
-och mailbox-fältet stämmer med uid:t."""
+"""get_thread (efterfix-tradetikett): caps on IDs, searches and time, the lock is released between the searches,
+and the mailbox field matches the uid."""
 import asyncio
 
 import pytest
@@ -42,7 +42,7 @@ def _thread_ab(bridge):
 
 class TestIdOrder:
     def test_closest_ids_come_first(self):
-        # Eget ID, In-Reply-To, roten och sedan References bakifrån (närmast först)
+        # Its own ID, In-Reply-To, the root and then References from the end (nearest first)
         meta = {"message_id": "<e@x>", "in_reply_to": "<d@x>", "references": "<a@x> <b@x> <c@x> <d@x>"}
         assert _ids_of(meta) == ["<e@x>", "<d@x>", "<a@x>", "<c@x>", "<b@x>"]
 
@@ -61,7 +61,7 @@ class TestCaps:
         assert "söktes inte" in result["note"]
 
     async def test_max_messages_one_stops_after_the_first_hits(self, bridge):
-        # Granskningens fall: max_messages=1 gav ändå 251 SEARCH
+        # The review's case: max_messages=1 still gave 251 SEARCHes
         _thread_ab(bridge)
         _junk_start(bridge, 5000)
         result = await get_thread(bridge.imap, "9", "INBOX", max_messages=1)
@@ -97,7 +97,7 @@ class TestCaps:
         _thread_ab(bridge)
         _junk_start(bridge, 5000)
         result = await get_thread(bridge.imap, "9", "INBOX")
-        assert len(bridge.search_commands) == 3  # 0 → 25 → 50 → 75 s; budgeten är 60 s
+        assert len(bridge.search_commands) == 3  # 0 → 25 → 50 → 75 s; the budget is 60 s
         assert result["complete"] is False
         assert "tidsgränsen" in result["note"]
 
@@ -136,7 +136,7 @@ class TestLock:
         assert events.index("annat") < events.index("sök", 1), events
 
     async def test_mail_view_is_reselected_after_a_pause(self, bridge):
-        # Ett annat anrop kan ha valt en annan mapp mellan sökningarna
+        # Another call may have selected another mailbox between the searches
         _thread_ab(bridge)
         _junk_start(bridge, 200)
         original_search, original_fetch = bridge._search, bridge._fetch
@@ -148,7 +148,7 @@ class TestLock:
 
         async def fetch(*args, **kwargs):
             result = await original_fetch(*args, **kwargs)
-            bridge.selected = "INBOX"  # som om ett annat verktyg valt INBOX efteråt
+            bridge.selected = "INBOX"  # as if another tool had selected INBOX afterwards
             return result
 
         bridge.imap._client.search.side_effect = search

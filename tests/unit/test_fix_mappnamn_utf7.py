@@ -1,10 +1,10 @@
-"""K7: mappnamn i modified UTF-7 (RFC 3501 §5.1.3) avkodas i LIST och kodas vid sändning."""
+"""K7: mailbox names in modified UTF-7 (RFC 3501 §5.1.3) are decoded in LIST and encoded when sending."""
 import pytest
 
 from protonmail_mcp.imap_client import _parse_list_line, _quote_mailbox
 from protonmail_mcp.mailbox_names import decode_modified_utf7, encode_modified_utf7
 
-# (läsbart namn, namn på tråden) — kontrollerade mot RFC 3501 och mot Bridge live
+# (readable name, name on the wire) — checked against RFC 3501 and against Bridge live
 CASES = [
     ("INBOX", "INBOX"),
     ("", ""),
@@ -50,17 +50,17 @@ class TestDecode:
         [
             "&AOQ",          # saknar avslutande "-"
             "a&",            # saknar avslutande "-"
-            "&AOQ-&AOQ-",    # två intilliggande sekvenser ska vara en (inte kanonisk)
-            "&AGE-",         # "a" får inte base64-kodas
-            "&ACY-",         # "&" ska skrivas "&-"
-            "&AOR-",         # utfyllnadsbitar som inte är noll
+            "&AOQ-&AOQ-",    # two adjacent sequences should be one (not canonical)
+            "&AGE-",         # "a" must not be base64 encoded
+            "&ACY-",         # "&" is to be written "&-"
+            "&AOR-",         # padding bits that are not zero
             "&Jjo!-",        # ogiltigt tecken i base64
             "&AOQA-",        # udda antal byte
-            "&A-",           # omöjlig base64-längd
-            "&2D0-",         # ensam hög surrogat
-            "&3gA-",         # ensam låg surrogat
-            "&AOQ/AOQ-",     # "/" i stället för ","
-            "Näs",           # rå icke-ASCII är inte modified UTF-7
+            "&A-",           # an impossible base64 length
+            "&2D0-",         # a lone high surrogate
+            "&3gA-",         # a lone low surrogate
+            "&AOQ/AOQ-",     # "/" instead of ","
+            "Näs",           # raw non-ASCII is not modified UTF-7
             "a\tb",          # kontrolltecken
         ],
     )

@@ -1,4 +1,4 @@
-"""headers-dicten och trådrubriker (PE15)."""
+"""The headers dict and thread headers (PE15)."""
 import pytest
 
 from protonmail_mcp.email_parser import parse_email
@@ -9,10 +9,10 @@ def _mail(extra: str) -> bytes:
 
 
 class TestHeaderNamesAreCanonical:
-    """Givet ett mejl där välkända rubriker har annat skiftläge
-    När det parsas
-    Så har headers-dicten den vedertagna stavningen, så att uppslag som
-    headers["References"] fungerar oavsett hur avsändaren stavade."""
+    """Given an email where well-known headers have a different case
+    When it is parsed
+    Then the headers dict has the established spelling, so that lookups like
+    headers["References"] work whatever the sender's spelling."""
 
     @pytest.mark.parametrize("name", ["references", "REFERENCES", "rEfErEnCeS"])
     def test_references_any_case(self, name):
@@ -36,7 +36,7 @@ class TestHeaderNamesAreCanonical:
 
 
 class TestThreadingKeys:
-    """parse_email exponerar in_reply_to och references direkt."""
+    """parse_email exposes in_reply_to and references directly."""
 
     def test_present(self):
         r = parse_email(_mail("In-Reply-To: <p@x.se>\r\nREFERENCES: <a@x.se>\r\n <p@x.se>"))

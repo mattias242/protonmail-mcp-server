@@ -1,4 +1,4 @@
-"""IMAPClient.delete_folder: STATUS MESSAGES först, vägra om mappen inte är tom."""
+"""IMAPClient.delete_folder: STATUS MESSAGES first, refuse if the folder is not empty."""
 from types import SimpleNamespace
 
 import pytest
@@ -15,7 +15,7 @@ async def test_deletes_empty_folder_after_status(imap_and_bridge):
     imap, bridge = imap_and_bridge
     bridge.mailboxes["Folders/X"] = set()
     assert await imap.delete_folder("Folders/X") is True
-    # LIST "Folders/X/*": undermappar kontrolleras också (S3)
+    # LIST "Folders/X/*": subfolders are checked too (S3)
     assert bridge.names() == ["STATUS", "LIST", "DELETE"]
     assert bridge.sent("STATUS") == [("STATUS", "Folders/X", "(MESSAGES)")]
 

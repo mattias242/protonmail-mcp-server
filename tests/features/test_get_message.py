@@ -1,4 +1,4 @@
-"""BDD-tester för att hämta ett meddelande med UID."""
+"""BDD tests for fetching a message by UID."""
 import asyncio
 
 from pytest_bdd import scenarios, given, when, then, parsers

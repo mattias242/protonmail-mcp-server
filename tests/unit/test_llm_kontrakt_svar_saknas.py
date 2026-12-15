@@ -1,4 +1,4 @@
-"""Enhetstester: reply_to_email/forward_email kastar fel för obefintligt UID (llm-kontrakt, K1)."""
+"""Unit tests: reply_to_email/forward_email raise an error for a non-existent UID (llm-kontrakt, K1)."""
 import inspect
 from unittest.mock import AsyncMock, MagicMock
 

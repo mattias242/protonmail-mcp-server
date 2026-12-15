@@ -1,4 +1,4 @@
-"""BDD-steg för feat_sprak.feature: PROTONMAIL_LANGUAGE som klienten ser det."""
+"""BDD steps for feat_sprak.feature: PROTONMAIL_LANGUAGE as the client sees it."""
 import asyncio
 
 import pytest

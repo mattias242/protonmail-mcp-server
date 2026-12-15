@@ -1,10 +1,10 @@
-"""L7: flytt till Trash/Drafts av ett mejl som redan ligger där raderar det permanent hos Bridge.
+"""L7: a move to Trash/Drafts of an email that is already there deletes it permanently in Bridge.
 
-Ett mejl till sig själv är ETT Proton-mejl i både INBOX och Sent. Bridges
-Sent-vy visar det i 20–40 s efter att INBOX-kopian flyttats till Trash, och
-UID MOVE till Trash under den tiden ger NO Code=2501 — men mejlet är då
-raderat permanent. Verktygen ska känna igen läget via Message-ID (samma tid och
-storlek) och då inte skicka något till Bridge för det UID:t.
+An email to yourself is ONE Proton email in both INBOX and Sent. Bridge's
+Sent view shows it for 20–40 s after the INBOX copy has been moved to Trash, and
+UID MOVE to Trash during that time gives NO Code=2501 — but the email has then been
+deleted permanently. The tools are to recognise the situation via the Message-ID (the same time and
+size) and then send nothing to Bridge for that UID.
 """
 import pytest
 
@@ -68,7 +68,7 @@ class TestSingleUid:
 
     async def test_other_mail_with_same_message_id_is_moved(self, imap_and_bridge):
         imap, bridge = imap_and_bridge
-        # Ett annat mejl (annan storlek) med samma Message-ID ligger redan i Trash
+        # Another email (a different size) with the same Message-ID is already in Trash
         bridge.put("Trash", "5", SELF)
         bridge.put_twin("Sent", "20", SELF, size=4321)
         assert await imap.delete_message("Sent", "20") is True

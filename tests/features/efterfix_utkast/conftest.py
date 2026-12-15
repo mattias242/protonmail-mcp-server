@@ -1,9 +1,9 @@
-"""Gemensamma steg för utkastscenarierna (efterfix-utkast).
+"""Shared steps for the draft scenarios (efterfix-utkast).
 
-Verktygen körs mot den riktiga IMAPClient och SMTPClient; bara aioimaplib
-(låtsas-Bridge med riktiga meddelanden, tests/feat_utkast_bridge.py) och
-aiosmtplib är attrapper, så stegen granskar både det som hamnar i Drafts och
-det som går ut på tråden.
+The tools run against the real IMAPClient and SMTPClient; only aioimaplib
+(a fake Bridge with real messages, tests/feat_utkast_bridge.py) and
+aiosmtplib are fakes, so the steps check both what ends up in Drafts and
+what goes out on the wire.
 """
 import asyncio
 from contextlib import contextmanager
@@ -21,8 +21,8 @@ PDF = b"%PDF-1.4 fejk offert"
 
 
 class BridgeLikeSMTP(CapturedSMTP):
-    """Som CapturedSMTP, men kan göra det Bridge gör efter ett lyckat skick
-    (t.ex. ta bort det refererade utkastet, internal/services/smtp/smtp.go)."""
+    """Like CapturedSMTP, but can do what Bridge does after a successful send
+    (e.g. remove the referenced draft, internal/services/smtp/smtp.go)."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -124,8 +124,8 @@ def original_with_attachment(bridge, sender, subject, filename):
     target_fixture="draft",
 )
 def proton_draft_to(bridge, internal_id, to):
-    # Så som Bridge visar ett utkast i Drafts (pkg/message/build.go):
-    # X-Pm-Internal-Id och utkastets eget id som internalid i References
+    # The way Bridge shows a draft in Drafts (pkg/message/build.go):
+    # X-Pm-Internal-Id and the draft's own id as an internalid in References
     raw = (
         f"From: me@proton.me\r\nTo: {to}\r\nSubject: Godkänt\r\n"
         f"Message-ID: <{internal_id}@protonmail.internalid>\r\n"

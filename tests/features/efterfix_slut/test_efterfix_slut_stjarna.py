@@ -1,4 +1,4 @@
-"""BDD: unflag_email tar inte bort stjärnan från en tvilling (G5K-3)."""
+"""BDD: unflag_email does not remove the star from a twin (G5K-3)."""
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from protonmail_mcp.tools.labels import unflag_email

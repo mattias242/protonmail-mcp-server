@@ -1,4 +1,4 @@
-"""BDD: lyssnarna anropas utan att bevakningen väntar på dem (R4-3)."""
+"""BDD: the listeners are called without the watcher waiting for them (R4-3)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -16,7 +16,7 @@ def hanging_listener(env):
     async def hangs(mailbox, messages):
         env.calls.append([m["subject"] for m in messages])
         try:
-            await asyncio.Event().wait()  # som en session som slutat läsa
+            await asyncio.Event().wait()  # like a session that has stopped reading
         except asyncio.CancelledError:
             env.cancelled.append(True)
             raise

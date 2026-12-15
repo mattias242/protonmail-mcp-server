@@ -1,4 +1,4 @@
-"""BDD-steg för efterfix_utkast_skicka_mottagare.feature (send_draft och dolda mottagare)."""
+"""BDD steps for efterfix_utkast_skicka_mottagare.feature (send_draft and hidden recipients)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then
@@ -51,7 +51,7 @@ def result_recipients(outcome, to, cc, bcc):
 
 @then("get_email on the draft should have shown the same recipients that were sent to")
 def shown_equals_sent(ctx, bridge, draft, outcome):
-    # Utkastet är borta ur Drafts efter skicket; granska samma råtext igen
+    # The draft is gone from Drafts after the send; review the same raw text again
     uid = bridge.add("INBOX", draft["raw"])
     shown = asyncio.run(get_email(ctx, uid=uid, mailbox="INBOX"))["addresses"]
     assert {k: [a for _, a in shown[k]] for k in ("to", "cc", "bcc")} == outcome["result"]["recipients"]

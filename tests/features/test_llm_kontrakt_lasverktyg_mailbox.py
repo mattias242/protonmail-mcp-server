@@ -1,4 +1,4 @@
-"""BDD: mailbox obligatorisk i get_email/get_email_headers, råa rubriker (llm-kontrakt, K4/K5)."""
+"""BDD: mailbox required in get_email/get_email_headers, raw headers (llm-kontrakt, K4/K5)."""
 import asyncio
 from unittest.mock import AsyncMock
 
@@ -39,7 +39,7 @@ def _tools(monkeypatch):
 
 @given(parsers.parse('"{mailbox}" has the email with UID "{uid}"'))
 def has_message(imap, mailbox, uid):
-    pass  # attrappen svarar för alla UID:n; kontrollen är vilken mapp som efterfrågas
+    pass  # the fake answers for every UID; what is checked is which mailbox is asked for
 
 
 @when(parsers.parse('I call {tool:w} with uid "{uid}" without a mailbox'), target_fixture="result")

@@ -1,4 +1,4 @@
-"""BDD: date_iso följer RFC 5322 (efterfix-rensning, F12)."""
+"""BDD: date_iso follows RFC 5322 (efterfix-rensning, F12)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when

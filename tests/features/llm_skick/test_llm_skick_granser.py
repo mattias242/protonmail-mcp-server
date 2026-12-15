@@ -1,7 +1,7 @@
-"""BDD-steg för llm_skick_granser.feature (gemensamma steg i conftest.py).
+"""BDD steps for llm_skick_granser.feature (shared steps in conftest.py).
 
-Samma SMTPClient används genom hela scenariot (räknaren ligger i minnet),
-med en klocka som scenariot styr.
+The same SMTPClient is used throughout the scenario (the counter lives in memory),
+with a clock that the scenario controls.
 """
 import pytest
 from pytest_bdd import parsers, scenarios, then, when

@@ -1,8 +1,8 @@
-"""Gemensamma steg för efterfix-imap-scenarierna.
+"""Shared steps for the efterfix-imap scenarios.
 
-Scenarierna kör de riktiga MCP-verktygen och den riktiga IMAPClient mot
-låtsas-Bridgen i tests/fix_flytta_bridge.py, så det som kontrolleras är vilka
-IMAP-kommandon Bridge faktiskt får och vad verktyget svarar.
+The scenarios run the real MCP tools and the real IMAPClient against the
+fake Bridge in tests/fix_flytta_bridge.py, so what is checked is which
+IMAP commands Bridge actually gets and what the tool answers.
 """
 import asyncio
 import re
@@ -20,7 +20,7 @@ from tests.fix_flytta_bridge import make_client
 
 
 def unescape(text: str) -> str:
-    """Feature-filerna skriver kontrolltecken som \\r och \\n."""
+    """The feature files write control characters as \\r and \\n."""
     return text.replace("\\r", "\r").replace("\\n", "\n")
 
 
@@ -35,7 +35,7 @@ def bridge(monkeypatch, mock_ctx):
 
 
 def run_tool(bridge, coro) -> None:
-    """Kör ett verktyg och sparar resultatet eller felet på bridge."""
+    """Runs a tool and stores the result or the error on bridge."""
     try:
         bridge.result = asyncio.run(coro)
     except ValueError as e:
@@ -97,7 +97,7 @@ def tool_failed(bridge, text):
 
 @then("Bridge should not have received any command")
 def bridge_untouched(bridge):
-    # Inte ens NOOP eller en inloggning: valideringen ska komma först
+    # Not even a NOOP or a login: the validation must come first
     assert bridge.client.method_calls == [], bridge.client.method_calls
 
 
@@ -127,11 +127,11 @@ def _no(text: str):
 
 
 def install_bodies(bridge) -> None:
-    """Låter låtsas-Bridgen svara med innehåll på FETCH, UID FETCH BODY.PEEK och SEARCH.
+    """Lets the fake Bridge answer FETCH, UID FETCH BODY.PEEK and SEARCH with content.
 
-    bridge.bodies[(mapp, uid)] = råa bytes (rubriker, ev. brödtext). Mejl
-    utan eget innehåll får en enkel rubrik. bridge.refuse["FETCH"] gör att
-    alla hämtningar nekas. Övriga UID-kommandon går till den vanliga hanteringen.
+    bridge.bodies[(mailbox, uid)] = raw bytes (headers, possibly a body). Emails
+    without content of their own get a simple header. bridge.refuse["FETCH"] makes
+    all fetches refused. Other UID commands go to the ordinary handling.
     """
     if hasattr(bridge, "bodies"):
         return
@@ -145,7 +145,7 @@ def install_bodies(bridge) -> None:
     def literal(seq, uid, what, fields=None):
         raw = raw_for(uid)
         if fields is not None:
-            # Som Bridge: bara de begärda rubrikerna, och inga vikta rader här
+            # Like Bridge: only the requested headers, and no folded lines here
             head = raw.split(b"\r\n\r\n", 1)[0].split(b"\r\n")
             kept = [h for h in head if h.split(b":", 1)[0].decode().upper() in fields]
             raw = b"\r\n".join(kept) + b"\r\n\r\n"

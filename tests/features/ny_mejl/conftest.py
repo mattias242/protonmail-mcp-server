@@ -1,7 +1,7 @@
-"""Gemensamma steg för verktygsscenarierna för nya mejl (ny-mejl).
+"""Shared steps for the tool scenarios for new email (ny-mejl).
 
-Verktygen körs med en riktig delad IMAPClient och en riktig MailWatcher mot
-låtsas-Bridgen i tests/ny_mejl_fakeidle.py.
+The tools run with a real shared IMAPClient and a real MailWatcher against
+the fake Bridge in tests/ny_mejl_fakeidle.py.
 """
 import asyncio
 import time
@@ -238,5 +238,5 @@ def listed_during_wait(env):
 def rejected(env):
     assert sdk.wire(env.result).get("isError")
     assert "timeout_seconds" in text_of(env.result)
-    # client_session gör bool(imap); inga andra anrop får ha skett
+    # client_session does bool(imap); no other calls may have happened
     assert [c for c in env.imap_mock.mock_calls if c[0] != "__bool__"] == []

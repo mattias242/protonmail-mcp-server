@@ -1,4 +1,4 @@
-"""Enhetstester för bilagekatalogen (protonmail_mcp.attachments)."""
+"""Unit tests for the attachment directory (protonmail_mcp.attachments)."""
 import os
 from pathlib import Path
 
@@ -51,7 +51,7 @@ class TestSanitizeFilename:
             return " ." * n + "x" + ". " * n + "\u202e" * (n // 200)
 
         assert sanitize_filename(make(200_000)) == "x"
-        # n mot 4n i stället för en absolut gräns, som föll på långsamma maskiner
+        # n against 4n instead of an absolute limit, which failed on slow machines
         assert_linear(sanitize_filename, make, 50_000)
 
     def test_long_extension_is_not_kept(self):
@@ -95,7 +95,7 @@ class TestSave:
         assert not target.exists()
 
     def test_root_symlink_is_rejected(self, tmp_path):
-        # Granskning 2, S1: en rot som är en symlänk följs inte längre
+        # Review 2, S1: a root that is a symlink is no longer followed
         real = tmp_path / "real"
         real.mkdir()
         link = tmp_path / "link"

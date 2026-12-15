@@ -1,4 +1,4 @@
-"""BDD: verktygen och bevakningen i en tom mapp (G4I-3)."""
+"""BDD: the tools and the watcher in an empty mailbox (G4I-3)."""
 import time
 
 from pytest_bdd import given, parsers, scenarios, then, when

@@ -1,4 +1,4 @@
-"""BDD: MCP-kontraktet jämfört med facitfilen (karaktärisering inför SDK-byte)."""
+"""BDD: the MCP contract compared with the reference file (characterisation before an SDK change)."""
 import asyncio
 import inspect
 
@@ -87,7 +87,7 @@ def no_prefix(state, prefix):
 
 @then("no tool description should have the docstring's indentation or trailing blank lines")
 def descriptions_are_clean(state):
-    # Python 3.13+ tar bort docstringens indrag vid kompileringen, 3.12 gör det inte;
-    # modellen ska få samma text oavsett vilken Python servern körs med
+    # Python 3.13+ strips the docstring's indentation at compile time, 3.12 does not;
+    # the model is to get the same text whichever Python the server runs on
     for tool in state["listing"]["tools"]:
         assert tool["description"] == inspect.cleandoc(tool["description"]), tool["name"]

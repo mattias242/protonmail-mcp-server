@@ -1,4 +1,4 @@
-"""BDD: vattenmärket för nya mejl går inte att förgifta (ny-mejl, säkerhetsgranskning)."""
+"""BDD: the high-water mark for new email cannot be poisoned (ny-mejl, security review)."""
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from protonmail_mcp.tools import new_mail

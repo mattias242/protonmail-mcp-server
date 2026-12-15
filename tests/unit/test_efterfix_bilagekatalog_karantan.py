@@ -1,4 +1,4 @@
-"""Enhetstester: karantänmärkning av sparade bilagor (granskning 2, S5)."""
+"""Unit tests: quarantine marking of saved attachments (review 2, S5)."""
 import logging
 import subprocess
 import sys

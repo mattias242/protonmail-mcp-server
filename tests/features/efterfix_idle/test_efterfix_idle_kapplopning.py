@@ -1,4 +1,4 @@
-"""BDD: mejl som kommer under bevakningens sökning, hämtning eller förnyelse (G4I-1)."""
+"""BDD: emails that arrive during the watcher's search, fetch or renewal (G4I-1)."""
 from pytest_bdd import scenarios, when
 
 scenarios("efterfix_idle_kapplopning.feature")

@@ -1,4 +1,4 @@
-"""Enhetstester: get_email/get_email_headers kastar fel för obefintligt UID (fix-verktyg, punkt 13)."""
+"""Unit tests: get_email/get_email_headers raise an error for a non-existent UID (fix-verktyg, point 13)."""
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest

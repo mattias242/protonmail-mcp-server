@@ -1,8 +1,8 @@
-"""BDD: aioimaplib får inte ta bort "* " mitt i en LIST-rad (K2).
+"""BDD: aioimaplib must not remove "* " in the middle of a LIST line (K2).
 
-Kör den riktiga aioimaplib mot fejk-Bridgen över TCP
-(tests/fix_imapkarna_fakeimap.py), eftersom felet sitter i bibliotekets
-tolkning av svarsraden.
+Runs the real aioimaplib against the fake Bridge over TCP
+(tests/fix_imapkarna_fakeimap.py), since the bug is in the library's
+parsing of the response line.
 """
 import asyncio
 from types import SimpleNamespace

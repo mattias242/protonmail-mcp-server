@@ -1,4 +1,4 @@
-"""BDD: delete_email flyttar till Trash; permanent radering bara uttryckligen och bara ett mejl."""
+"""BDD: delete_email moves to Trash; permanent deletion only explicitly and only one email."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.tools.manage import delete_email

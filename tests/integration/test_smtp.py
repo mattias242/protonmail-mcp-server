@@ -1,4 +1,4 @@
-"""Integrationstester för SMTPClient mot en riktig ProtonMail Bridge."""
+"""Integration tests for SMTPClient against a real ProtonMail Bridge."""
 
 import os
 
@@ -6,8 +6,8 @@ import pytest
 
 from protonmail_mcp.config import get_settings
 
-# Testet skickar ett riktigt mejl — kör det bara när det uttryckligen begärs,
-# inte vid en vanlig `pytest -m integration` (som annars bara läser).
+# The test sends a real email — run it only when explicitly asked for,
+# not on an ordinary `pytest -m integration` (which otherwise only reads).
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.skipif(
@@ -18,10 +18,10 @@ pytestmark = [
 
 
 async def test_send_email_to_self(smtp_client):
-    """Skicka ett testmeddelande till sig själv via Bridge."""
+    """Send a test message to yourself via Bridge."""
     settings = get_settings()
     result = await smtp_client.send_email(
-        to=settings.username,  # alltid till den egna adressen, aldrig hårdkodad
+        to=settings.username,  # always to your own address, never hard-coded
         subject="Integration test - protonmail-mcp",
         body="Detta är ett automatiserat integrationstest.",
     )

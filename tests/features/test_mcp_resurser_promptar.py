@@ -1,4 +1,4 @@
-"""BDD: promptar för vanliga mejlsysslor, sett via MCP-klienten (mcp-resurser)."""
+"""BDD: prompts for common email chores, seen via the MCP client (mcp-resurser)."""
 import asyncio
 import re
 

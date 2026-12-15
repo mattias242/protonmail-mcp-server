@@ -1,4 +1,4 @@
-"""BDD: mark_email_read/unread kontrollerar att UID:t finns och vad Bridge svarar."""
+"""BDD: mark_email_read/unread check that the UID exists and what Bridge answers."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.tools.manage import mark_email_read, mark_email_unread

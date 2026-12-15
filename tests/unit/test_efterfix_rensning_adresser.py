@@ -1,4 +1,4 @@
-"""F6/F7: adresser ändras aldrig i visningen; ord med @ i visningsnamn rensas som text."""
+"""F6/F7: addresses are never changed in the display; words with @ in display names are cleaned as text."""
 import pytest
 
 from protonmail_mcp.email_parser import parse_email
@@ -10,8 +10,8 @@ RLO, LRO, ZW = "‮", "‭", "​"
 
 
 class TestAdressensDoldaTeckenSynliggors:
-    """Beslut (koordinatorn): dolda tecken i adressdelen tas varken bort tyst eller
-    släpps igenom osynliga — de visas som [U+XXXX] och flaggas."""
+    """Decision (the coordinator): hidden characters in the address part are neither removed silently nor
+    let through invisibly — they are shown as [U+XXXX] and flagged."""
 
     def test_taggtecken_i_ensam_adress_visas_som_koder(self):
         result = sanitize_address(f"boss{TAGS}@company.com")
@@ -39,8 +39,8 @@ class TestAdressensDoldaTeckenSynliggors:
             assert sanitize_address(addr).text == addr
 
     def test_bokstavlig_kod_i_adressen_ar_entydig(self):
-        # En adress som redan innehåller texten "[U+E0041]" får inte se likadan
-        # ut som en adress med ett taggtecken
+        # An address that already contains the text "[U+E0041]" must not look the same
+        # as an address with a tag character
         literal = sanitize_address("boss[U+E0041]@x.se").text
         escaped = sanitize_address("boss󠁁@x.se").text
         assert literal != escaped
@@ -56,7 +56,7 @@ class TestAdressensDoldaTeckenSynliggors:
             return "a" + "󠁁" * n + "@x.se"
 
         assert sanitize_address(make(500_000)).kept_in_address == 500_000
-        # n mot 4n i stället för en absolut gräns, som föll på långsamma maskiner
+        # n against 4n instead of an absolute limit, which failed on slow machines
         assert_linear(sanitize_address, make, 125_000)
 
     def test_taggtecken_i_namnet_tas_fortfarande_bort(self):
@@ -77,7 +77,7 @@ class TestAdressensDoldaTeckenSynliggors:
         shown = parse_email(raw)
         to, _ = _reply_recipients(_parse_original(raw), "me@me.se", False, [])
         shown_addr = shown["addresses"]["reply_to"][0][1]
-        # Visningen avslöjar exakt rubrikens tecken: avkoda koderna → mottagaren
+        # The display reveals the header's exact characters: decode the codes → the recipient
         import re
         decoded = re.sub(r"\[U\+([0-9A-F]{4,6})\]", lambda m: chr(int(m.group(1), 16)), shown_addr)
         assert decoded in to[0]
@@ -100,7 +100,7 @@ class TestOrdMedSnabelAIVisningsnamn:
         assert result.text == '"a@b" <c@d.se>'
 
     def test_varje_element_bedoms_for_sig(self):
-        # Första elementet har en vinkeladress (namnordet rensas), andra är en ren adress
+        # The first element has an angle address (the name word is cleaned), the second is a bare address
         text = f"x{ZW}@y <a@b.se>, c{ZW}@d.se"
         result = sanitize_address_text(text)
         assert result.text == "x@y <a@b.se>, c[U+200B]@d.se"
@@ -114,7 +114,7 @@ class TestOrdMedSnabelAIVisningsnamn:
 
 
     def test_from_reserv_utan_adress_rensar_ord_med_snabel_a(self):
-        # From går inte att tolka som adress: avkodad text visas, rensad
+        # From cannot be parsed as an address: decoded text is shown, cleaned
         raw = f"From: =?utf-8?q?secure=E2=80=AE?=@paypal.com <\r\nSubject: s\r\n\r\nb".encode()
         result = parse_email(raw)
         assert RLO not in result["from"]
@@ -154,7 +154,7 @@ class TestListningar:
 
 
 def test_adressraden_ar_linjar():
-    # n mot 4n i stället för en absolut gräns, som föll på långsamma maskiner
+    # n against 4n instead of an absolute limit, which failed on slow machines
     assert_linear(
         sanitize_address_text,
         lambda n: ", ".join(f"N{ZW}{i}@x <a{i}@x.se> b{ZW}@y.se" for i in range(n)),

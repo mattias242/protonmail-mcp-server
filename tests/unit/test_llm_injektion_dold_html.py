@@ -1,4 +1,4 @@
-"""html_text: dolt innehåll utesluts och rapporteras (llm-injektion)."""
+"""html_text: hidden content is excluded and reported (llm-injektion)."""
 import pytest
 
 from protonmail_mcp.html_text import html_to_text, html_to_text_report
@@ -41,8 +41,8 @@ class TestDoltInnehall:
         assert html_to_text('<p style="font-size:0">gömd<div>synlig</div>') == "synlig"
 
     def test_tomt_element_med_snedstreck(self):
-        # Ändrat i efterfix-rensning (F8a): "/>" stänger inte en <div> i HTML —
-        # webbläsaren gömmer det som följer, och då gör modellen det också
+        # Changed in efterfix-rensning (F8a): "/>" does not close a <div> in HTML —
+        # the browser hides what follows, and then the model does too
         assert html_to_text('<div style="display:none"/>gömd') == ""
 
     def test_void_element_doljer_inget(self):
@@ -98,9 +98,9 @@ class TestVitText:
 
 
 class TestLinjarTid:
-    """Tiden jämförs mellan n och 4n (4n = halva den tidigare storleken) i
-    stället för mot en absolut gräns, som föll på långsamma CI-maskiner trots
-    linjär kod."""
+    """The time is compared between n and 4n (4n = half the earlier size)
+    instead of against an absolute limit, which failed on slow CI machines despite
+    linear code."""
 
     @pytest.mark.parametrize(
         "make, n",

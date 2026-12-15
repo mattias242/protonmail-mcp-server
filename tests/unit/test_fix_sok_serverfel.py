@@ -1,4 +1,4 @@
-"""Enhetstester: SEARCH/FETCH som inte svarar OK ger ValueError med serverns text (fix-sok, N5)."""
+"""Unit tests: SEARCH/FETCH that do not answer OK give a ValueError with the server's text (fix-sok, N5)."""
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 

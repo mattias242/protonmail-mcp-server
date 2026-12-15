@@ -1,4 +1,4 @@
-"""BDD: unflag_email tar bort mejlet ur Starred-vyn direkt (L1)."""
+"""BDD: unflag_email removes the email from the Starred view at once (L1)."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.tools.labels import unflag_email

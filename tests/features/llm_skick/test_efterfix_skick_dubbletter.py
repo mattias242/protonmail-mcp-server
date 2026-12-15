@@ -1,4 +1,4 @@
-"""BDD-steg för efterfix_skick_dubbletter.feature (gemensamma steg i conftest.py)."""
+"""BDD steps for efterfix_skick_dubbletter.feature (shared steps in conftest.py)."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.smtp_client import SMTPClient

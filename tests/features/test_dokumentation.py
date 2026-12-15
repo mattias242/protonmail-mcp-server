@@ -1,4 +1,4 @@
-"""BDD: README.md och CLAUDE.md följer koden (dokumentation)."""
+"""BDD: README.md and CLAUDE.md follow the code (documentation)."""
 import asyncio
 
 import pytest

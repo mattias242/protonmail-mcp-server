@@ -1,7 +1,7 @@
-"""Enhetstester: integrationstester körs bara med -m integration (efterfix-verktyg).
+"""Unit tests: integration tests run only with -m integration (efterfix-verktyg).
 
-pytestmark i en conftest.py gäller inte testerna i katalogen, så markeringen
-sätts av en collection-hook i tests/integration/conftest.py.
+pytestmark in a conftest.py does not apply to the tests in the directory, so the marker
+is set by a collection hook in tests/integration/conftest.py.
 """
 import tomllib
 from pathlib import Path
@@ -49,7 +49,7 @@ def test_hook_skips_integration_without_config(monkeypatch):
 
 
 def test_env_vars_count_as_config(monkeypatch, tmp_path):
-    monkeypatch.setattr(integration_conftest, "PROJECT_ROOT", tmp_path)  # ingen .env här
+    monkeypatch.setattr(integration_conftest, "PROJECT_ROOT", tmp_path)  # no .env here
     monkeypatch.setenv("PROTONMAIL_USERNAME", "u@proton.me")
     monkeypatch.setenv("PROTONMAIL_PASSWORD", "x")
     assert integration_conftest._env_available() is True

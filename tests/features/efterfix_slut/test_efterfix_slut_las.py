@@ -1,4 +1,4 @@
-"""BDD: väntan efter Code=2501 håller inte IMAP-låset (G5K-4)."""
+"""BDD: the wait after Code=2501 does not hold the IMAP lock (G5K-4)."""
 import asyncio
 
 from pytest_bdd import given, parsers, scenarios, then, when

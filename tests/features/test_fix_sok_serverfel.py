@@ -1,4 +1,4 @@
-"""BDD-tester: serverfel i sökningen döljs inte som tomma resultat (fix-sok, N5)."""
+"""BDD tests: server errors in the search are not hidden as empty results (fix-sok, N5)."""
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock

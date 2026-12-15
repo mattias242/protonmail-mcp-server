@@ -1,4 +1,4 @@
-"""BDD: serverinstruktionerna (MCPServer instructions) når klienten (llm-kontrakt)."""
+"""BDD: the server instructions (MCPServer instructions) reach the client (llm-kontrakt)."""
 from pytest_bdd import parsers, scenarios, then, when
 
 from protonmail_mcp.server import mcp
@@ -9,7 +9,7 @@ scenarios("llm_kontrakt_instruktioner.feature")
 
 @when("a client connects to the server", target_fixture="instructions")
 def connect():
-    # Det klienten får i initialize-svaret
+    # What the client gets in the initialize response
     return sdk.init_options(mcp)["instructions"]
 
 

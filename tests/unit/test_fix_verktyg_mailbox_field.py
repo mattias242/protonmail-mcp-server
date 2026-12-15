@@ -1,7 +1,7 @@
-"""Enhetstester: verktygssvaren anger mailbox (fix-verktyg, N5).
+"""Unit tests: the tool responses state mailbox (fix-verktyg, N5).
 
-UID gäller per mapp, så ett UID utan mapp är tvetydigt. Fältet läggs till
-i verktygslagret, inte i imap_client.
+A UID applies per mailbox, so a UID without a mailbox is ambiguous. The field is added
+in the tool layer, not in imap_client.
 """
 from unittest.mock import AsyncMock, MagicMock
 
@@ -61,7 +61,7 @@ class TestMailboxField:
     async def test_get_email_headers_includes_mailbox(self, mock_ctx):
         _imap(mock_ctx).get_message_headers.return_value = {"subject": "Hej"}
         result = await get_email_headers(mock_ctx, uid="9", mailbox="Archive")
-        # efterfix-rensning (F2): get_email_headers har samma märkning som get_email
+        # efterfix-rensning (F2): get_email_headers has the same marking as get_email
         assert result.pop("untrusted_content_notice")
         assert result.pop("sanitized") == {}
         assert result.pop("suspicious_content") == []

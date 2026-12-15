@@ -1,7 +1,7 @@
-"""STATUS: antalet läses ur den avslutande parentesen, aldrig ur mappnamnet (K1/F1).
+"""STATUS: the count is read from the closing parentheses, never from the mailbox name (K1/F1).
 
-Bridge svarar '"Folders/Messages 0" (MESSAGES 5)'. Det gamla mönstret
-(\\w+)\\s+(\\d+) över hela raden tog "Messages 0" ur namnet.
+Bridge answers '"Folders/Messages 0" (MESSAGES 5)'. The old pattern
+(\\w+)\\s+(\\d+) over the whole line took "Messages 0" from the name.
 """
 from types import SimpleNamespace
 
@@ -26,7 +26,7 @@ def test_count_comes_from_status_list(line, expected):
 
 
 def test_name_sent_as_literal_is_not_parsed():
-    # En literal (bytearray) är mappnamnet, aldrig statuslistan
+    # A literal (bytearray) is the mailbox name, never the status list
     resp = _resp(b"STATUS {22}", bytearray(b"Folders/x (MESSAGES 0)"), b" (MESSAGES 4)")
     assert _status_messages(resp) == 4
 

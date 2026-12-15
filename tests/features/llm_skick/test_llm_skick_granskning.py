@@ -1,4 +1,4 @@
-"""BDD-steg för llm_skick_granskning.feature (gemensamma steg i conftest.py)."""
+"""BDD steps for llm_skick_granskning.feature (shared steps in conftest.py)."""
 import json
 import logging
 import os

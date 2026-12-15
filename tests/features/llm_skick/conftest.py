@@ -1,7 +1,7 @@
-"""Gemensamma steg för llm-skick: begränsningar av vad en LLM får göra.
+"""Shared steps for llm-skick: limits on what an LLM may do.
 
-Verktygen anropas genom MCP-servern (mcp.call_tool) mot den riktiga
-IMAPClient och SMTPClient; varje försök att nå Bridge registreras.
+The tools are called through the MCP server (mcp.call_tool) against the real
+IMAPClient and SMTPClient; every attempt to reach Bridge is recorded.
 """
 import asyncio
 from unittest.mock import AsyncMock
@@ -13,8 +13,8 @@ from protonmail_mcp.smtp_client import SMTPClient
 from tests.llm_skick_support import BridgeSpy, call_tool, make_app, make_settings, record_smtp, spy_imap
 from tests.sdk_support import ToolError
 
-# Rimliga argument per verktyg. Vägran ska komma innan argumenten ens tolkas,
-# men scenarierna blir lättare att läsa med verkliga anrop.
+# Reasonable arguments per tool. The refusal must come before the arguments are even parsed,
+# but the scenarios are easier to read with real calls.
 TOOL_ARGS = {
     "list_mailboxes": {},
     "move_email": {"uid": "5", "mailbox": "INBOX", "target_mailbox": "Archive"},
@@ -101,7 +101,7 @@ def smtp_send_directly(state, to):
 @then(parsers.parse('the call should be refused with an error that mentions "{text}"'))
 def refused_with(state, text):
     error = state["error"]
-    # Ett ValueError inifrån verktyget når klienten som ToolError med samma text
+    # A ValueError from inside the tool reaches the client as a ToolError with the same text
     cause = error
     while isinstance(cause, ToolError) and cause.__cause__ is not None:
         cause = cause.__cause__

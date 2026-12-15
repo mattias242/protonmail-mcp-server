@@ -1,4 +1,4 @@
-"""BDD-tester för att lista brevlådor."""
+"""BDD tests for listing mailboxes."""
 import asyncio
 
 from pytest_bdd import scenarios, given, when, then

@@ -1,4 +1,4 @@
-"""BDD: ett avbrott mitt i ett anrop ger ConnectionError direkt (K4)."""
+"""BDD: a disconnection in the middle of a call gives ConnectionError at once (K4)."""
 import asyncio
 import time
 from types import SimpleNamespace

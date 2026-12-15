@@ -1,8 +1,8 @@
-"""Gemensamma steg för flytt-, raderings- och mappscenarierna (fix-flytta).
+"""Shared steps for the move, deletion and folder scenarios (fix-flytta).
 
-Scenarierna kör de riktiga MCP-verktygen och den riktiga IMAPClient mot en
-låtsas-Bridge (tests/fix_flytta_bridge.py), så det som kontrolleras är vilka
-IMAP-kommandon Bridge faktiskt får.
+The scenarios run the real MCP tools and the real IMAPClient against a
+fake Bridge (tests/fix_flytta_bridge.py), so what is checked is which
+IMAP commands Bridge actually gets.
 """
 import asyncio
 
@@ -22,7 +22,7 @@ def bridge(monkeypatch, mock_ctx):
 
 
 def run_tool(bridge, coro) -> None:
-    """Kör ett verktyg och sparar resultatet eller felet på bridge."""
+    """Runs a tool and stores the result or the error on bridge."""
     try:
         bridge.result = asyncio.run(coro)
     except ValueError as e:

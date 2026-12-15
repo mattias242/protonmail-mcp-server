@@ -1,4 +1,4 @@
-"""BDD: verktygen tar en lista med upp till 100 UID:n och svarar per UID."""
+"""BDD: the tools take a list of up to 100 UIDs and answer per UID."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.tools.labels import add_label, flag_email, remove_label

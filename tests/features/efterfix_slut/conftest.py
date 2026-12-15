@@ -1,9 +1,9 @@
-"""Gemensamma steg för efterfix-slut: granskning 5 (identitet, Code=2501, lås, bästa försök, svar).
+"""Shared steps for efterfix-slut: review 5 (identity, Code=2501, lock, best effort, replies).
 
-Scenarierna kör de riktiga MCP-verktygen och den riktiga IMAPClient mot
-SlutBridge (tests/efterfix_slut_bridge.py): X-Pm-Internal-Id, mejl som inte
-går att skilja åt på Message-ID, tid och storlek, och Code=2501 som i
-Bridges connector.go.
+The scenarios run the real MCP tools and the real IMAPClient against
+SlutBridge (tests/efterfix_slut_bridge.py): X-Pm-Internal-Id, emails that cannot
+be told apart by Message-ID, time and size, and Code=2501 as in
+Bridge's connector.go.
 """
 import asyncio
 

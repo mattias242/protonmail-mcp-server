@@ -1,4 +1,4 @@
-"""BDD-steg för llm_skick_mottagare.feature (gemensamma steg i conftest.py)."""
+"""BDD steps for llm_skick_mottagare.feature (shared steps in conftest.py)."""
 from email.message import EmailMessage
 from unittest.mock import AsyncMock
 

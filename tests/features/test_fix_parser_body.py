@@ -1,4 +1,4 @@
-"""BDD-tester för brödtext och bilagor (fix-parser)."""
+"""BDD tests for body and attachments (fix-parser)."""
 import asyncio
 
 from pytest_bdd import scenarios, given, when, then, parsers
@@ -48,7 +48,7 @@ def html_at_most(result, n):
 
 @then("body_html should be missing")
 def html_absent(result):
-    # efterfix-rensning (F3): rå HTML bara med body_format="full"
+    # efterfix-rensning (F3): raw HTML only with body_format="full"
     assert result["body_html"] is None
     assert result["has_html"] is True
 

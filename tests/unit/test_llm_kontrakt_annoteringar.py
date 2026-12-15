@@ -1,26 +1,26 @@
-"""Enhetstester: varje verktyg är klassat enligt en explicit tabell (llm-kontrakt).
+"""Unit tests: every tool is classified according to an explicit table (llm-kontrakt).
 
-Tabellen är facit. Ett nytt verktyg som inte står här får testet att falla,
-så att den som lägger till det måste ta ställning till hur det klassas.
+The table is the reference. A new tool that is not listed here makes the test fail,
+so that whoever adds it has to decide how it is classified.
 
-Kolumner: (readOnlyHint, destructiveHint, idempotentHint, openWorldHint)
-- Läsverktyg: läs-endast, inte destruktiva, idempotenta, sluten värld.
-  check_new_emails och wait_for_new_email ändrar inget i brevlådan (BODY.PEEK);
-  de flyttar bara serverns eget vattenmärke för "sedan förra anropet".
-- get_attachment ändrar inget i brevlådan men skriver (med save=True) en ny
-  fil i bilagekatalogen. Den skriver aldrig över något (namnkrock ger
-  "namn (1)"), alltså inte destruktiv, men inte heller läs-endast eller
-  idempotent.
-- Markeringar (läst/oläst, stjärna, lägg till etikett) är idempotenta: samma
-  anrop igen ändrar inget mer.
-- Destruktiva: det som raderar, flyttar, ersätter eller tar bort (etiketter,
-  mappar, namn, utkast). remove_label är idempotent (andra gången finns
-  etiketten inte, inget mer ändras); move/delete märks inte som idempotenta
-  eftersom en upprepning inte är en ofarlig no-op att lita på.
-- Skick (send_email, reply_to_email, forward_email, send_draft) når omvärlden
-  och kan inte ångras: öppen värld och destruktiva. send_draft tar dessutom
-  bort utkastet.
-- Utkast som skapas läggs till i Drafts; inget skickas eller skrivs över.
+Columns: (readOnlyHint, destructiveHint, idempotentHint, openWorldHint)
+- Reading tools: read-only, not destructive, idempotent, closed world.
+  check_new_emails and wait_for_new_email change nothing in the mailbox (BODY.PEEK);
+  they only move the server's own high-water mark for "since the previous call".
+- get_attachment changes nothing in the mailbox but writes (with save=True) a new
+  file in the attachment directory. It never overwrites anything (a name clash gives
+  "name (1)"), so it is not destructive, but not read-only or
+  idempotent either.
+- Flags (read/unread, star, add a label) are idempotent: the same
+  call again changes nothing more.
+- Destructive: what deletes, moves, replaces or removes (labels,
+  folders, names, drafts). remove_label is idempotent (the second time the
+  label is not there, nothing more changes); move/delete are not marked idempotent
+  since a repetition is not a harmless no-op to rely on.
+- Sending (send_email, reply_to_email, forward_email, send_draft) reaches the outside world
+  and cannot be undone: open world and destructive. send_draft also
+  removes the draft.
+- Drafts that are created are added to Drafts; nothing is sent or overwritten.
 """
 import inspect
 
@@ -104,13 +104,13 @@ def test_register_helper_requires_explicit_classification():
     from protonmail_mcp.tools import tool
 
     with pytest.raises(TypeError):
-        tool("Utan klassning")  # alla fyra klassningar måste anges
+        tool("Utan klassning")  # all four classifications must be given
 
 
 def test_register_helper_returns_the_function_unchanged():
     from protonmail_mcp.tools import messages
 
     register_tools()
-    # Testerna anropar verktygsfunktionerna direkt; dekoratorn byter inte ut dem
+    # The tests call the tool functions directly; the decorator does not replace them
     assert not hasattr(messages.get_email, "__wrapped__")
     assert inspect.unwrap(sdk.get_tool(mcp, "get_email").fn) is messages.get_email

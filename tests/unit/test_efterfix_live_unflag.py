@@ -1,8 +1,8 @@
-"""L1: unflag_email tar bort mejlet ur Starred-vyn direkt, inte först vid Bridges nästa händelse.
+"""L1: unflag_email removes the email from the Starred view at once, not only at Bridge's next event.
 
-Live: -FLAGS \\Flagged tog bort stjärnan i Proton (Bridge anropar UnlabelMessages
-med Starred), men Bridges Starred-vy uppdateras först när händelsen hämtas
-(var 20:e–40:e sekund), så mejlet låg kvar i Starred med FLAGS ().
+Live: -FLAGS \\Flagged removed the star in Proton (Bridge calls UnlabelMessages
+with Starred), but Bridge's Starred view is only updated when the event is fetched
+(every 20–40 seconds), so the email stayed in Starred with FLAGS ().
 """
 import pytest
 
@@ -28,7 +28,7 @@ class TestUnflagRemovesFromStarredView:
         assert res == {"ok": ["1"], "failed": []}
         assert bridge.messages["<a@x>"]["flags"] == set()
         assert bridge.views_of("<a@x>") == ["INBOX"]
-        # Bara Starred-UID:t expungeras, aldrig utan UID
+        # Only the Starred UID is expunged, never without a UID
         assert ("UID EXPUNGE", "7") in bridge.writes()
         assert not bridge.sent("EXPUNGE")
 
@@ -56,16 +56,16 @@ class TestUnflagRemovesFromStarredView:
         assert not bridge.sent("UID EXPUNGE")
 
     async def test_starred_view_cleanup_refused_still_ok(self, imap_and_bridge):
-        """Stjärnan är borta i Proton när STORE lyckats; vyn är bara en eftersläpning."""
+        """The star is gone in Proton once STORE has succeeded; the view only lags."""
         imap, bridge = imap_and_bridge
         _starred(bridge, "<a@x>")
         bridge.refuse["EXPUNGE"] = "backend error"
         res = await imap_labels.set_starred(imap, "INBOX", ["1"], False)
         assert res["ok"] == ["1"] and res["failed"] == []
-        # G5K-5: att vyn inte gick att städa nämns i svaret, men är inget fel
+        # G5K-5: that the view could not be cleaned is mentioned in the response, but is not an error
         assert "Starred" in res["note"]
         assert bridge.messages["<a@x>"]["flags"] == set()
-        # \Deleted lämnas inte kvar i Starred
+        # \Deleted is not left behind in Starred
         assert ("Starred", "7") not in bridge.deleted
 
     async def test_store_refused_does_not_touch_starred(self, imap_and_bridge):

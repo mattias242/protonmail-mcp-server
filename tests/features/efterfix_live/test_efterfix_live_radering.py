@@ -1,4 +1,4 @@
-"""BDD: permanent radering när Bridge nekar men ändå raderar (L2), och föräldralösa utkast (L3)."""
+"""BDD: permanent deletion when Bridge refuses but deletes anyway (L2), and orphaned drafts (L3)."""
 from pytest_bdd import parsers, scenarios, when
 
 from protonmail_mcp.tools.manage import delete_email

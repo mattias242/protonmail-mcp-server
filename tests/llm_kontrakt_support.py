@@ -1,8 +1,8 @@
-"""Hjälp för llm-kontrakt-testerna: ett riktigt MCP-klientpass (in-memory).
+"""Helpers for the llm-kontrakt tests: a real MCP client session (in memory).
 
-Anropen går klient → servern → verktyg som för en riktig modell, så att
-schema, annoteringar, instruktioner och felmeddelanden testas som modellen ser
-dem. Lifespan byts mot attrapper; ingenting når Bridge.
+The calls go client → the server → tool as for a real model, so that
+schemas, annotations, instructions and error messages are tested as the model sees
+them. The lifespan is replaced by fakes; nothing reaches Bridge.
 """
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock
@@ -13,12 +13,12 @@ from tests import sdk_support as sdk
 
 @asynccontextmanager
 async def client_session(monkeypatch, imap=None, smtp=None):
-    """ClientSession mot servern med imap/smtp-attrapper (AsyncMock som standard).
+    """A ClientSession against the server with imap/smtp fakes (AsyncMock by default).
 
-    Verktygsanropen läser konfigurationen (policy, granskningslogg, lösenords-
-    rensning i fel). Testerna får egna testinställningar i stället för att
-    förlita sig på att ett tidigare test råkat cacha get_settings() eller att
-    en .env finns, så att varje testfil kan köras ensam.
+    The tool calls read the configuration (policy, audit log, password
+    masking in errors). The tests get test settings of their own instead of
+    relying on an earlier test happening to have cached get_settings() or on
+    a .env existing, so that every test file can run on its own.
     """
     register_tools()
     use_test_settings(monkeypatch)
@@ -34,13 +34,13 @@ async def client_session(monkeypatch, imap=None, smtp=None):
 
 
 def use_test_settings(monkeypatch):
-    """Testinställningar för get_settings(), oberoende av .env och tidigare tester."""
+    """Test settings for get_settings(), independent of .env and earlier tests."""
     from protonmail_mcp import config
 
     monkeypatch.setenv("PROTONMAIL_USERNAME", "user")
     monkeypatch.setenv("PROTONMAIL_PASSWORD", "pass")
-    # Ingen cachad Settings från ett tidigare test (eller en riktig .env) får läcka in
-    # (get_settings kan redan vara utbytt av testet; då finns ingen cache)
+    # No cached Settings from an earlier test (or a real .env) may leak in
+    # (get_settings may already have been replaced by the test; then there is no cache)
     cache_clear = getattr(config.get_settings, "cache_clear", None)
     if cache_clear is not None:
         cache_clear()

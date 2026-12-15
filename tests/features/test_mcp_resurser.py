@@ -1,4 +1,4 @@
-"""BDD: brevlådan som MCP-resurser, sett via MCP-klienten (mcp-resurser)."""
+"""BDD: the mailbox as MCP resources, seen via the MCP client (mcp-resurser)."""
 import asyncio
 import json
 from types import SimpleNamespace

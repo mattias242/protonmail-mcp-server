@@ -1,4 +1,4 @@
-"""BDD: INBOX i resurs-URI:er jämförs utan hänsyn till skiftläge (efterfix-resurser, R4-1)."""
+"""BDD: INBOX in resource URIs is compared case-insensitively (efterfix-resurser, R4-1)."""
 import asyncio
 
 import pytest
@@ -35,7 +35,7 @@ def _run(monkeypatch, state, notify):
             for uri in state["subscribe"]:
                 await session.subscribe_resource(uri)
             await notify()
-            await session.send_ping()  # notiser före svaret har då nått klienten
+            await session.send_ping()  # notifications sent before the response have then reached the client
         state["received"] = collector.uris
 
     asyncio.run(run())

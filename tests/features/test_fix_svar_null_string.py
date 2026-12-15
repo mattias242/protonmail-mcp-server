@@ -1,4 +1,4 @@
-"""BDD-steg för fix_svar_null_string.feature."""
+"""BDD steps for fix_svar_null_string.feature."""
 import asyncio
 from unittest.mock import AsyncMock, MagicMock
 

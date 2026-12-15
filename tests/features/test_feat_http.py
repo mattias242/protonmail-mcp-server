@@ -1,4 +1,4 @@
-"""BDD: servern över HTTP (Streamable HTTP) med API-nyckel, för Perplexity bakom Cloudflare Access."""
+"""BDD: the server over HTTP (Streamable HTTP) with an API key, for Perplexity behind Cloudflare Access."""
 import asyncio
 import logging
 

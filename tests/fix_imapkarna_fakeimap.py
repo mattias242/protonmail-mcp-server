@@ -1,9 +1,9 @@
-"""Fejk-IMAP-server som beter sig som ProtonMail Bridge i de avseenden
-anslutningstesterna behöver.
+"""A fake IMAP server that behaves like ProtonMail Bridge in the respects
+the connection tests need.
 
-Bridge följer inte RFC 3501 §6.3.1: ett misslyckat SELECT lämnar den förra
-mappen vald. Servern här gör likadant, så att testerna kan visa vad som händer
-när klienten inte kontrollerar SELECT-svaret.
+Bridge does not follow RFC 3501 §6.3.1: a failed SELECT leaves the previous
+mailbox selected. The server here does the same, so that the tests can show what happens
+when the client does not check the SELECT response.
 """
 import asyncio
 import re
@@ -18,7 +18,7 @@ class FakeBridge:
         self.login_reply = "OK"          # "OK" | "NO"
         self.login_delay = 0.0           # sekunder innan LOGIN besvaras
         self.search_reply = "OK"         # "OK" | "BAD"
-        self.hang: set[str] = set()      # kommandon som aldrig besvaras, t.ex. {"UID COPY"}
+        self.hang: set[str] = set()      # commands that are never answered, e.g. {"UID COPY"}
         self.total_connections = 0
         self.open_connections = 0
         self.stores: list[tuple[str | None, str, str]] = []  # (vald mapp, uid, flaggor)
@@ -46,7 +46,7 @@ class FakeBridge:
             self._server = None
 
     def drop_connections(self) -> None:
-        """Stänger alla öppna anslutningar, som när Bridge startas om."""
+        """Closes all open connections, as when Bridge is restarted."""
         for w in list(self._writers):
             w.close()
 
@@ -101,7 +101,7 @@ class FakeBridge:
         if cmd == "SELECT":
             name = _arg_mailbox(rest)
             if name not in self.mailboxes:
-                # Som Bridge: den förra mappen förblir vald
+                # Like Bridge: the previous mailbox stays selected
                 return [f"{tag} NO no such mailbox\r\n"]
             state["selected"] = name
             return [f"* {len(self.mailboxes[name])} EXISTS\r\n", f"{tag} OK [READ-WRITE] select\r\n"]

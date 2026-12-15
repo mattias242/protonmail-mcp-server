@@ -1,4 +1,4 @@
-"""BDD: svar och svarsutkast på ett mejl till sig själv (L4)."""
+"""BDD: replies and reply drafts to an email to yourself (L4)."""
 import asyncio
 import email
 import email.policy
@@ -26,7 +26,7 @@ def svar():
 @given(parsers.parse('the email with UID "{uid}" in "{mailbox}" is from "{sender}" to "{to}"'))
 def original(svar, uid, mailbox, sender, to):
     raw = (
-        # X-Pm-Origin: internal som Bridge sätter på egna mejl (efterfix-slut)
+        # X-Pm-Origin: internal, which Bridge sets on your own emails (efterfix-slut)
         f"From: {sender}\r\nTo: {to}\r\nX-Pm-Origin: internal\r\n"
         "Subject: Påminnelse\r\nMessage-ID: <p@proton.me>\r\n"
         "Content-Type: text/plain; charset=utf-8\r\n\r\nKom ihåg\r\n"

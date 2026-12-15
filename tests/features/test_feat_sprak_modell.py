@@ -1,4 +1,4 @@
-"""BDD-steg för feat_sprak_modell.feature: instruktioner och prompttext per språk."""
+"""BDD steps for feat_sprak_modell.feature: instructions and prompt text per language."""
 import asyncio
 
 import pytest
@@ -18,7 +18,7 @@ def state():
 
 @pytest.fixture(autouse=True)
 def restore_language():
-    """apply_language ändrar serverns instruktioner; återställ efter varje scenario."""
+    """apply_language changes the server's instructions; restore after every scenario."""
     from protonmail_mcp import server
 
     yield
@@ -45,7 +45,7 @@ def stale_safety(monkeypatch):
 
 
 def _start(monkeypatch):
-    """Som server.main(): inställningarna läses och språket sätts innan klienten ansluter."""
+    """Like server.main(): the settings are read and the language set before the client connects."""
     from protonmail_mcp import server
     from tests.llm_kontrakt_support import use_test_settings
 

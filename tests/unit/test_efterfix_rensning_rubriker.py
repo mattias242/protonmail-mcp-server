@@ -1,4 +1,4 @@
-"""F2: get_email_headers rensar värdena och har samma märkning som get_email."""
+"""F2: get_email_headers cleans the values and has the same marking as get_email."""
 import base64
 
 import pytest

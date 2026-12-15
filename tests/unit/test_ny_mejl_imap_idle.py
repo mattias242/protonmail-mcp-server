@@ -1,4 +1,4 @@
-"""Enhetstester: MailWatcher och hjälparna i imap_idle (ny-mejl)."""
+"""Unit tests: MailWatcher and the helpers in imap_idle (ny-mejl)."""
 import asyncio
 from types import SimpleNamespace
 
@@ -79,9 +79,9 @@ def test_messages_since_uses_queue():
 def test_messages_since_cannot_answer_below_floor_or_other_uidvalidity():
     w = MailWatcher(_settings())
     _watching_state(w)
-    assert w.messages_since("INBOX", 9, 1) is None  # äldre än bevakningen
+    assert w.messages_since("INBOX", 9, 1) is None  # older than the watcher
     assert w.messages_since("INBOX", 10, 2) is None  # annat UIDVALIDITY
-    assert w.messages_since("Folders/X", 10, 1) is None  # bevakas inte
+    assert w.messages_since("Folders/X", 10, 1) is None  # not watched
 
 
 def test_queue_is_bounded_and_raises_floor():
@@ -89,7 +89,7 @@ def test_queue_is_bounded_and_raises_floor():
     st = _watching_state(w)
     w._record(st, [_msg(u) for u in (15, 14, 13, 12, 11)])
     assert [m["uid"] for m in w.recent_events("INBOX")] == ["15", "14", "13"]
-    assert w.messages_since("INBOX", 10, 1) is None  # 11 och 12 har fallit ur kön
+    assert w.messages_since("INBOX", 10, 1) is None  # 11 and 12 have fallen out of the queue
     assert [m["uid"] for m in w.messages_since("INBOX", 12, 1)] == ["15", "14", "13"]
 
 
@@ -187,7 +187,7 @@ async def test_server_without_idle_is_reported():
 
 
 async def test_new_messages_fetched_with_peek_and_filtered_by_watermark():
-    """"n:*" ger alltid det sista mejlet; bara UID > vattenmärket räknas."""
+    """"n:*" always gives the last email; only UID > the high-water mark counts."""
     fake = FakeIdleBridge()
     fake.add_box("INBOX", [1, 2, 3])
     port = await fake.start()
@@ -208,7 +208,7 @@ async def test_new_messages_fetched_with_peek_and_filtered_by_watermark():
 
 
 async def test_stop_finishes_even_if_a_cancellation_is_swallowed():
-    """En uppgift som sväljer en avbrytning (t.ex. en lyssnare) får inte få stop() att hänga."""
+    """A task that swallows a cancellation (e.g. a listener) must not make stop() hang."""
     w = MailWatcher(_settings())
     swallowed = asyncio.Event()
 
@@ -216,8 +216,8 @@ async def test_stop_finishes_even_if_a_cancellation_is_swallowed():
         try:
             await asyncio.sleep(3600)
         except asyncio.CancelledError:
-            swallowed.set()  # avbrytningen försvinner
-        await asyncio.sleep(3600)  # väntar vidare som en ny IDLE-omgång
+            swallowed.set()  # the cancellation disappears
+        await asyncio.sleep(3600)  # keeps waiting like a new IDLE round
 
     w._tasks["INBOX"] = asyncio.create_task(stubborn(), name="protonmail-watch:INBOX")
     await asyncio.sleep(0)
@@ -229,5 +229,5 @@ async def test_stop_finishes_even_if_a_cancellation_is_swallowed():
 async def test_idle_not_started_when_stopping():
     w = MailWatcher(_settings())
     w._stopping = True
-    client = SimpleNamespace()  # inga attribut: ett IDLE-försök skulle ge AttributeError
+    client = SimpleNamespace()  # no attributes: an IDLE attempt would give an AttributeError
     assert await w._idle(SimpleNamespace(timeout=1), client) is False

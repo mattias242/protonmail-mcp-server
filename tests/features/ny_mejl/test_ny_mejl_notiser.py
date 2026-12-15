@@ -1,7 +1,7 @@
-"""BDD: bevakningens nya mejl blir resursnotiser till prenumeranter (ny-mejl).
+"""BDD: the watcher's new emails become resource notifications to subscribers (ny-mejl).
 
-Den riktiga servern med sin riktiga lifespan (bevakning mot låtsas-Bridgen i
-tests/ny_mejl_fakeidle.py) och ett MCP-klientpass i minnet.
+The real server with its real lifespan (watching against the fake Bridge in
+tests/ny_mejl_fakeidle.py) and an MCP client session in memory.
 """
 import asyncio
 import time
@@ -69,7 +69,7 @@ def _run(state, mailbox):
         try:
             async with sdk.connect(mcp, message_handler=handler) as session:
                 await session.subscribe_resource(state["subscribe"])
-                # Vänta tills varje bevakad mapp ligger i IDLE
+                # Wait until every watched mailbox is in IDLE
                 watched = len(state["mailboxes"].split(","))
                 deadline = time.monotonic() + 5
                 while len({n for n, line in fake.commands if " IDLE" in line}) < watched:

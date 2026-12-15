@@ -1,4 +1,4 @@
-"""BDD: delete_email/move_email rör inte ett mejl som redan ligger i Trash (L7)."""
+"""BDD: delete_email/move_email do not touch an email that is already in Trash (L7)."""
 import asyncio
 
 import pytest
