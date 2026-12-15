@@ -264,8 +264,21 @@ def _addresses(msg: EmailMessage, name: str) -> list[tuple[str, str]]:
     return pairs
 
 
+# Longer display names are dropped and only the address is kept: the address
+# parser in email.policy, which SMTPClient runs on every recipient, is
+# superlinear in the number of words, and a sender can make the name out of
+# thousands of comments ("a@x.se (a)(a)…" gives the name "a a …").
+_MAX_DISPLAY_NAME_CHARS = 256
+
+
 def _format_address(display: str, addr: str) -> str:
-    """Adresssträng med namnet citerat vid behov ("Doe, John" <j@x.com>)."""
+    """Adresssträng med namnet citerat vid behov ("Doe, John" <j@x.com>).
+
+    A display name over _MAX_DISPLAY_NAME_CHARS characters is dropped and the
+    bare address is returned (fail-closed: less, never a slow parse).
+    """
+    if len(display) > _MAX_DISPLAY_NAME_CHARS:
+        return addr
     try:
         return str(Address(display_name=display, addr_spec=addr))
     except Exception:  # adressen går inte att uttrycka med namn — skicka den naken
