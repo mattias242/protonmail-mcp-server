@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **HTTP mode for clients that only take a URL (Perplexity):** `protonmail-mcp --http` serves Streamable HTTP on `http://127.0.0.1:8765/mcp`. Every request needs the API key in `PROTONMAIL_HTTP_TOKEN` (at least 32 characters, as `Authorization: Bearer` or `X-API-Key`); without it the server does not start. New settings `PROTONMAIL_HTTP_TOKEN`, `PROTONMAIL_HTTP_HOST`, `PROTONMAIL_HTTP_PORT` and `PROTONMAIL_HTTP_ALLOWED_HOSTS`. The README describes running it behind Cloudflare Tunnel and Cloudflare Access. Without `--http` nothing changes: stdio is still the default, and unknown command-line arguments are still ignored.
+- **`PROTONMAIL_ALLOW_DESTRUCTIVE`** (default `true`). Set to `false`, the server refuses every tool that moves, deletes, renames or replaces something (`move_email`, `delete_email` including permanent deletion, `delete_folder`, `rename_folder`, `remove_label`, `update_draft`) and leaves them out of `tools/list`, so the model never sees them. Together with `PROTONMAIL_SEND_MODE=draft_only` the model can read, mark and write drafts, but neither send nor destroy anything. Refused calls are written to the audit log.
+- **`PROTONMAIL_LANGUAGE`** (`sv` default, or `en`). With `en`, tool titles and descriptions, parameter descriptions, prompt and resource titles, the server instructions, the prompts' text and error messages are English. Names of tools, parameters and prompts never change. Tool responses (`note`, `warning`) and errors in the settings at start-up are still Swedish.
+
+### Fixed
+
+- **Replies with very long display names are built in linear time.** A display name over 256 characters is dropped when a reply, reply draft or forward attribution is built, and only the address is kept.
 
 ## [0.4.0] - 2026-10-15
 

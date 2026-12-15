@@ -34,15 +34,15 @@ packages = ["src/protonmail_mcp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Integrationstesterna går mot riktiga Bridge och test_smtp.py skickar ett
-# riktigt mejl. De körs bara på begäran: pytest -m integration
+# The integration tests talk to a real Bridge and test_smtp.py sends a real
+# email. They only run on request: pytest -m integration
 addopts = "-m 'not integration'"
 asyncio_mode = "auto"
 markers = [
-    "integration: Integrationstester mot en riktig ProtonMail Bridge",
+    "integration: integration tests against a real ProtonMail Bridge",
 ]
-# Testerna talar medvetet protokollet före 2026-07-28 (resources/subscribe,
-# ping), som dagens klienter använder; mcp 2.x varnar för det vid varje anrop
+# The tests deliberately speak the protocol before 2026-07-28 (resources/subscribe,
+# ping), which today's clients use; mcp 2.x warns about it on every call
 filterwarnings = [
     "ignore:.*is removed as of 2026-07-28:DeprecationWarning",
     "ignore:.*is removed as of 2026-07-28:UserWarning",

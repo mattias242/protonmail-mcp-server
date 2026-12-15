@@ -9,12 +9,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
-      # Alla versioner ska rapportera, även när en av dem faller
+      # Every version reports, even when one of them fails
       fail-fast: false
       matrix:
         python-version: ["3.12", "3.13", "3.14"]
     env:
-      # uv sync och uv run använder exakt matrisens version
+      # uv sync and uv run use exactly the matrix version
       UV_PYTHON: ${{ matrix.python-version }}
 
     steps:
