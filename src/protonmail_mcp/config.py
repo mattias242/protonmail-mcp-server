@@ -7,31 +7,31 @@ import idna
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# <repo>/src/protonmail_mcp/config.py → <repo>/.env. Läses även när servern
-# startas från en annan katalog (t.ex. uv run --project <repo>).
+# <repo>/src/protonmail_mcp/config.py → <repo>/.env. Also read when the server
+# is started from another directory (e.g. uv run --project <repo>).
 PROJECT_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
-# Domän efter normalisering: punycode-etiketter, minst två, inga tomma led
+# A domain after normalisation: punycode labels, at least two, no empty labels
 _DOMAIN_RE = re.compile(r"^(?!-)[a-z0-9-]{1,63}(?<!-)(?:\.(?!-)[a-z0-9-]{1,63}(?<!-))+$")
 _LOCAL_RE = re.compile(r'^[^@\s<>,"]+$')
 
 
 def idna_domain(domain: str) -> str:
-    """En domän med icke-ASCII-tecken som punycode, enligt IDNA2008 (UTS #46).
+    """A domain with non-ASCII characters as punycode, per IDNA2008 (UTS #46).
 
-    Pythons codec "idna" följer IDNA2003 och skriver om ß till ss och ς till
-    σ, men straße.de och strasse.de är olika registrerade domäner. Här används
-    UTS #46 utan övergångsmappning (transitional=False), som webbläsare och
-    registren (DENIC, .gr) gör. Samma funktion används för tillåtelselistan
-    och för RCPT TO, så att de alltid ger samma domän. UnicodeError
-    (idna.IDNAError) för en ogiltig domän.
+    Python's "idna" codec follows IDNA2003 and rewrites ß to ss and ς to σ,
+    but straße.de and strasse.de are different registered domains. Here UTS
+    #46 is used without transitional mapping (transitional=False), as browsers
+    and the registries (DENIC, .gr) do. The same function is used for the
+    allow-list and for RCPT TO, so that they always give the same domain.
+    UnicodeError (idna.IDNAError) for an invalid domain.
     """
     return idna.encode(domain, uts46=True, transitional=False).decode("ascii")
 
 
 def normalize_domain(domain: str) -> str | None:
-    """Domänen i gemener och som punycode, eller None om den är ogiltig."""
+    """The domain in lower case and as punycode, or None if it is invalid."""
     value = domain.strip().lower()
     if not value.isascii():
         try:
@@ -43,11 +43,11 @@ def normalize_domain(domain: str) -> str | None:
 
 @lru_cache(maxsize=8)
 def parse_allowed_recipients(raw: str) -> tuple[tuple[str, str], ...]:
-    """Tolka PROTONMAIL_ALLOWED_RECIPIENTS till (lokal del, domän)-par.
+    """Parse PROTONMAIL_ALLOWED_RECIPIENTS into (local part, domain) pairs.
 
-    En domänpost (@exempel.se) får tom lokal del. Domänen normaliseras till
-    gemener och punycode; den lokala delen behålls exakt. ValueError för en
-    post som inte är en adress eller en domän.
+    A domain entry (@example.com) gets an empty local part. The domain is
+    normalised to lower case and punycode; the local part is kept exactly.
+    ValueError for an entry that is neither an address nor a domain.
     """
     rules: list[tuple[str, str]] = []
     for entry in (part.strip() for part in raw.split(",")):
@@ -64,21 +64,21 @@ def parse_allowed_recipients(raw: str) -> tuple[tuple[str, str], ...]:
     return tuple(rules)
 
 
-# Varje bevakad mapp är en egen IMAP-anslutning till Bridge
+# Every watched mailbox is its own IMAP connection to Bridge
 MAX_WATCH_MAILBOXES = 5
-# Samma regel som imap_client._validate_mailbox (importeras inte härifrån:
-# imap_client importerar config): inga kontrolltecken eller ensamma surrogater
+# The same rule as imap_client._validate_mailbox (not imported from there:
+# imap_client imports config): no control characters or lone surrogates
 _WATCH_MAILBOX_RE = re.compile(r'[^\x00-\x1F\x7F\uD800-\uDFFF]{1,255}')
 
 
 @lru_cache(maxsize=8)
 def parse_watch_mailboxes(raw: str) -> tuple[str, ...]:
-    """Tolka PROTONMAIL_WATCH_MAILBOXES till en lista med unika mappnamn.
+    """Parse PROTONMAIL_WATCH_MAILBOXES into a list of unique mailbox names.
 
-    Kommaseparerat, blanktecken runt namnen tas bort. INBOX jämförs utan
-    hänsyn till skiftläge (RFC 3501) och skrivs alltid "INBOX"; övriga namn
-    behålls exakt. ValueError för ett ogiltigt namn, en tom lista eller fler
-    än MAX_WATCH_MAILBOXES mappar.
+    Comma-separated; whitespace around the names is removed. INBOX is compared
+    case-insensitively (RFC 3501) and always written "INBOX"; other names are
+    kept exactly. ValueError for an invalid name, an empty list or more than
+    MAX_WATCH_MAILBOXES mailboxes.
     """
     names: list[str] = []
     for entry in (part.strip() for part in raw.split(",")):
@@ -108,116 +108,116 @@ class Settings(BaseSettings):
     imap_port: int = 1143
     smtp_host: str = "127.0.0.1"
     smtp_port: int = 1026
-    # Sekunder per IMAP-kommando. aioimaplib har 10 s som standard, men en
-    # SEARCH i All Mail tar 5–9 s mot Bridge på ett konto med ~30 000 mejl.
+    # Seconds per IMAP command. aioimaplib defaults to 10 s, but a SEARCH in
+    # All Mail takes 5–9 s against Bridge on an account with ~30,000 emails.
     imap_timeout: float = Field(default=30.0, gt=0)
     username: str
     password: str
     verify_ssl: bool = False
     smtp_ca_cert: str | None = None
-    # All filåtkomst för bilagor (get_attachment, attachments-parametern)
-    # begränsas till den här katalogen. Den skapas med rättigheterna 0700
-    # när servern startar. Måste vara absolut (eller börja med ~): Claude
-    # Desktop startar ofta servern med arbetskatalogen /.
+    # All file access for attachments (get_attachment, the attachments
+    # parameter) is limited to this directory. It is created with mode 0700
+    # when the server starts. Must be absolute (or start with ~): Claude
+    # Desktop often starts the server with the working directory /.
     attachment_dir: Path = Field(default=Path("~/Downloads/protonmail-mcp"), validate_default=True)
-    # Största bilaga som get_attachment returnerar direkt (save=False), i byte
+    # The largest attachment that get_attachment returns directly (save=False), in bytes
     attachment_max_inline_bytes: int = Field(default=1024 * 1024, gt=0)
 
-    # --- Begränsningar av vad servern (och därmed en LLM) får göra ---
-    # Kontrolleras centralt (policy.py): i IMAP-klientens skrivfunktioner,
-    # i SMTP-klientens leverans och i MCP-servern före varje verktyg.
-    # Alla vägringar är fel som når klienten; inget skickas till Bridge.
+    # --- Limits on what the server (and so an LLM) may do ---
+    # Checked centrally (policy.py): in the IMAP client's write functions,
+    # in the SMTP client's delivery and in the MCP server before every tool.
+    # Every refusal is an error that reaches the client; nothing is sent to Bridge.
     #
-    # PROTONMAIL_READ_ONLY=true: allt som ändrar kontot vägras — flytt,
-    # radering, läst/oläst, stjärna, etiketter, mappar, utkast och skick.
-    # Läsande verktyg fungerar som vanligt. Standard: false.
+    # PROTONMAIL_READ_ONLY=true: everything that changes the account is refused —
+    # moving, deleting, read/unread, star, labels, folders, drafts and sending.
+    # Reading tools work as usual. Default: false.
     read_only: bool = False
     # PROTONMAIL_SEND_MODE:
-    #   "send" (standard) — som tidigare: verktygen får skicka.
-    #   "draft_only" — send_email, reply_to_email, forward_email och send_draft
-    #       vägras; utkast (create_draft, create_reply_draft,
-    #       create_forward_draft, update_draft) går bra, så att användaren
-    #       själv granskar och skickar från Proton.
-    #   "disabled" — även utkasten vägras.
+    #   "send" (default) — as before: the tools may send.
+    #   "draft_only" — send_email, reply_to_email, forward_email and send_draft
+    #       are refused; drafts (create_draft, create_reply_draft,
+    #       create_forward_draft, update_draft) are fine, so that the user
+    #       reviews and sends from Proton.
+    #   "disabled" — the drafts are refused too.
     send_mode: Literal["send", "draft_only", "disabled"] = "send"
-    # PROTONMAIL_ALLOW_DESTRUCTIVE=false: allt som flyttar, raderar, byter namn
-    # på eller ersätter något vägras — move_email, delete_email (även
-    # permanent), delete_folder, rename_folder, remove_label och update_draft
-    # (som lägger den förra versionen i Trash). Läsning, läst/oläst, stjärna,
-    # add_label, create_folder, nya utkast och (enligt SEND_MODE) skick
-    # fungerar. Tillsammans med SEND_MODE=draft_only: läsa och skriva utkast,
-    # men varken skicka eller förstöra. Standard: true.
+    # PROTONMAIL_ALLOW_DESTRUCTIVE=false: everything that moves, deletes,
+    # renames or replaces something is refused — move_email, delete_email (also
+    # permanent), delete_folder, rename_folder, remove_label and update_draft
+    # (which puts the previous version in Trash). Reading, read/unread, star,
+    # add_label, create_folder, new drafts and (per SEND_MODE) sending work.
+    # Together with SEND_MODE=draft_only: read and write drafts, but neither
+    # send nor destroy. Default: true.
     allow_destructive: bool = True
-    # PROTONMAIL_ALLOWED_RECIPIENTS: kommaseparerad lista med adresser
-    # (anna@exempel.se) och/eller domäner (@exempel.se). När den är satt måste
-    # VARJE mottagare i ett skick (To, Cc och Bcc, även i send_draft och
-    # vidarebefordran) matcha en post, annars vägras hela skicket och felet
-    # anger vilka adresser som inte är tillåtna. Domänen jämförs utan hänsyn
-    # till skiftläge och som punycode (exämple.se = xn--exmple-cua.se); en
-    # domänpost gäller bara den domänen, inte underdomäner. Delen före @ i en
-    # adresspost jämförs exakt. Tom (standard) = alla mottagare tillåtna.
+    # PROTONMAIL_ALLOWED_RECIPIENTS: comma-separated list of addresses
+    # (anna@example.com) and/or domains (@example.com). When it is set, EVERY
+    # recipient of a send (To, Cc and Bcc, also in send_draft and forwards)
+    # must match an entry, otherwise the whole send is refused and the error
+    # says which addresses are not allowed. The domain is compared
+    # case-insensitively and as punycode (exämple.se = xn--exmple-cua.se); a
+    # domain entry only covers that domain, not subdomains. The part before @
+    # in an address entry is compared exactly. Empty (default) = all recipients allowed.
     allowed_recipients: str = ""
-    # PROTONMAIL_MAX_RECIPIENTS: högst så många (unika) mottagare per skick,
-    # To, Cc och Bcc tillsammans. Samma adress (oavsett skiftläge) räknas och
-    # får mejlet en gång. 0 = ingen gräns. Standard: 50. Oavsett gräns vägras
-    # fler än 1000 adressposter (smtp_client.MAX_RECIPIENT_ENTRIES).
+    # PROTONMAIL_MAX_RECIPIENTS: at most this many (unique) recipients per send,
+    # To, Cc and Bcc together. The same address (whatever the case) is counted
+    # and gets the email once. 0 = no limit. Default: 50. Whatever the limit,
+    # more than 1000 address entries are refused (smtp_client.MAX_RECIPIENT_ENTRIES).
     max_recipients: int = Field(default=50, ge=0)
-    # PROTONMAIL_MAX_SENDS_PER_HOUR: högst så många skick under en glidande
-    # timme (räknas i minnet, nollställs när servern startas om). Felet säger
-    # när nästa skick går. Vägrade skick räknas inte; ett skick som nådde
-    # Bridge räknas även om det misslyckades. 0 = ingen gräns. Standard: 30.
+    # PROTONMAIL_MAX_SENDS_PER_HOUR: at most this many sends in a sliding hour
+    # (counted in memory, reset when the server restarts). The error says when
+    # the next send is possible. Refused sends are not counted; a send that
+    # reached Bridge is counted even if it failed. 0 = no limit. Default: 30.
     max_sends_per_hour: int = Field(default=30, ge=0)
-    # PROTONMAIL_AUDIT_LOG: fil som granskningsloggen (audit.py) också skrivs
-    # till, en JSON-rad per skick och per skrivande IMAP-operation (tid,
-    # verktyg, åtgärd, mapp, UID:n, mottagaradresser, Message-ID, resultat —
-    # aldrig ämne, brödtext, bilagor eller lösenord). Raderna loggas alltid
-    # på INFO till stderr; med den här satt även till filen, som skapas med
-    # rättigheterna 0600 och aldrig skrivs genom en symlänk. Absolut sökväg
-    # (eller ~). Standard: ingen fil.
+    # PROTONMAIL_AUDIT_LOG: a file that the audit log (audit.py) is also written
+    # to, one JSON line per send and per writing IMAP operation (time, tool,
+    # action, mailbox, UIDs, recipient addresses, Message-ID, result — never
+    # subject, body, attachments or password). The lines are always logged at
+    # INFO to stderr; with this set also to the file, which is created with
+    # mode 0600 and never written through a symlink. Absolute path (or ~).
+    # Default: no file.
     audit_log: Path | None = None
 
-    # PROTONMAIL_LANGUAGE: språket i det klienten visar för människan —
-    # verktygens titlar och beskrivningar, parameterbeskrivningarna och
-    # promptarnas och resursernas titlar (i18n.py, katalogen i i18n_en.py).
-    # "sv" (standard) eller "en". Namnen på verktyg, parametrar och promptar
-    # ändras inte. Felmeddelanden, serverinstruktionerna och svaren är
-    # fortfarande på svenska.
+    # PROTONMAIL_LANGUAGE: the language of what the client shows the human —
+    # the tools' titles and descriptions, the parameter descriptions and the
+    # prompts' and resources' titles (i18n.py, the catalogue in i18n_en.py) —
+    # and of the server instructions, the prompts' text and error messages.
+    # "sv" (default) or "en". The names of tools, parameters and prompts never
+    # change. The tool responses and the errors in this file are still Swedish.
     language: Literal["sv", "en"] = "sv"
 
-    # --- Bevakning av nya mejl (imap_idle.py) ---
-    # PROTONMAIL_WATCH_ENABLED: bevaka mapparna med IMAP IDLE i egna
-    # anslutningar till Bridge (en per mapp, aldrig verktygens delade), så
-    # att check_new_emails och wait_for_new_email ser nya mejl direkt. Är den
-    # avstängd frågar verktygen Bridge i stället. Standard: true.
+    # --- Watching for new mail (imap_idle.py) ---
+    # PROTONMAIL_WATCH_ENABLED: watch the mailboxes with IMAP IDLE on separate
+    # connections to Bridge (one per mailbox, never the tools' shared one), so
+    # that check_new_emails and wait_for_new_email see new mail at once. When
+    # it is off the tools ask Bridge instead. Default: true.
     watch_enabled: bool = True
-    # PROTONMAIL_WATCH_MAILBOXES: kommaseparerade mappar att bevaka, högst
-    # MAX_WATCH_MAILBOXES (5). Standard: INBOX.
+    # PROTONMAIL_WATCH_MAILBOXES: comma-separated mailboxes to watch, at most
+    # MAX_WATCH_MAILBOXES (5). Default: INBOX.
     watch_mailboxes: str = "INBOX"
 
-    # --- HTTP-läget (protonmail-mcp --http, http_server.py) ---
-    # Bara för klienter som inte kan starta ett lokalt program (Perplexity),
-    # bakom Cloudflare Tunnel och Cloudflare Access. Utan --http används
-    # inget av detta; stdio är standard.
-    # PROTONMAIL_HTTP_TOKEN: API-nyckeln som varje anrop måste ha, som
-    # "Authorization: Bearer <nyckel>" eller "X-API-Key: <nyckel>". Krävs i
-    # HTTP-läget, minst 32 tecken; utan den startar servern inte.
+    # --- HTTP mode (protonmail-mcp --http, http_server.py) ---
+    # Only for clients that cannot start a local program (Perplexity), behind
+    # Cloudflare Tunnel and Cloudflare Access. Without --http none of this is
+    # used; stdio is the default.
+    # PROTONMAIL_HTTP_TOKEN: the API key every request must carry, as
+    # "Authorization: Bearer <key>" or "X-API-Key: <key>". Required in HTTP
+    # mode, at least 32 characters; without it the server does not start.
     http_token: SecretStr | None = None
-    # PROTONMAIL_HTTP_HOST: adressen servern lyssnar på. Standard: 127.0.0.1
-    # (bara den här datorn; Cloudflare Tunnel ansluter lokalt).
+    # PROTONMAIL_HTTP_HOST: the address the server listens on. Default: 127.0.0.1
+    # (this computer only; Cloudflare Tunnel connects locally).
     http_host: str = "127.0.0.1"
     # PROTONMAIL_HTTP_PORT: porten. Standard: 8765.
     http_port: int = Field(default=8765, ge=1, le=65535)
-    # PROTONMAIL_HTTP_ALLOWED_HOSTS: kommaseparerade publika värdnamn
-    # (protonmail-mcp.exempel.se) som Host-rubriken får ha utöver localhost.
-    # Andra värdnamn nekas (skydd mot DNS rebinding). Standard: inga.
+    # PROTONMAIL_HTTP_ALLOWED_HOSTS: comma-separated public host names
+    # (protonmail-mcp.example.com) that the Host header may have besides
+    # localhost. Other host names are refused (DNS rebinding protection). Default: none.
     http_allowed_hosts: str = ""
 
     model_config = SettingsConfigDict(
         env_prefix="PROTONMAIL_",
-        # Senare filer vinner: en .env i arbetskatalogen går före projektrotens
+        # Later files win: a .env in the working directory takes precedence over the project root's
         env_file=(PROJECT_ENV_FILE, ".env"),
-        # Annars skriver pydantic input_value={'password': ...} i felet,
-        # och lifespan loggar det till stderr (som Claude Desktop sparar).
+        # Otherwise pydantic writes input_value={'password': ...} in the error,
+        # and lifespan logs it to stderr (which Claude Desktop keeps).
         hide_input_in_errors=True,
     )
 
@@ -229,13 +229,13 @@ class Settings(BaseSettings):
     @field_validator("allowed_recipients", mode="after")
     @classmethod
     def _check_allowed_recipients(cls, value: str) -> str:
-        parse_allowed_recipients(value)  # ValueError för en felskriven post
+        parse_allowed_recipients(value)  # ValueError for a mistyped entry
         return value
 
     @field_validator("watch_mailboxes", mode="after")
     @classmethod
     def _check_watch_mailboxes(cls, value: str) -> str:
-        parse_watch_mailboxes(value)  # ValueError för en felskriven lista
+        parse_watch_mailboxes(value)  # ValueError for a mistyped list
         return value
 
     @property

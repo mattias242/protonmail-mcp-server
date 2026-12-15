@@ -1,20 +1,21 @@
-"""Konversationer (trådar) för ett mejl, byggda av Message-ID-kedjan.
+"""Conversations (threads) for an email, built from the Message-ID chain.
 
-Bridge saknar IMAP THREAD, så tråden byggs här: Message-ID, In-Reply-To och
-References för mejlet ger en uppsättning ID:n, och All Mail söks efter mejl
-som har ett av dem som Message-ID eller som refererar till något av dem.
-Nya mejl ger nya ID:n, och sökningen upprepas tills inget nytt hittas (med
-tak för antal rundor och antal mejl). All Mail används för att få med både
-mottagna och skickade mejl.
+Bridge lacks IMAP THREAD, so the thread is built here: the email's Message-ID,
+In-Reply-To and References give a set of IDs, and All Mail is searched for
+emails that have one of them as Message-ID or that refer to any of them. New
+emails give new IDs, and the search is repeated until nothing new is found
+(with caps on the number of rounds and emails). All Mail is used to include
+both received and sent emails.
 
-Verifierat live (läs-endast): HEADER Message-ID/In-Reply-To/References-sökning
-fungerar i All Mail och tar 3–8 s per SEARCH på ~32 000 mejl; en OR-kedja med
-flera ID:n tar ungefär lika lång tid som ett enda.
+Verified live (read-only): HEADER Message-ID/In-Reply-To/References search
+works in All Mail and takes 3–8 s per SEARCH on ~32,000 emails; an OR chain
+with several IDs takes about as long as a single one.
 
-References styrs av avsändaren och kan innehålla tusentals påhittade ID:n.
-Därför finns tak på antal ID:n som följs, antal SEARCH och total tid per
-anrop, och IMAP-låset hålls bara under en sökning åt gången (SELECT + SEARCH
-+ FETCH), så att andra verktygsanrop kan köras mellan sökningarna.
+References is controlled by the sender and can contain thousands of made-up
+IDs. Therefore there are caps on the number of IDs followed, the number of
+SEARCHes and the total time per call, and the IMAP lock is only held during
+one search at a time (SELECT + SEARCH + FETCH), so that other tool calls can
+run between the searches.
 """
 from __future__ import annotations
 
@@ -38,38 +39,38 @@ from .imap_client import (
 )
 
 ALL_MAIL = "All Mail"
-# Högst så många sökrundor (varje runda är 1+ SEARCH i All Mail, 3–8 s styck)
+# At most this many search rounds (each round is 1+ SEARCH in All Mail, 3–8 s each)
 _MAX_ROUNDS = 6
-# Så många ID:n per SEARCH; varje ID ger tre HEADER-nycklar i OR-kedjan
+# This many IDs per SEARCH; every ID gives three HEADER keys in the OR chain
 _IDS_PER_SEARCH = 20
-# Tak per anrop. En vanlig konversation behöver 1–5 SEARCH (startmejlets ID:n,
-# sedan de nya ID:na från träffarna); 10 SEARCH är 30–80 s i All Mail och
-# räcker för 200 ID:n, lika många som max_messages tillåter mejl.
+# Cap per call. An ordinary conversation needs 1–5 SEARCHes (the start email's IDs,
+# then the new IDs from the hits); 10 SEARCHes are 30–80 s in All Mail and are
+# enough for 200 IDs, as many as max_messages allows emails.
 _MAX_SEARCHES = 10
 _MAX_IDS = 200
-# Ingen ny SEARCH startas efter så här lång tid (varje SEARCH har dessutom
-# klientens egen timeout), så att ett anrop aldrig tar mer än ungefär en minut
+# No new SEARCH is started after this long (each SEARCH also has the client's
+# own timeout), so that a call never takes more than about a minute
 _TIME_BUDGET_S = 60.0
 _clock = time.monotonic
-# Så många av varje mejls ID:n (eget, In-Reply-To, roten och de närmaste i
-# References) söks före resten av References. Annars kan ett enda mejl med
-# tusentals påhittade ID:n förbruka hela budgeten innan de ID:n som de
-# riktiga mejlen i konversationen ger hinner sökas.
+# This many of each email's IDs (its own, In-Reply-To, the root and the nearest
+# in References) are searched before the rest of References. Otherwise a single
+# email with thousands of made-up IDs could use up the whole budget before the
+# IDs that the real emails in the conversation give are searched.
 _NEAREST_IDS = 10
 _MAX_LIMIT = 200
 _THREAD_FIELDS = "DATE FROM TO CC SUBJECT MESSAGE-ID IN-REPLY-TO REFERENCES"
 _EXTRA = ("cc", "in-reply-to", "references")
-# msg-id enligt RFC 5322: "<" id-left "@" id-right ">"; i praktiken allt utom
-# blanktecken, vinkelparenteser och citattecken (som skulle kräva escaping)
+# msg-id per RFC 5322: "<" id-left "@" id-right ">"; in practice anything except
+# whitespace, angle brackets and quotes (which would need escaping)
 _MSG_ID_RE = re.compile(r'<[^<>\s"\\]+>')
-# Bridge lägger Protons eget meddelande-ID i References. Det är inget
-# Message-ID och pekar bara på mejlet självt (kontrollerat live).
+# Bridge puts Proton's own message ID in References. It is not a Message-ID
+# and only points to the email itself (checked live).
 _PROTON_INTERNAL_SUFFIX = "@protonmail.internalid>"
 _MAX_ID_LENGTH = 998
 
 
 def _message_ids(*values: str | None) -> list[str]:
-    """Alla msg-id i värdena, i ordning och utan dubbletter."""
+    """Every msg-id in the values, in order and without duplicates."""
     ids: list[str] = []
     seen: set[str] = set()
     for value in values:
@@ -86,7 +87,7 @@ def _message_ids(*values: str | None) -> list[str]:
 
 
 def _thread_criteria(ids: list[str]) -> list[str]:
-    """SEARCH-kriterier: mejl med något av ID:na som Message-ID, In-Reply-To eller References."""
+    """SEARCH criteria: emails with any of the IDs as Message-ID, In-Reply-To or References."""
     keys: list[list[str]] = []
     for msg_id in ids:
         quoted = _imap_quoted(msg_id, "Message-ID")
@@ -101,22 +102,22 @@ def _thread_criteria(ids: list[str]) -> list[str]:
 
 
 def _ids_of(meta: dict[str, Any]) -> list[str]:
-    """Mejlets ID:n, de närmaste först: eget, In-Reply-To, roten, sedan References bakifrån.
+    """The email's IDs, the nearest first: its own, In-Reply-To, the root, then References from the end.
 
-    När taket för antal ID:n nås är det de avlägsnaste (och avsändarens
-    eventuella skräp mitt i References) som inte söks.
+    When the cap on the number of IDs is reached, it is the most distant ones
+    (and any junk the sender put in the middle of References) that are not searched.
     """
     refs = _message_ids(meta.get("references"))
     return _message_ids(meta["message_id"], meta.get("in_reply_to"), *refs[:1], *refs[:0:-1])
 
 
 def _belongs(meta: dict[str, Any], known) -> bool:
-    """Exakt kontroll: servern söker delsträngar, så "<a@x>" träffar även "<ba@x>"."""
+    """Exact check: the server searches substrings, so "<a@x>" also matches "<ba@x>"."""
     return any(msg_id in known for msg_id in _ids_of(meta))
 
 
 def _date_key(meta: dict[str, Any]) -> tuple[int, float, int]:
-    """Sorteringsnyckel: datum (UTC), mejl utan tolkbart datum sist, sedan UID."""
+    """Sort key: date (UTC), emails without a parseable date last, then UID."""
     uid = int(meta["uid"]) if meta["uid"].isdigit() else 0
     try:
         when = parsedate_to_datetime(meta["date"])
@@ -166,10 +167,10 @@ async def _read_start(imap, uid: str, mailbox: str) -> dict[str, Any]:
 
 @_serialized
 async def _search_step(imap, ids: list[str]) -> list[dict[str, Any]]:
-    """En SEARCH i All Mail och metadata för träffarna, under låset.
+    """One SEARCH in All Mail and metadata for the hits, under the lock.
 
-    All Mail väljs om varje gång: mellan stegen kan andra anrop ha valt en
-    annan mapp, och sekvensnumren gäller bara inom samma steg.
+    All Mail is selected again every time: between the steps other calls may
+    have selected another mailbox, and the sequence numbers only hold within one step.
     """
     await imap._ensure_connected()
     await imap._select(ALL_MAIL)
@@ -178,17 +179,17 @@ async def _search_step(imap, ids: list[str]) -> list[dict[str, Any]]:
 
 
 async def get_thread(imap, uid: str, mailbox: str, max_messages: int = 50) -> dict[str, Any]:
-    """Hämtar konversationen som mejlet uid i mailbox ingår i, sorterad på datum.
+    """Fetch the conversation that the email uid in mailbox belongs to, sorted by date.
 
-    Returnerar dict med mailbox, messages (metadata: uid, mailbox, from, to,
-    cc, subject, date, message_id, in_reply_to, flags; äldst först), total
-    (antal hittade mejl), complete och note. Varje mejls uid gäller i dess
-    eget mailbox-fält: All Mail, utom när startmejlet saknar Message-ID —
-    då returneras bara startmejlet, med uid och mailbox som det angavs.
-    Med fler än max_messages träffar returneras startmejlet och de senaste.
+    Returns a dict with mailbox, messages (metadata: uid, mailbox, from, to,
+    cc, subject, date, message_id, in_reply_to, flags; oldest first), total
+    (number of emails found), complete and note. Each email's uid applies in its
+    own mailbox field: All Mail, except when the start email lacks a Message-ID —
+    then only the start email is returned, with uid and mailbox as given.
+    With more than max_messages hits, the start email and the latest are returned.
 
-    Låset tas per steg (startmejlet, sedan en SEARCH i taget), inte för
-    hela anropet; se taken _MAX_IDS, _MAX_SEARCHES och _TIME_BUDGET_S.
+    The lock is taken per step (the start email, then one SEARCH at a time), not
+    for the whole call; see the caps _MAX_IDS, _MAX_SEARCHES and _TIME_BUDGET_S.
     """
     safe_uid = _validate_uid(uid)
     _quote_mailbox(mailbox)
@@ -215,10 +216,10 @@ async def get_thread(imap, uid: str, mailbox: str, max_messages: int = 50) -> di
         }
 
     deadline = _clock() + _TIME_BUDGET_S
-    # ID → (nivå, runda, ordning): nivå 0 för de närmaste ID:na i varje mejl,
-    # 1 för resten av References; runda = hur många led från startmejlet
+    # ID → (level, round, order): level 0 for the nearest IDs in each email,
+    # 1 for the rest of References; round = how many steps from the start email
     known: dict[str, tuple[int, int, int]] = {}
-    # Fler ID:n än _MAX_IDS från ett mejl kan aldrig sökas; de räknas bara
+    # More IDs than _MAX_IDS from one email can never be searched; they are only counted
     dropped: set[str] = set()
 
     def learn(meta: dict[str, Any], round_no: int) -> None:
@@ -254,7 +255,7 @@ async def get_thread(imap, uid: str, mailbox: str, max_messages: int = 50) -> di
             if meta["uid"] in found or not _belongs(meta, known.keys()):
                 continue
             found[meta["uid"]] = meta
-            # Mejlet hittades via det ID i det som ligger närmast startmejlet
+            # The email was found via the ID in the one nearest the start email
             via = min(known[msg_id][1] for msg_id in _ids_of(meta) if msg_id in known)
             learn(meta, via + 1)
     unsearched = len(known) - len(searched) + len(dropped - known.keys())

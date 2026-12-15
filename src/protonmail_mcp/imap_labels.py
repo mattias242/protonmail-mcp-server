@@ -1,13 +1,13 @@
-"""Etiketter och stjärnmärkning i Proton via Bridge.
+"""Labels and stars in Proton via Bridge.
 
-Bridge-semantik (se rapport-proton.md, "Sammanfattning: Bridge-semantik"):
-- UID COPY till Labels/X lägger till etiketten; mejlet ligger kvar i sin mapp.
-- UID EXPUNGE i Labels/X tar bara bort etiketten, inget annat.
-- \\Flagged är samma sak som Starred, globalt i alla vyer.
-- UID:n gäller per vy: mejlet har ett UID i INBOX och ett annat i Labels/X.
+Bridge semantics (see "Bridge facts" in CLAUDE.md):
+- UID COPY to Labels/X adds the label; the email stays in its folder.
+- UID EXPUNGE in Labels/X only removes the label, nothing else.
+- \\Flagged is the same as Starred, globally in every view.
+- UIDs are per view: the email has one UID in INBOX and another in Labels/X.
 
-Funktionerna är modulnivåfunktioner med IMAPClient som första argument och
-körs under klientens lås (_serialized), som IMAPClient:s egna metoder.
+The functions are module-level functions with the IMAPClient as their first
+argument and run under the client's lock (_serialized), like IMAPClient's own methods.
 """
 import logging
 import re
@@ -53,29 +53,30 @@ logger = logging.getLogger(__name__)
 
 LABEL_PREFIX = "Labels/"
 STARRED = "Starred"
-# Systemmappar (och behållarna Folders/Labels) som inte är etiketter
+# System mailboxes (and the containers Folders/Labels) that are not labels
 _NOT_LABELS = ("inbox", "archive", "sent", "spam", "trash", "drafts", "all mail", "folders", "labels")
-# Mejlets identitet i en vy. X-Pm-Internal-Id är Protons eget mejl-id, som Bridge
-# sätter på alla mejl: samma i alla vyer för samma Proton-mejl, olika för olika
-# mejl (verifierat live). Ett mejl till sig själv är ETT Proton-mejl med både
-# Inbox och Sent, alltså samma id i INBOX och Sent. Message-ID, tid och storlek
-# räcker INTE: live finns två olika mejl i Trash med samma tre värden. De används
-# bara som reserv när rubriken saknas, och då räknas flera träffar som tvetydiga.
+# The email's identity in a view. X-Pm-Internal-Id is Proton's own email id, which
+# Bridge sets on every email: the same in every view for the same Proton email,
+# different for different emails (verified live). An email to yourself is ONE
+# Proton email with both Inbox and Sent, so the same id in INBOX and Sent.
+# Message-ID, time and size are NOT enough: live there are two different emails in
+# Trash with the same three values. They are only used as a fallback when the
+# header is missing, and then several hits count as ambiguous.
 _IDENTITY_ITEMS = "(UID INTERNALDATE RFC822.SIZE BODY.PEEK[HEADER.FIELDS (MESSAGE-ID X-PM-INTERNAL-ID)])"
 _INTERNAL_ID_HEADER = "X-Pm-Internal-Id"
-# Protons id:n är base64url (88 tecken live); allt annat litar vi inte på
+# Proton's ids are base64url (88 characters live); we trust nothing else
 _INTERNAL_ID_RE = re.compile(r"[A-Za-z0-9+/=_-]{1,200}")
 _INTERNALDATE_RE = re.compile(r'INTERNALDATE\s+"([^"]*)"', re.IGNORECASE)
 _SIZE_RE = re.compile(r'RFC822\.SIZE\s+(\d+)', re.IGNORECASE)
-# Så många Message-ID per SEARCH (OR-kedja); Bridge går igenom hela vyn per sökning
+# This many Message-IDs per SEARCH (OR chain); Bridge goes through the whole view per search
 _SEARCH_GROUP = 20
 
 
 def label_mailbox(label: str) -> str:
-    """Gör ett etikettnamn ("X" eller "Labels/X") till vynamnet "Labels/X".
+    """Turn a label name ("X" or "Labels/X") into the view name "Labels/X".
 
-    Kastar ValueError för Starred (stjärnmärkning, inte etikett), mappar
-    (Folders/…), systemmappar, tomma namn och underetiketter.
+    Raises ValueError for Starred (a star, not a label), folders (Folders/…),
+    system mailboxes, empty names and sublabels.
     """
     name = label.strip()
     key = name.casefold()
@@ -116,15 +117,15 @@ def label_mailbox(label: str) -> str:
 
 
 async def _require_label(imap: IMAPClient, label: str) -> str:
-    """Kontrollerar med LIST att etiketten finns och returnerar dess exakta namn.
+    """Check with LIST that the label exists and return its exact name.
 
-    Bridge jämför namn exakt, men för en människa är "faktura" och "Faktura"
-    samma etikett. Finns ingen exakt träff men precis en etikett med samma
-    namn utan hänsyn till versaler används den — att i stället hänvisa till
-    create_folder skulle skapa en nästan-dubblett. Flera sådana ger fel som
-    räknar upp dem. Finns ingen alls: ValueError med hänvisning till create_folder.
+    Bridge compares names exactly, but to a human "faktura" and "Faktura" are
+    the same label. If there is no exact hit but exactly one label with the same
+    name ignoring case, it is used — pointing to create_folder instead would
+    create a near-duplicate. Several such give an error that lists them. If
+    there is none at all: ValueError pointing to create_folder.
     """
-    # "*" och "%" i namnet är jokertecken i LIST: bara exakt samma namn räknas
+    # "*" and "%" in the name are wildcards in LIST: only exactly the same name counts
     if any(name == label for _, name in await imap._list(_quote_mailbox(label))):
         return label
     key = label.casefold()
@@ -150,13 +151,13 @@ async def _require_label(imap: IMAPClient, label: str) -> str:
 
 
 def _usable_message_id(value: str | None) -> str | None:
-    """Message-ID att söka på, eller None.
+    """The Message-ID to search for, or None.
 
-    Rubriken styrs av avsändaren och kan vara vikt mitt i eller ha en
-    kommentar ("<a@x>\\r\\n (kommentar)"); då tas msg-id:t ut som i
-    get_thread. Saknas vinkelparenteser används värdet om det är ett enda
-    ord utan kontrolltecken. Annars None, så att UID:t får ett eget fel i
-    stället för att hela massanropet avvisas.
+    The header is controlled by the sender and can be folded in the middle or
+    have a comment ("<a@x>\\r\\n (comment)"); then the msg-id is extracted as in
+    get_thread. Without angle brackets the value is used if it is a single word
+    without control characters. Otherwise None, so that the UID gets an error of
+    its own instead of the whole bulk call being rejected.
     """
     text = (value or "").strip()
     m = _MSG_ID_RE.search(text)
@@ -172,10 +173,10 @@ def _usable_message_id(value: str | None) -> str | None:
 
 
 def _parse_identities(lines: list) -> dict[str, dict[str, Any]]:
-    """UID → {"message_id", "internal_id", "date", "size"} ur ett FETCH-svar med _IDENTITY_ITEMS.
+    """UID → {"message_id", "internal_id", "date", "size"} from a FETCH response with _IDENTITY_ITEMS.
 
-    UID och övriga fält kan stå både före och efter header-literalen (Bridge
-    lägger UID efter vid UID FETCH), och svaren kan komma i valfri ordning.
+    The UID and other fields can come both before and after the header literal
+    (Bridge puts UID after it on UID FETCH), and the responses can come in any order.
     """
     out: dict[str, dict[str, Any]] = {}
     i = 0
@@ -204,14 +205,14 @@ def _parse_identities(lines: list) -> dict[str, dict[str, Any]]:
             continue
         date_m = _INTERNALDATE_RE.search(meta)
         size_m = _SIZE_RE.search(meta)
-        # Som get_thread: UTF-8, annars latin-1 — aldrig surrogattecken som
-        # skulle få aioimaplib att kasta mitt i SEARCH-kommandot
+        # Like get_thread: UTF-8, otherwise latin-1 — never surrogates, which
+        # would make aioimaplib raise in the middle of the SEARCH command
         headers = HeaderParser().parsestr(_decode_header_bytes(raw)) if raw else None
         message_id = headers.get("message-id") if headers is not None else None
         internal_ids = (headers.get_all(_INTERNAL_ID_HEADER) or []) if headers is not None else []
         out[uid_m.group(1)] = {
             "message_id": _usable_message_id(str(message_id)) if message_id else None,
-            # Bara ett enda, välformat värde räknas; annars reservvägen
+            # Only a single, well-formed value counts; otherwise the fallback path
             "internal_id": _usable_internal_id(internal_ids),
             "date": date_m.group(1) if date_m else None,
             "size": size_m.group(1) if size_m else None,
@@ -227,7 +228,7 @@ def _usable_internal_id(values: list) -> str | None:
 
 
 def searchable(info: dict) -> bool:
-    """Om mejlet går att leta upp i en annan vy (via X-Pm-Internal-Id eller Message-ID)."""
+    """Whether the email can be looked up in another view (via X-Pm-Internal-Id or Message-ID)."""
     return bool(info.get("internal_id") or info.get("message_id"))
 
 
@@ -237,8 +238,8 @@ async def _fetch_identities_by_uid(imap: IMAPClient, mailbox: str, uids: list[st
     return _parse_identities(resp.lines)
 
 
-# Felet från _find_in_label när mejlet inte finns i vyn, och när det inte går
-# att avgöra vilket av flera likadana mejl det är
+# The error from _find_in_label when the email is not in the view, and when it
+# cannot be decided which of several identical emails it is
 NOT_IN_VIEW = "har inte etiketten"
 AMBIGUOUS = "flera mejl"
 
@@ -250,11 +251,11 @@ def _search_term(info: dict) -> str:
 
 
 def _same_mail(info: dict, candidates: dict[str, dict]) -> tuple[list[str], bool]:
-    """(UID:n i vyn som är samma mejl som info, om svaret är säkert).
+    """(UIDs in the view that are the same email as info, if the answer is certain).
 
-    Med X-Pm-Internal-Id: exakt samma id. Ett mejl i vyn som saknar id men
-    har samma Message-ID, tid och storlek gör svaret osäkert. Utan id:
-    Message-ID, tid och storlek — mer än en träff är tvetydigt.
+    With X-Pm-Internal-Id: exactly the same id. An email in the view that lacks
+    an id but has the same Message-ID, time and size makes the answer uncertain.
+    Without an id: Message-ID, time and size — more than one hit is ambiguous.
     """
     def legacy(cand: dict) -> bool:
         return (
@@ -273,13 +274,13 @@ def _same_mail(info: dict, candidates: dict[str, dict]) -> tuple[list[str], bool
 async def _find_in_label(
     imap: IMAPClient, label: str, sources: dict[str, dict]
 ) -> tuple[dict[str, str], dict[str, str]]:
-    """Hittar varje källmejls UID i etikettens vy (som måste vara vald).
+    """Find every source email's UID in the label's view (which must be selected).
 
-    Söker med SEARCH HEADER X-Pm-Internal-Id, eller HEADER Message-ID när
-    id:t saknas (Bridge matchar båda som delsträng), och jämför sedan exakt
-    (_same_mail). Returnerar (käll-UID → etikett-UID, käll-UID → fel); felet
-    innehåller NOT_IN_VIEW när mejlet inte finns i vyn och AMBIGUOUS när det
-    inte går att avgöra vilket av flera mejl det är.
+    Searches with SEARCH HEADER X-Pm-Internal-Id, or HEADER Message-ID when the
+    id is missing (Bridge matches both as substrings), and then compares exactly
+    (_same_mail). Returns (source UID → label UID, source UID → error); the error
+    contains NOT_IN_VIEW when the email is not in the view and AMBIGUOUS when it
+    cannot be decided which of several emails it is.
     """
     terms = sorted({_search_term(info) for info in sources.values() if searchable(info)})
     seqnums: set[str] = set()
@@ -314,17 +315,17 @@ async def _find_in_label(
 
 
 def internal_id_of(values: list) -> str | None:
-    """Protons mejl-id ur rubrikvärdena för X-Pm-Internal-Id, eller None (saknas, flera, felformat)."""
+    """Proton's email id from the header values for X-Pm-Internal-Id, or None (missing, several, malformed)."""
     return _usable_internal_id(values)
 
 
 @_serialized
 async def has_internal_id(imap: IMAPClient, mailbox: str, internal_id: str) -> bool:
-    """Om Proton-mejlet med X-Pm-Internal-Id internal_id syns i mailbox.
+    """Whether the Proton email with X-Pm-Internal-Id internal_id is visible in mailbox.
 
-    Bara läsning: SELECT, SEARCH HEADER X-Pm-Internal-Id och FETCH med
-    BODY.PEEK, och exakt jämförelse av id:t (SEARCH är delsträngsmatchning).
-    ValueError om id:t är ogiltigt eller Bridge nekar.
+    Read-only: SELECT, SEARCH HEADER X-Pm-Internal-Id and FETCH with BODY.PEEK,
+    and an exact comparison of the id (SEARCH is a substring match).
+    ValueError if the id is invalid or Bridge refuses.
     """
     if _usable_internal_id([internal_id]) is None:
         raise ValueError(i18n.t(
@@ -342,12 +343,12 @@ async def has_internal_id(imap: IMAPClient, mailbox: str, internal_id: str) -> b
 async def _expunge_in_label(
     imap: IMAPClient, label: str, label_uids: list[str]
 ) -> tuple[list[str], dict[str, str]]:
-    """Tar bort etiketten: UID STORE \\Deleted + UID EXPUNGE på just de UID:na i etikettens vy.
+    """Remove the label: UID STORE \\Deleted + UID EXPUNGE on exactly those UIDs in the label's view.
 
-    Returnerar (etikett-UID:n som är klara, etikett-UID → fel). Nekar Bridge
-    EXPUNGE kan den ha hunnit ta bort etiketten från en del av mejlen; de
-    UID:n som inte längre finns i vyn räknas då som klara, som för move och
-    delete. Aldrig EXPUNGE utan UID.
+    Returns (label UIDs that are done, label UID → error). If Bridge refuses
+    EXPUNGE it may have removed the label from some of the emails; the UIDs that
+    are no longer in the view then count as done, as for move and delete.
+    Never EXPUNGE without a UID.
     """
     ordered = sorted(set(label_uids), key=int)
     uids = uid_set(ordered)
@@ -362,7 +363,7 @@ async def _expunge_in_label(
     done, failed = await _split_after_failure(imap, label, ordered, error)
     left = [f["uid"] for f in failed]
     if left:
-        # Lämna inte \Deleted kvar: nästa EXPUNGE i vyn skulle annars ta bort etiketten
+        # Do not leave \Deleted behind: the next EXPUNGE in the view would otherwise remove the label
         await imap._uid("store", uid_set(left), "-FLAGS", r"(\Deleted)")
     return done, {f["uid"]: f["error"] for f in failed}
 
@@ -370,7 +371,7 @@ async def _expunge_in_label(
 @_serialized
 @policy.write_operation("add_label")
 async def add_label(imap: IMAPClient, mailbox: str, uids: list[str], label: str) -> BulkResult:
-    """Lägger till etiketten på mejlen med UID COPY; mejlen ligger kvar i mailbox."""
+    """Add the label to the emails with UID COPY; the emails stay in mailbox."""
     uids = validate_uids(uids)
     target = label_mailbox(label)
     _quote_mailbox(mailbox)
@@ -401,12 +402,12 @@ async def add_label(imap: IMAPClient, mailbox: str, uids: list[str], label: str)
 @_serialized
 @policy.write_operation("remove_label", destructive=True)
 async def remove_label(imap: IMAPClient, mailbox: str, uids: list[str], label: str) -> BulkResult:
-    """Tar bort etiketten från mejlen utan att flytta eller radera dem.
+    """Remove the label from the emails without moving or deleting them.
 
-    Mejlets UID i etikettens vy hittas via X-Pm-Internal-Id, eller Message-ID
-    om id:t saknas (UID:n gäller per vy);
-    där görs UID STORE \\Deleted + UID EXPUNGE på just de UID:na, vilket hos
-    Bridge bara tar bort etiketten. Är mailbox etiketten själv används UID:na direkt.
+    The email's UID in the label's view is found via X-Pm-Internal-Id, or
+    Message-ID if the id is missing (UIDs are per view); there UID STORE
+    \\Deleted + UID EXPUNGE is done on exactly those UIDs, which in Bridge only
+    removes the label. If mailbox is the label itself, the UIDs are used directly.
     """
     uids = validate_uids(uids)
     target = label_mailbox(label)
@@ -452,7 +453,7 @@ async def remove_label(imap: IMAPClient, mailbox: str, uids: list[str], label: s
 
 
 async def _without_flag(imap: IMAPClient, uids: list[str]) -> list[str]:
-    """De av uids i Starred (som är vald) som inte har \\Flagged."""
+    """Those of uids in Starred (which is selected) that do not have \\Flagged."""
     resp = await imap._uid("fetch", uid_set(sorted(set(uids), key=int)), "(UID FLAGS)")
     _require_ok(resp, i18n.t('Hämtningen av flaggorna i {STARRED}', STARRED=STARRED))
     unflagged: set[str] = set()
@@ -472,20 +473,21 @@ def _starred_note(detail: str) -> str:
 
 
 async def _leave_starred_view(imap: IMAPClient, mailbox: str, uids: list[str]) -> str | None:
-    """Tar bort avmarkerade mejl ur Starred-vyn (UID EXPUNGE på just deras UID:n där).
+    """Remove unflagged emails from the Starred view (UID EXPUNGE on exactly their UIDs there).
 
-    -FLAGS \\Flagged tar bort stjärnan i Proton direkt (Bridge anropar
-    UnlabelMessages med Starred), men Bridges Starred-vy uppdateras först när
-    Bridge hämtar händelserna från Proton, var 20:e–40:e sekund
-    (internal/user/user.go: EventPeriod + EventJitter). Till dess ligger mejlet
-    kvar i Starred utan \\Flagged. EXPUNGE i Starred tar bara bort Starred,
-    som för en etikett — men det tar bort stjärnan i Proton. Därför tas bara
-    UID:n i Starred bort som är samma Proton-mejl (_find_in_label,
-    X-Pm-Internal-Id) och som saknar \\Flagged: en tvilling med samma
-    Message-ID, tid och storlek som har kvar stjärnan rörs inte. Bästa försök: stjärnan är redan borta, så ett fel här — även en timeout
-    eller en bruten anslutning — loggas och returneras som en förklaring till
-    svaret ("note"), aldrig som ett fel för hela anropet. Efter timeout eller
-    avbrott kastas anslutningen. None när allt gick.
+    -FLAGS \\Flagged removes the star in Proton at once (Bridge calls
+    UnlabelMessages with Starred), but Bridge's Starred view is only updated when
+    Bridge fetches the events from Proton, every 20–40 seconds
+    (internal/user/user.go: EventPeriod + EventJitter). Until then the email stays
+    in Starred without \\Flagged. EXPUNGE in Starred only removes Starred, as for
+    a label — but it removes the star in Proton. Therefore only the UIDs in
+    Starred are removed that are the same Proton email (_find_in_label,
+    X-Pm-Internal-Id) and that lack \\Flagged: a twin with the same Message-ID,
+    time and size that still has its star is not touched. Best effort: the star
+    is already gone, so an error here — also a timeout or a broken connection —
+    is logged and returned as an explanation for the answer ("note"), never as an
+    error for the whole call. After a timeout or interruption the connection is
+    discarded. None when everything worked.
     """
     try:
         if _mailbox_key(mailbox) == "starred":
@@ -517,10 +519,11 @@ async def _leave_starred_view(imap: IMAPClient, mailbox: str, uids: list[str]) -
 @_serialized
 @policy.write_operation("set_starred")
 async def set_starred(imap: IMAPClient, mailbox: str, uids: list[str], starred: bool) -> BulkResult:
-    """Stjärnmärker (\\Flagged) eller avmarkerar mejlen; gäller i alla vyer hos Proton.
+    """Star (\\Flagged) or unstar the emails; applies in every view in Proton.
 
-    Vid avmarkering tas mejlen också bort ur Starred-vyn, som annars visar dem
-    tills Bridge hämtat nästa händelse från Proton (se _leave_starred_view).
+    On unstarring, the emails are also removed from the Starred view, which
+    otherwise shows them until Bridge has fetched the next event from Proton
+    (see _leave_starred_view).
     """
     what = "Stjärnmärkningen" if starred else "Borttagningen av stjärnmärkningen"
     res = await store_flags(imap, mailbox, uids, r"(\Flagged)", starred, what)

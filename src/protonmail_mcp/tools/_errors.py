@@ -1,13 +1,13 @@
-"""Gemensam felhantering för alla verktyg.
+"""Shared error handling for all tools.
 
-Verktygen kastar interna undantag (ValueError med svensk text, men också
-ConnectionError, timeouts, aioimaplib- och aiosmtplib-fel). Utan omslutning
-når modellen texten "Error executing tool x: <str(exc)>", som för
-anslutningsfel ofta är tom eller engelsk ("[Errno 61] Connect call failed").
-Här görs undantagen om till fel på svenska som säger vad modellen eller
-användaren kan göra. Stackspår skickas aldrig till klienten; oväntade fel
-loggas med stackspår till stderr (stdout är MCP-protokollet). Lösenordet
-tas bort ur allt som returneras eller loggas.
+The tools raise internal exceptions (ValueError with a Swedish text, but also
+ConnectionError, timeouts, aioimaplib and aiosmtplib errors). Without wrapping,
+the model gets the text "Error executing tool x: <str(exc)>", which for
+connection errors is often empty or cryptic ("[Errno 61] Connect call failed").
+Here the exceptions are turned into errors that say what the model or the user
+can do. Stack traces are never sent to the client; unexpected errors are
+logged with a stack trace to stderr (stdout is the MCP protocol). The password
+is removed from everything that is returned or logged.
 """
 import functools
 import logging
@@ -30,10 +30,10 @@ logger = logging.getLogger(__name__)
 _MAX_DETAIL_CHARS = 300
 
 _CONNECTION_ERRORS: tuple[type[BaseException], ...] = (
-    ConnectionError,  # även aiosmtplib.SMTPConnectError och SMTPServerDisconnected
-    TimeoutError,  # även aiosmtplib.SMTPTimeoutError
+    ConnectionError,  # also aiosmtplib.SMTPConnectError and SMTPServerDisconnected
+    TimeoutError,  # also aiosmtplib.SMTPTimeoutError
     aioimaplib.AioImapException,  # Abort, CommandTimeout, IncompleteRead …
-    socket.gaierror,  # värdnamnet går inte att slå upp
+    socket.gaierror,  # the host name cannot be resolved
 )
 
 _UNREACHABLE_PREFIX = "Kan inte nå ProtonMail Bridge"
@@ -57,15 +57,15 @@ _AUTH = (
 def _password() -> str:
     try:
         password = config.get_settings().password
-    except Exception:  # ingen konfiguration (t.ex. i tester): inget att dölja
+    except Exception:  # no configuration (e.g. in tests): nothing to hide
         return ""
     return password if isinstance(password, str) else ""
 
 
 def _password_forms(password: str) -> list[str]:
-    """Formerna som lösenordet kan stå i en feltext, längsta först: som det
-    är, URL-kodat (t.ex. i en URL med inloggning) och med blankstegen
-    hopslagna (som _detail och _smtp_reply gör)."""
+    """The forms the password can take in an error text, longest first: as it
+    is, URL-encoded (e.g. in a URL with credentials) and with the whitespace
+    collapsed (as _detail and _smtp_reply do)."""
     forms = {
         password,
         quote(password, safe=""),
@@ -86,14 +86,14 @@ def _scrub(text: str) -> str:
 
 
 def _one_line(text: str) -> str:
-    """Texten på en rad, maskerad både före och efter att blankstegen slagits ihop."""
+    """The text on one line, masked both before and after the whitespace is collapsed."""
     return _scrub(" ".join(_scrub(text).split()))
 
 
 def _detail(exc: BaseException) -> str:
-    """Undantagets text på en rad, eller typnamnet om texten är tom.
+    """The exception's text on one line, or the type name if the text is empty.
 
-    Lösenordet maskeras före kapningen, så att ingen början av det blir kvar.
+    The password is masked before truncation, so that no beginning of it remains.
     """
     text = _one_line(str(exc)) or type(exc).__name__
     if len(text) > _MAX_DETAIL_CHARS:
@@ -132,10 +132,10 @@ def _unexpected(exc: BaseException, tool_name: str) -> str:
 
 
 def describe_error(exc: BaseException, *, tool_name: str, open_world: bool) -> str:
-    """Felmeddelandet som modellen får för ett undantag från ett verktyg.
+    """The error message the model gets for an exception from a tool.
 
-    open_world: verktyget skickar mejl; vid avbrott vet vi då inte om mejlet
-    hann iväg, och det ska sägas.
+    open_world: the tool sends email; on an interruption we then do not know
+    whether the email got away, and that must be said.
     """
     if isinstance(exc, ToolError):
         return _scrub(str(exc))
@@ -164,7 +164,7 @@ def describe_error(exc: BaseException, *, tool_name: str, open_world: bool) -> s
         detail = _detail(exc)
         advice = i18n.t(_UNREACHABLE_ADVICE)
         if detail.startswith(i18n.t(_UNREACHABLE_PREFIX)):
-            # imap_client har redan formulerat det (med värd och port), på samma språk
+            # imap_client has already worded it (with host and port), in the same language
             text = f"{detail}. {advice}"
         else:
             text = i18n.t(
@@ -177,7 +177,7 @@ def describe_error(exc: BaseException, *, tool_name: str, open_world: bool) -> s
             text += i18n.t(_MAYBE_SENT)
         return _scrub(text)
     if isinstance(exc, ValueError) and not isinstance(exc, UnicodeError):
-        # Verktygens egna fel: redan formulerade på svenska för modellen
+        # The tools' own errors: already worded for the model
         return _scrub(str(exc))
     return _unexpected(exc, tool_name)
 
@@ -185,11 +185,11 @@ def describe_error(exc: BaseException, *, tool_name: str, open_world: bool) -> s
 def with_error_messages(
     fn: Callable[..., Awaitable[Any]], tool_name: str, *, open_world: bool
 ) -> Callable[..., Awaitable[Any]]:
-    """Omslut ett verktyg så att undantag blir ToolError med describe_error-text.
+    """Wrap a tool so that exceptions become ToolError with the describe_error text.
 
-    Signatur, docstring och annoteringar behålls (functools.wraps), så att
-    SDK:n bygger samma schema som för den omslutna funktionen.
-    CancelledError (BaseException) släpps igenom orörd.
+    Signature, docstring and annotations are kept (functools.wraps), so that
+    the SDK builds the same schema as for the wrapped function.
+    CancelledError (BaseException) is passed through untouched.
     """
 
     @functools.wraps(fn)

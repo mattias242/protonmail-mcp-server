@@ -1,8 +1,8 @@
-"""Utkast som säkert arbetsflöde: Claude skriver, människan granskar och skickar.
+"""Drafts as a safe workflow: Claude writes, the human reviews and sends.
 
-Utkasten läggs i Drafts med IMAP APPEND. Bridge gör dem till riktiga utkast i
-Proton, där de kan läsas, ändras och skickas. Befintliga utkast listas med
-list_emails(mailbox="Drafts") och läses med get_email(uid, mailbox="Drafts").
+The drafts are put in Drafts with IMAP APPEND. Bridge makes them real drafts
+in Proton, where they can be read, changed and sent. Existing drafts are
+listed with list_emails(mailbox="Drafts") and read with get_email(uid, mailbox="Drafts").
 """
 import email
 import email.policy
@@ -33,7 +33,7 @@ from .reply import _MSGID_RE, _forward_parts, _msg_ids, _parse_original, build_f
 logger = logging.getLogger(__name__)
 
 DRAFTS = imap_drafts.DRAFTS
-# Bridge visar Proton-ID:n som <id@protonmail.internalid> (pkg/message/build.go)
+# Bridge shows Proton IDs as <id@protonmail.internalid> (pkg/message/build.go)
 _INTERNAL_ID_DOMAIN = "protonmail.internalid"
 
 
@@ -58,11 +58,11 @@ def _build_draft(
     attachments: Sequence[Message] | None = None,
     inline_parts: Sequence[Message] | None = None,
 ) -> EmailMessage:
-    """Bygg utkastet med samma validering och byggare som send_email.
+    """Build the draft with the same validation and builder as send_email.
 
-    Skillnaden mot ett skickat mejl är att Bcc sparas som header: utkastet
-    ska visa de hemliga mottagarna vid granskningen, och send_draft läser dem
-    därifrån (och tar bort headern ur det som skickas).
+    The difference from a sent email is that Bcc is kept as a header: the
+    draft should show the hidden recipients at review, and send_draft reads
+    them from there (and removes the header from what is sent).
     """
     _validate_subject(subject)
     to_list, cc_list, bcc_list = _recipient_lists(to, cc, bcc)
@@ -235,7 +235,7 @@ async def create_forward_draft(
 
 
 def _own_internal_ids(msg: Message) -> set[str]:
-    """Utkastets eget Proton-id (X-Pm-Internal-Id), som Bridge sätter."""
+    """The draft's own Proton id (X-Pm-Internal-Id), which Bridge sets."""
     return {
         str(value).strip()
         for key, value in msg.raw_items()
@@ -244,17 +244,17 @@ def _own_internal_ids(msg: Message) -> set[str]:
 
 
 def _internal_ref_id(ref: str) -> str | None:
-    """Proton-id:t i en referens <id@protonmail.internalid>, annars None.
+    """The Proton id in a reference <id@protonmail.internalid>, otherwise None.
 
-    Id:t jämförs exakt (Proton-id:n är base64 och skiftlägeskänsliga).
+    The id is compared exactly (Proton ids are base64 and case-sensitive).
     """
     local, _, domain = ref.strip("<>").rpartition("@")
     return local if domain.lower() == _INTERNAL_ID_DOMAIN else None
 
 
 def _part_name(part: Message) -> str:
-    """Bilagans namn för svaret: avkodat och rensat från osynliga tecken och
-    bidi-styrtecken (som i get_email), annars MIME-typen. Själva bilagan ändras inte."""
+    """The attachment's name for the answer: decoded and cleaned of invisible
+    characters and bidi controls (as in get_email), otherwise the MIME type. The attachment itself is not changed."""
     try:
         name = clean_text(decode_header_value(part.get_filename()))
     except Exception:
@@ -263,18 +263,18 @@ def _part_name(part: Message) -> str:
 
 
 def _kept_from_old(old_raw: bytes, body_html: str | None) -> tuple[dict[str, Any], dict[str, list[str]]]:
-    """Det som update_draft för över från det gamla utkastet till det nya.
+    """What update_draft carries over from the old draft to the new one.
 
-    Returnerar (argument till _build_draft, sammanfattning för svaret):
-    - In-Reply-To och References, bara som rena <msg-id> (inget annat ur
-      råvärdet kan följa med in i det nya utkastets headers). Det gamla
-      utkastets egen interna Proton-referens (<X-Pm-Internal-Id@protonmail.
-      internalid>, som Bridge lägger till när utkastet hämtas) tas bort: den
-      pekar på det ersatta utkastet. Övriga internalid-referenser behålls —
-      Bridge hittar originalet (och tråden) med dem vid skicket.
-    - Alla delar som inte är brödtexten (bilagor, bifogade mejl, inbäddade
-      bilder), oförändrade. Inbäddade bilder som den nya HTML-versionen pekar
-      på med cid: läggs bredvid den; övriga blir vanliga bilagor.
+    Returns (arguments to _build_draft, summary for the answer):
+    - In-Reply-To and References, only as clean <msg-id>s (nothing else from
+      the raw value can follow into the new draft's headers). The old draft's
+      own internal Proton reference (<X-Pm-Internal-Id@protonmail.
+      internalid>, which Bridge adds when the draft is fetched) is removed: it
+      points to the replaced draft. Other internalid references are kept —
+      Bridge finds the original (and the thread) with them at send time.
+    - Every part that is not the body (attachments, attached emails, inline
+      images), unchanged. Inline images that the new HTML version points to
+      with cid: are put next to it; the others become ordinary attachments.
     """
     old = _parse_original(old_raw)
     own_ids = _own_internal_ids(old)
@@ -376,9 +376,9 @@ async def update_draft(
         app, to=to, subject=subject, body=body, body_html=body_html,
         cc=cc, bcc=bcc, reply_to=reply_to, **kept,
     )
-    # Har utkastet ändrats sedan det lästes (i Proton) har det fått ett nytt
-    # UID — IMAP-meddelanden ändras aldrig — och då avbryter replace_draft
-    # med "Inget meddelande med UID …" i stället för att ersätta fel version.
+    # If the draft has changed since it was read (in Proton) it has a new
+    # UID — IMAP messages never change — and then replace_draft stops with
+    # "Inget meddelande med UID …" instead of replacing the wrong version.
     new_uid = await imap_drafts.replace_draft(app.imap, uid, msg.as_bytes(), msg["Message-ID"])
     return {
         **_draft_result(new_uid, msg),
@@ -453,10 +453,10 @@ async def send_draft(
             )
         )
     msg = email.message_from_bytes(raw, policy=email.policy.SMTP)
-    # Samma tolkning som get_email visar och som send_prepared_message skickar
-    # till; dubbla eller tvetydiga adressrubriker vägras här (inget skickas)
+    # The same interpretation that get_email shows and that send_prepared_message
+    # sends to; duplicate or ambiguous address headers are refused here (nothing is sent)
     recipients = prepared_recipients(msg)
-    # Fel här (även delvis leverans) går vidare och utkastet lämnas kvar
+    # Errors here (also partial delivery) propagate and the draft is left in place
     await app.smtp.send_prepared_message(msg)
 
     result: dict[str, Any] = {
@@ -467,10 +467,10 @@ async def send_draft(
     }
     try:
         await imap_drafts.remove_sent_draft(app.imap, uid)
-    except Exception as exc:  # mejlet är redan skickat — det får inte se ut som ett fel
+    except Exception as exc:  # the email has already been sent — it must not look like an error
         if _bridge_deletes_draft(msg):
-            # Bridge tog bort utkastet i Proton innan SMTP svarade OK; Drafts
-            # visar det tills Bridge har synkat, och raderingen därifrån nekas
+            # Bridge removed the draft in Proton before SMTP answered OK; Drafts
+            # shows it until Bridge has synced, and the deletion there is refused
             logger.info("Utkastet UID %s togs bort av Bridge vid skicket: %s", uid, exc)
             result["note"] = (
                 f"Bridge tog bort utkastet i Proton när det skickades. Det kan synas i "
@@ -488,11 +488,11 @@ async def send_draft(
 
 
 def _bridge_deletes_draft(msg: Message) -> bool:
-    """Tar Bridge själv bort utkastet när det här meddelandet skickas?
+    """Will Bridge itself remove the draft when this message is sent?
 
-    Ja om References innehåller utkastets eget Proton-id
-    (<X-Pm-Internal-Id@protonmail.internalid>): Bridge slår upp interna
-    referenser och tar bort de som är utkast efter ett lyckat skick
+    Yes if References contains the draft's own Proton id
+    (<X-Pm-Internal-Id@protonmail.internalid>): Bridge looks up internal
+    references and removes those that are drafts after a successful send
     (internal/services/smtp/smtp.go, getParentID/draftsToDelete).
     """
     own_ids = _own_internal_ids(msg)

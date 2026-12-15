@@ -11,12 +11,12 @@ from . import _get_app, READ_ONLY, tool
 
 
 def _with_mailbox(messages: list[dict], mailbox: str) -> list[dict]:
-    """Märk varje meddelande med mappen — UID är bara unikt inom en mapp."""
+    """Tag every message with the mailbox — a UID is only unique within a mailbox."""
     return [{**m, "mailbox": mailbox} for m in messages]
 
 
 def _not_found(uid: str, mailbox: str) -> ValueError:
-    # UID gäller per mapp — ett UID från en annan mapp är det vanligaste skälet
+    # UIDs are per mailbox — a UID from another mailbox is the most common reason
     return ValueError(
         f"Inget meddelande med UID {uid} i {mailbox}. "
         "UID:n gäller per mapp — kontrollera att mailbox är samma mapp som UID:t kom från."
@@ -73,9 +73,9 @@ async def get_email_headers(
     if headers is None:
         raise _not_found(uid, mailbox)
     values, clean = clean_raw_headers(headers)
-    # Injektionsheuristiken läser det avkodade ämnet (rensat)
+    # The injection heuristic reads the decoded subject (sanitised)
     subject = clean_raw_headers({"subject": decode_header_value(headers.get("subject"))})[0]["subject"]
-    # Samma nyckelnamn som get_email: message-id → message_id, reply-to → reply_to
+    # The same key names as get_email: message-id → message_id, reply-to → reply_to
     return {
         **{k.replace("-", "_"): v for k, v in values.items()},
         "mailbox": mailbox,

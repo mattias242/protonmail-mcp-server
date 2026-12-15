@@ -1,8 +1,8 @@
-"""HTML → läsbar text för e-post.
+"""HTML → readable text for email.
 
-Ersätter den gamla regex-strippningen, som släppte igenom <style>/<script>,
-MSO-villkorskommentarer och '>' i attributvärden, inte avkodade entiteter och
-gjorde HTML på en rad till ett enda textblock. Bygger på stdlib html.parser.
+Replaces the old regex stripping, which let through <style>/<script>, MSO
+conditional comments and '>' in attribute values, did not decode entities and
+turned single-line HTML into one block of text. Builds on stdlib html.parser.
 """
 import html
 import math
@@ -10,27 +10,27 @@ import re
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 
-# Innehåll som aldrig visas för läsaren
+# Content that is never shown to the reader
 _SKIP = {"style", "script", "template", "title"}
-# Ger radbrytning före och efter
+# Gives a line break before and after
 _BLOCK = {
     "address", "article", "aside", "caption", "center", "dd", "div", "dl", "dt",
     "fieldset", "figcaption", "figure", "footer", "form", "header", "li", "main",
     "nav", "ol", "section", "table", "tbody", "tfoot", "thead", "tr", "ul",
 }
-# Ger tom rad före och efter
+# Gives a blank line before and after
 _PARAGRAPH = {"p", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "pre", "blockquote"}
-# Hör hemma i <head>; allt annat stänger head, som i en webbläsare (K5)
+# Belongs in <head>; anything else closes head, as in a browser (K5)
 _HEAD_TAGS = {
     "html", "head", "title", "meta", "link", "style", "script", "base", "noscript", "template",
 }
 _WS_RE = re.compile(r"\s+")
-# Element utan innehåll (inget sluttagg), som aldrig kan gömma text
+# Elements without content (no end tag), which can never hide text
 _VOID = {
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source",
     "track", "wbr",
 }
-# Starttaggar som implicit stänger ett öppet element (HTML:s optional end tags)
+# Start tags that implicitly close an open element (HTML's optional end tags)
 _IMPLIED_END = {
     "p": _PARAGRAPH | _BLOCK,
     "li": {"li"},
@@ -41,36 +41,36 @@ _IMPLIED_END = {
     "tr": {"tr"},
     "option": {"option"},
 }
-# Starttagg → de öppna element den stänger (inversen av _IMPLIED_END)
+# Start tag → the open elements it closes (the inverse of _IMPLIED_END)
 _CLOSED_BY: dict[str, frozenset[str]] = {}
 for _open, _closers in _IMPLIED_END.items():
     for _closer in _closers:
         _CLOSED_BY[_closer] = _CLOSED_BY.get(_closer, frozenset()) | {_open}
-# Element som avgränsar sökningen efter ett implicit stängt element: ett <li>
-# i en inre lista stänger inte den yttre listans <li>, en <td> i en inre
-# tabell inte den yttre tabellens cell (HTML:s "scope")
+# Elements that bound the search for an implicitly closed element: an <li> in an
+# inner list does not close the outer list's <li>, a <td> in an inner table does
+# not close the outer table's cell (HTML's "scope")
 _SCOPE_BOUNDARY = frozenset({"table", "ul", "ol", "dl", "td", "th", "caption", "button", "html", "body"})
-# Så djupt i stacken söks ett implicit stängt element — längre ned räknas det
-# som inte öppet, så att varje starttagg kostar högst så mycket
+# This deep in the stack an implicitly closed element is searched for — further
+# down it counts as not open, so that every start tag costs at most this much
 _MAX_IMPLIED_SCAN = 64
 _SIZE_RE = re.compile(r"(-?[0-9]*\.?[0-9]+)(px|pt|em|rem|%)?$")
-# Längd i px för enheterna (em/rem räknas mot 16px, som webbläsarens standard)
+# Length in px for the units (em/rem count against 16px, the browser default)
 _PX_PER = {"px": 1.0, "pt": 4 / 3, "em": 16.0, "rem": 16.0}
 _HEX_RE = re.compile(r"#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$")
 _RGB_RE = re.compile(r"rgba?\(([^()]*)\)$")
 _NAMED_COLORS = {"white": (255, 255, 255), "black": (0, 0, 0)}
-# Så nära varandra (per kanal) får text- och bakgrundsfärg vara innan texten
-# räknas som osynlig (#fdfdfd på #fff; #111 på #000)
+# How close (per channel) the text and background colours may be before the text
+# counts as invisible (#fdfdfd on #fff; #111 on #000)
 _SAME_COLOR = 16
-# Vitt nog för att inte synas på en vit sida (per kanal)
+# White enough not to show on a white page (per channel)
 _WHITE_MIN = 0xF0
-# Positionering så här långt utanför skärmen (px) gömmer elementet
+# Positioning this far off screen (px) hides the element
 _OFFSCREEN = -1000
 _IMPORTANT_RE = re.compile(r"!\s*important\s*$")
 
 
 def _strip_comments(text: str) -> str:
-    """Ta bort /* … */ (en oavslutad kommentar slukar resten). Linjär tid."""
+    """Remove /* … */ (an unterminated comment swallows the rest). Linear time."""
     if "/*" not in text:
         return text
     out: list[str] = []
@@ -86,9 +86,9 @@ def _strip_comments(text: str) -> str:
 
 
 def _declarations(style: str) -> dict[str, tuple[str, bool]]:
-    """CSS-deklarationer → {egenskap: (värde, !important)}, i gemener och
-    med blanktecken hopslagna. Som i en webbläsare gäller den sista
-    deklarationen, utom att !important vinner över en senare utan."""
+    """CSS declarations → {property: (value, !important)}, in lower case and
+    with whitespace collapsed. As in a browser the last declaration applies,
+    except that !important wins over a later one without it."""
     out: dict[str, tuple[str, bool]] = {}
     for decl in _strip_comments(style.lower()).split(";"):
         name, sep, value = decl.partition(":")
@@ -110,9 +110,9 @@ def _inline(attrs) -> dict[str, tuple[str, bool]]:
 
 
 def _style(attrs, rules: "_Rules | None" = None, tag: str = "") -> dict[str, str]:
-    """Elementets stil som {egenskap: värde}: style-attributet (se
-    _declarations), och display/visibility ur enkla <style>-regler när
-    style-attributet inte sätter dem (eller regeln är !important)."""
+    """The element's style as {property: value}: the style attribute (see
+    _declarations), and display/visibility from simple <style> rules when the
+    style attribute does not set them (or the rule is !important)."""
     inline = _inline(attrs)
     if rules:
         for prop, (value, important) in rules.match(tag, attrs).items():
@@ -122,20 +122,20 @@ def _style(attrs, rules: "_Rules | None" = None, tag: str = "") -> dict[str, str
     return {k: v for k, (v, _) in inline.items()}
 
 
-# Markerar i stil-dicten att display/visibility kom från en <style>-regel
+# Marks in the style dict that display/visibility came from a <style> rule
 _FROM_RULE = " regel"
-# Egenskaper som tas med ur <style>-regler
+# Properties taken from <style> rules
 _RULE_PROPS = ("display", "visibility")
-# Enkel väljare: element, .klass eller element.klass
+# A simple selector: element, .class or element.class
 _SIMPLE_SELECTOR_RE = re.compile(r"([a-z][a-z0-9]*)?(?:\.([a-z0-9_-]+))?$")
 _BRACE_RE = re.compile(r"[{}]")
 
 
 class _Rules:
-    """Enkla regler ur <style>: element-, klass- och element.klass-väljare
-    med display eller visibility, UTANFÖR @-block (@media gäller bara vissa
-    skärmar och tolkas inte). Värden som (värde, !important), med
-    specificitet: klass före element. Linjär tid."""
+    """Simple rules from <style>: element, class and element.class selectors
+    with display or visibility, OUTSIDE @ blocks (@media only applies to some
+    screens and is not interpreted). Values as (value, !important), with
+    specificity: class before element. Linear time."""
 
     def __init__(self) -> None:
         self.by_tag: dict[str, dict] = {}
@@ -152,7 +152,7 @@ class _Rules:
             m = _BRACE_RE.search(css, pos)
             if m is None:
                 return
-            if m.group() == "}":  # herrelös: hoppa över
+            if m.group() == "}":  # stray: skip
                 pos = m.end()
                 continue
             prelude = css[pos:m.start()].rsplit(";", 1)[-1].strip()
@@ -194,8 +194,8 @@ class _Rules:
                 target[prop] = value
 
     def match(self, tag: str, attrs) -> dict[str, tuple[str, bool]]:
-        """display/visibility för elementet: !important först, sedan
-        specificitet (element.klass och klass före element)."""
+        """display/visibility for the element: !important first, then
+        specificity (element.class and class before element)."""
         found: dict[str, tuple[tuple[str, bool], tuple[bool, int]]] = {}
 
         def offer(decls: dict | None, specificity: int) -> None:
@@ -228,7 +228,7 @@ def _number(value: str) -> float | None:
 
 
 def _length_px(value: str) -> float | None:
-    """En CSS-längd i px, eller None. Enhetslös bara för 0; % räknas inte."""
+    """A CSS length in px, or None. Unitless only for 0; % does not count."""
     m = _SIZE_RE.match(value)
     if not m or m.group(2) == "%":
         return None
@@ -243,7 +243,7 @@ _UNKNOWN = "unknown"
 
 
 def _color(value: str | None):
-    """En CSS-färg som (r, g, b), _TRANSPARENT, eller None om okänd."""
+    """A CSS colour as (r, g, b), _TRANSPARENT, or None if unknown."""
     if not value:
         return None
     value = _compact(value)
@@ -271,7 +271,7 @@ def _color(value: str | None):
             except ValueError:
                 return None
             if not all(math.isfinite(c) for c in (*channels, alpha)):
-                return None  # nan/inf: ingen känd färg
+                return None  # nan/inf: no known colour
             if alpha == 0:
                 return _TRANSPARENT
             return tuple(max(0, min(255, round(c))) for c in channels)
@@ -279,8 +279,8 @@ def _color(value: str | None):
 
 
 def _background(value: str | None):
-    """Bakgrund ur background/background-color: (r, g, b), _UNKNOWN (bild,
-    gradient eller okänd färg) eller None (genomskinlig: förälderns syns)."""
+    """The background from background/background-color: (r, g, b), _UNKNOWN (image,
+    gradient or unknown colour) or None (transparent: the parent's shows)."""
     if value is None:
         return None
     if "url(" in value or "gradient(" in value or "image-set(" in value:
@@ -297,11 +297,11 @@ def _background(value: str | None):
 
 
 def _font_zero(style: dict[str, str]) -> bool | None:
-    """Är teckenstorleken osynligt liten (≤ 1px, ≤ 0.1em/rem, ≤ 10 %)?
-    None om elementet inte sätter någon storlek."""
+    """Is the font size invisibly small (≤ 1px, ≤ 0.1em/rem, ≤ 10 %)?
+    None if the element sets no size."""
     size = style.get("font-size")
     if size is None and (font := style.get("font")):
-        # font: [stil] [vikt] storlek[/radhöjd] familj — storleken har enhet (eller är 0)
+        # font: [style] [weight] size[/line-height] family — the size has a unit (or is 0)
         for token in font.split(" "):
             candidate = token.split("/", 1)[0]
             m = _SIZE_RE.match(candidate)
@@ -341,9 +341,8 @@ def _offscreen(style: dict[str, str]) -> str | None:
 
 
 def _hard_hidden(attrs, style: dict[str, str]) -> str | None:
-    """Skälet till att elementet och allt i det är osynligt, som inget
-    barnelement kan ändra på (display:none, opacity under 0.1, utanför
-    skärmen …), eller None."""
+    """The reason the element and everything in it is invisible, which no child
+    element can change (display:none, opacity under 0.1, off screen …), or None."""
     if any(name == "hidden" for name, _ in attrs):
         return "hidden"
     if not style:
@@ -365,9 +364,9 @@ def _hard_hidden(attrs, style: dict[str, str]) -> str | None:
 
 
 def _soft_style(attrs, style: dict[str, str]) -> dict:
-    """Ärvda egenskaper som ett barnelement kan ändra: font_zero,
-    vis_hidden, color ((r, g, b) eller _TRANSPARENT) och bg (bakgrund, se
-    _background). Bara de som elementet sätter finns med."""
+    """Inherited properties that a child element can change: font_zero,
+    vis_hidden, color ((r, g, b) or _TRANSPARENT) and bg (background, see
+    _background). Only those the element sets are included."""
     props: dict = {}
     if style:
         if (zero := _font_zero(style)) is not None:
@@ -377,7 +376,7 @@ def _soft_style(attrs, style: dict[str, str]) -> dict:
         if (color := _color(style.get("color"))) is not None:
             props["color"] = color
         elif style.get("color") not in (None, "inherit", "currentcolor"):
-            props["color"] = None  # okänd färg: kan inte bedömas
+            props["color"] = None  # unknown colour: cannot be judged
         background = style.get("background-color", style.get("background"))
         if background is not None and (bg := _background(background)) is not None:
             props["bg"] = bg
@@ -394,12 +393,12 @@ def _close(a: tuple, b: tuple) -> bool:
 
 
 def _soft_reason(font_zero: bool, vis_hidden: bool, color, bg, color_over_bg: bool = True) -> str | None:
-    """Varför ärvda stilar gör texten osynlig, eller None.
+    """Why inherited styles make the text invisible, or None.
 
-    color_over_bg: textfärgen sattes på samma element som bakgrunden eller
-    längre in. En färg som ärvs från långt ovanför en bakgrund räknas inte —
-    i nyhetsbrev färgas texten då nästan alltid av en klassregel som inte
-    tolkas (mätt: annars falsklarm i 32 av 300 riktiga mejl)."""
+    color_over_bg: the text colour was set on the same element as the background
+    or further in. A colour inherited from far above a background does not count —
+    in newsletters the text is then almost always coloured by a class rule that
+    is not interpreted (measured: otherwise false alarms in 32 of 300 real emails)."""
     if font_zero:
         return "font-size:0"
     if vis_hidden:
@@ -412,13 +411,13 @@ def _soft_reason(font_zero: bool, vis_hidden: bool, color, bg, color_over_bg: bo
 
 
 def _is_white(color, bg) -> bool:
-    """Vit text där bakgrunden inte är satt (syns inte på en vit sida)."""
+    """White text where the background is not set (does not show on a white page)."""
     return isinstance(color, tuple) and bg is None and min(color) >= _WHITE_MIN
 
 
-# Ärvt tillstånd för ett öppet element:
-# (gömt för gott, font-size 0, visibility:hidden, textfärg, bakgrund, osynlig,
-#  vit text, textfärgen satt på/innanför bakgrundens element)
+# Inherited state for an open element:
+# (hidden for good, font-size 0, visibility:hidden, text colour, background, invisible,
+#  white text, text colour set on/inside the background's element)
 _ROOT = (False, False, False, None, None, False, False, True)
 
 
@@ -428,12 +427,12 @@ def _visible_state(state: tuple) -> bool:
 
 @dataclass
 class HtmlText:
-    """Resultatet av html_to_text_report.
+    """The result of html_to_text_report.
 
-    text: den synliga texten. hidden_text: text i gömda element (visas inte
-    för läsaren och ingår inte i text). hidden_elements: antal gömda element
-    (yttersta), hidden_reasons: antal per skäl. white_text: vit text utan
-    bakgrundsfärg (syns inte på vit bakgrund men ingår i text).
+    text: the visible text. hidden_text: text in hidden elements (not shown to
+    the reader and not part of text). hidden_elements: number of hidden elements
+    (outermost), hidden_reasons: count per reason. white_text: white text without
+    a background colour (does not show on a white background but is part of text).
     """
 
     text: str
@@ -443,8 +442,8 @@ class HtmlText:
     white_text: str = ""
     unsafe: bool = False
 
-# Fler citatnivåer än så visas som tio — annars kan djupt nästlade
-# <blockquote> blåsa upp utdata kvadratiskt mot indata
+# More quote levels than this are shown as ten — otherwise deeply nested
+# <blockquote> could blow up the output quadratically against the input
 _MAX_QUOTE_PREFIX = 10
 
 
@@ -452,22 +451,22 @@ class _TextExtractor(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)  # entiteter avkodas i handle_data
         self.lines: list[tuple[int, list[str]]] = []  # (citatdjup, textfragment)
-        self.open = False  # är lines[-1] en pågående rad?
+        self.open = False  # is lines[-1] an ongoing line?
         self.blank_before_next = False
         self.skip = 0
         self.in_head = False
         self.pre = 0
         self.quote = 0
-        # Öppna element som (taggnamn, tillstånd); tillståndet är det ärvda
-        # (se _State) och beräknas ur förälderns när elementet öppnas, så en
-        # tagg kostar O(1) oavsett djup. stack_tags räknar taggnamn i stacken.
+        # Open elements as (tag name, state); the state is the inherited one
+        # (see _State) and is computed from the parent's when the element opens,
+        # so a tag costs O(1) whatever the depth. stack_tags counts tag names in the stack.
         self.stack: list[tuple[str, tuple]] = []
         self.stack_tags: dict[str, int] = {}
         self.state = _ROOT
-        # Enkla regler ur <style> (se _Rules) och texten i pågående <style>
+        # Simple rules from <style> (see _Rules) and the text in an ongoing <style>
         self.rules = _Rules()
         self.css_parts: list[str] | None = None
-        # Något gick inte att tolka säkert (se html_to_text_report)
+        # Something could not be interpreted safely (see html_to_text_report)
         self.unsafe = False
         self.hidden_parts: list[str] = []
         self.white_parts: list[str] = []
@@ -493,7 +492,7 @@ class _TextExtractor(HTMLParser):
     def _append(self, text: str) -> None:
         if not self.open:
             if not text.strip():
-                return  # blanktecken mellan block öppnar ingen rad
+                return  # whitespace between blocks opens no line
             self._start_line()
             if not self.pre:
                 text = text.lstrip()
@@ -501,25 +500,24 @@ class _TextExtractor(HTMLParser):
         if not self.pre and text.startswith(" ") and fragments and fragments[-1].endswith(" "):
             text = text[1:]
         if text:
-            fragments.append(text)  # lista + join: += på str blir kvadratiskt
+            fragments.append(text)  # list + join: += on str becomes quadratic
 
-    # --- gömt innehåll ----------------------------------------------------
+    # --- hidden content ---------------------------------------------------
     def _hide(self, reason: str) -> None:
         self.hidden_elements += 1
         self.hidden_reasons[reason] = self.hidden_reasons.get(reason, 0) + 1
 
     def _pop_to(self, index: int) -> None:
-        """Stäng elementet på plats index och allt innanför det."""
+        """Close the element at position index and everything inside it."""
         for tag, _ in self.stack[index:]:
             self.stack_tags[tag] -= 1
         del self.stack[index:]
         self.state = self.stack[-1][1] if self.stack else _ROOT
 
     def _close_tracked(self, tag: str) -> None:
-        """Ett sluttagg: stäng närmaste öppna element med namnet och allt
-        innanför (som en webbläsare gör med ostängda barn). Ett sluttagg
-        utan öppet element ignoreras. Amorterat O(1): varje element stängs
-        en gång."""
+        """An end tag: close the nearest open element with the name and everything
+        inside it (as a browser does with unclosed children). An end tag without
+        an open element is ignored. Amortised O(1): every element is closed once."""
         if not self.stack_tags.get(tag):
             return
         index = len(self.stack) - 1
@@ -528,9 +526,9 @@ class _TextExtractor(HTMLParser):
         self._pop_to(index)
 
     def _close_implied(self, tag: str) -> None:
-        """Starttaggar som stänger öppna element (<p> före ett block, <td>
-        före nästa cell …), inom samma "scope" och högst _MAX_IMPLIED_SCAN
-        element ned."""
+        """Start tags that close open elements (<p> before a block, <td> before
+        the next cell …), within the same "scope" and at most _MAX_IMPLIED_SCAN
+        elements down."""
         closes = _CLOSED_BY.get(tag)
         if not closes or not any(self.stack_tags.get(t) for t in closes):
             return
@@ -565,10 +563,10 @@ class _TextExtractor(HTMLParser):
                         color_over_bg = True
                     reason = _soft_reason(font_zero, vis_hidden, color, bg, color_over_bg)
             except Exception:
-                # Fail-closed: en stil som inte går att tolka gömmer elementet
+                # Fail-closed: a style that cannot be interpreted hides the element
                 reason, hard = "otolkbar stil", True
                 self.unsafe = True
-            if reason and not hidden:  # räkna bara det yttersta gömda elementet
+            if reason and not hidden:  # only count the outermost hidden element
                 self._hide(reason)
         now_hidden = hard or _soft_reason(font_zero, vis_hidden, color, bg, color_over_bg) is not None
         state = (hard, font_zero, vis_hidden, color, bg, now_hidden, _is_white(color, bg), color_over_bg)
@@ -581,8 +579,8 @@ class _TextExtractor(HTMLParser):
 
     # --- HTMLParser-hooks -------------------------------------------------
     def handle_startendtag(self, tag, attrs):
-        # "/>" gäller bara tomma element (och SVG/MathML); <div/> är en
-        # vanlig starttagg i HTML, som webbläsaren håller öppen
+        # "/>" only applies to void elements (and SVG/MathML); <div/> is an
+        # ordinary start tag in HTML, which the browser keeps open
         self.handle_starttag(tag, attrs)
         if tag in _VOID:
             self.handle_endtag(tag)
@@ -592,7 +590,7 @@ class _TextExtractor(HTMLParser):
         if tag == "head":
             self.in_head = True
         elif tag == "body" or tag not in _HEAD_TAGS:
-            self.in_head = False  # även när </head> och <body> saknas
+            self.in_head = False  # also when </head> and <body> are missing
         if tag in _SKIP:
             self.skip += 1
             if tag == "style":
@@ -626,7 +624,7 @@ class _TextExtractor(HTMLParser):
                 try:
                     self.rules.add_stylesheet("".join(self.css_parts))
                 except Exception:
-                    self.unsafe = True  # reglerna kan vara ofullständiga: flagga
+                    self.unsafe = True  # the rules may be incomplete: flag
                 self.css_parts = None
             return
         if self.skip or self.in_head:
@@ -644,7 +642,7 @@ class _TextExtractor(HTMLParser):
         if self.css_parts is not None:
             self.css_parts.append(data)
         if self.in_head and not self.skip and data.strip():
-            self.in_head = False  # text stänger också ett ostängt head
+            self.in_head = False  # text also closes an unclosed head
         if self.skip or self.in_head:
             return
         if not self._visible():
@@ -663,18 +661,18 @@ class _TextExtractor(HTMLParser):
             return
         self._append(_WS_RE.sub(" ", data))
 
-    # Kommentarer (inkl. <!--[if mso]>…<![endif]-->) och deklarationer ignoreras
-    # av HTMLParser som standard.
+    # Comments (incl. <!--[if mso]>…<![endif]-->) and declarations are ignored
+    # by HTMLParser by default.
 
     def text(self) -> str:
         rendered: list[str] = []
         for depth, fragments in self.lines:
             line = "".join(fragments)
-            if line != "-- ":  # signaturavgränsaren (RFC 3676) behåller sitt blanksteg
+            if line != "-- ":  # the signature delimiter (RFC 3676) keeps its space
                 line = line.rstrip()
             prefix = "> " * min(depth, _MAX_QUOTE_PREFIX)
             rendered.append(prefix + line if line else prefix.rstrip())
-        # Inga inledande/avslutande tomrader och högst en tomrad i följd
+        # No leading/trailing blank lines and at most one blank line in a row
         out: list[str] = []
         for line in rendered:
             if not line.strip("> ") and (not out or not out[-1].strip("> ")):
@@ -690,24 +688,26 @@ def _joined(parts: list[str]) -> str:
 
 
 def html_to_text_report(markup: str) -> HtmlText:
-    """Som html_to_text, men rapporterar också gömt innehåll och vit text.
+    """Like html_to_text, but also reports hidden content and white text.
 
-    Gömt är element med display:none, visibility:hidden, teckenstorlek under
-    det läsbara (≤ 1px/pt, ≤ 0.1em/rem, ≤ 10 %, även i font-förkortningen),
-    opacity under 0.1, mso-hide:all, höjd eller bredd 0 med overflow:hidden,
-    positionering långt utanför skärmen (left/top ≤ -1000px när elementet är
-    absolut positionerat, text-indent ≤ -1000px), clip/clip-path som klipper
-    bort allt, genomskinlig textfärg, textfärg (även <font color>) nästan lika
-    med en känd bakgrundsfärg, och hidden-attributet. Gömd text ingår inte i
-    text — läsaren ser den inte, och då ska inte heller modellen läsa den.
+    Hidden are elements with display:none, visibility:hidden, a font size below
+    the readable (≤ 1px/pt, ≤ 0.1em/rem, ≤ 10 %, also in the font shorthand),
+    opacity under 0.1, mso-hide:all, height or width 0 with overflow:hidden,
+    positioning far off screen (left/top ≤ -1000px when the element is
+    absolutely positioned, text-indent ≤ -1000px), clip/clip-path that clips
+    everything away, transparent text colour, a text colour (also <font color>)
+    nearly equal to a known background colour, and the hidden attribute. Hidden
+    text is not part of text — the reader does not see it, and so the model
+    should not read it either.
 
-    Enkla regler i <style> (element, .klass, element.klass) med display:none
-    eller visibility:hidden utanför @-block gäller också; regler i @media och
-    sammansatta väljare tolkas inte.
+    Simple rules in <style> (element, .class, element.class) with display:none
+    or visibility:hidden outside @ blocks apply too; rules in @media and
+    compound selectors are not interpreted.
 
-    Stilen tolkas som i en webbläsare: sista deklarationen gäller (utom mot
-    !important), CSS-kommentarer räknas inte, och öppna element följs i en
-    stack så att förälderns sluttagg stänger allt innanför. Linjär tid.
+    The style is interpreted as in a browser: the last declaration applies
+    (except against !important), CSS comments do not count, and open elements
+    are tracked in a stack so that the parent's end tag closes everything
+    inside. Linear time.
     """
     if not markup:
         return HtmlText("")
@@ -716,8 +716,8 @@ def html_to_text_report(markup: str) -> HtmlText:
         parser.feed(markup)
         parser.close()
     except Exception:
-        # Fail-closed: bara den synliga text som redan tolkats; resten av
-        # HTML:en (som kan vara gömd) tas inte med, och resultatet flaggas
+        # Fail-closed: only the visible text already interpreted; the rest of the
+        # HTML (which may be hidden) is not included, and the result is flagged
         try:
             text = parser.text()
         except Exception:
@@ -739,7 +739,7 @@ def html_to_text_report(markup: str) -> HtmlText:
 
 
 def html_to_text(markup: str) -> str:
-    """Gör om HTML till läsbar text: hoppar över style/script/head,
-    kommentarer och gömda element, ger radbrytningar för blockelement,
-    citerar blockquote med "> " och avkodar entiteter."""
+    """Turn HTML into readable text: skips style/script/head, comments and
+    hidden elements, gives line breaks for block elements, quotes blockquote
+    with "> " and decodes entities."""
     return html_to_text_report(markup).text

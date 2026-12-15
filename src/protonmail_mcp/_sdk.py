@@ -1,7 +1,7 @@
-"""Det enda stället som importerar MCP-SDK:ns serverdelar (mcp 2.x).
+"""The only place that imports the server parts of the MCP SDK (mcp 2.x).
 
-Resten av paketet importerar härifrån, så att ett byte av SDK-version bara
-ändrar den här filen och de få ställen som använder SDK:ns interna delar
+The rest of the package imports from here, so that a change of SDK version only
+changes this file and the few places that use the SDK's internals
 (server.py, resources.py, subscriptions.py).
 """
 from mcp.server.mcpserver import Context, MCPServer

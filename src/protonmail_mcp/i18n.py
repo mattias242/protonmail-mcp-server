@@ -1,21 +1,22 @@
-"""Språket i det klienten visar för människan (PROTONMAIL_LANGUAGE).
+"""The language of what the client shows the human (PROTONMAIL_LANGUAGE).
 
-Klienterna (Claude Desktop, Claude Code, MCP Inspector) visar verktygens
-titlar och beskrivningar när de listar verktyg och när de ber användaren
-godkänna ett anrop, och promptarnas och resursernas titlar i sina väljare.
-Med PROTONMAIL_LANGUAGE=en byts de texterna mot katalogen i i18n_en.py när
-servern listar dem (server._GuardedMCPServer). Verktygen registreras som
-förut på svenska; namnen (move_email, sammanfatta_olasta …) ändras aldrig.
+The clients (Claude Desktop, Claude Code, MCP Inspector) show the tools'
+titles and descriptions when they list tools and when they ask the user to
+approve a call, and the titles of prompts and resources in their pickers.
+With PROTONMAIL_LANGUAGE=en those texts are replaced by the catalogue in
+i18n_en.py when the server lists them (server._GuardedMCPServer). The tools
+are registered in Swedish as before; the names (move_email,
+sammanfatta_olasta …) never change.
 
-Fasta texter till modellen (serverinstruktionerna, promptarnas text) går
-genom t(): den svenska mallen är källan och nyckeln (dess hashvärde) i
-i18n_en.TEXTS. Felmeddelandena byggs likadant (raise ValueError(i18n.t(...))).
-Inte översatt än: svaren från verktygen (note, warning) och felen i
-config.py, som körs innan språket kan läsas.
+Fixed texts for the model (the server instructions, the prompts' text) go
+through t(): the Swedish template is the source and the key (its hash) in
+i18n_en.TEXTS. Error messages are built the same way (raise ValueError(i18n.t(...))).
+Not translated yet: the tools' responses (note, warning) and the errors in
+config.py, which runs before the language can be read.
 
-Fail-closed: en post vars hashvärde inte stämmer med den svenska texten
-används inte, så att klienten aldrig får en engelsk beskrivning av ett
-beteende som har ändrats. Då visas den svenska.
+Fail-closed: an entry whose hash does not match the Swedish text is not
+used, so that the client never gets an English description of a behaviour
+that has changed. The Swedish one is shown instead.
 """
 from __future__ import annotations
 
@@ -30,8 +31,8 @@ DEFAULT_LANGUAGE = "sv"
 
 
 def current_language() -> str:
-    """PROTONMAIL_LANGUAGE. Utan giltiga inställningar (t.ex. inget användarnamn)
-    gäller standardspråket; lifespan rapporterar själva felet."""
+    """PROTONMAIL_LANGUAGE. Without valid settings (e.g. no user name) the
+    default language applies; lifespan reports the error itself."""
     from pydantic import ValidationError
 
     from . import config
@@ -44,12 +45,13 @@ def current_language() -> str:
 
 
 def t(template: str, /, **values: Any) -> str:
-    """En fast text på det inställda språket, med värdena insatta (str.format).
+    """A fixed text in the configured language, with the values filled in (str.format).
 
-    template är den svenska mallen. Den engelska hämtas ur i18n_en.TEXTS med
-    mallens hashvärde; saknas den (ny eller ändrad svensk text) används den
-    svenska. Utan värden formateras inget, så klamrar i texten står kvar.
-    Värdena sätts in som de är och tolkas aldrig som mall.
+    template is the Swedish template. The English one is looked up in
+    i18n_en.TEXTS by the template's hash; if it is missing (new or changed
+    Swedish text) the Swedish one is used. Without values nothing is
+    formatted, so braces in the text stay. The values are inserted as they
+    are and are never interpreted as a template.
     """
     text = template
     if current_language() == "en":
@@ -58,7 +60,7 @@ def t(template: str, /, **values: Any) -> str:
 
 
 def sv_hash(*parts: str | None) -> str:
-    """Kort hashvärde av den svenska texten (titel och beskrivning, eller ett fält)."""
+    """Short hash of the Swedish text (title and description, or a field)."""
     text = "\x00".join(part or "" for part in parts)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
@@ -71,7 +73,7 @@ def _entry(table: dict[str, i18n_en.Entry], key: str, title: str | None, descrip
 
 
 def _translate_fields(schema: Any) -> Any:
-    """Kopia av ett JSON-schema där kända svenska beskrivningar är översatta."""
+    """Copy of a JSON schema with the known Swedish descriptions translated."""
     if isinstance(schema, dict):
         out = {}
         for key, value in schema.items():
@@ -90,7 +92,7 @@ def _english(language: Any) -> bool:
 
 
 def translate_tools(tools: list[Any], language: Any) -> list[Any]:
-    """Verktygslistan (MCP Tool) på språket; namn och scheman i övrigt oförändrade."""
+    """The tool list (MCP Tool) in the language; names and schemas otherwise unchanged."""
     if not _english(language):
         return tools
     result = []
@@ -127,7 +129,7 @@ def translate_prompts(prompts: list[Any], language: Any) -> list[Any]:
 
 
 def prompt_description(name: str, title: str | None, description: str | None, language: Any) -> str | None:
-    """Beskrivningen i svaret på prompts/get."""
+    """The description in the response to prompts/get."""
     if not _english(language):
         return description
     entry = _entry(i18n_en.PROMPTS, name, title, description)

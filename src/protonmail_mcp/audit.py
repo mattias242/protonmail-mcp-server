@@ -1,16 +1,16 @@
-"""Granskningslogg: en JSON-rad för varje skick och varje skrivande IMAP-operation.
+"""Audit log: one JSON line for every send and every writing IMAP operation.
 
-Raden har tid (UTC), verktyg (om anropet kom från ett MCP-verktyg), åtgärd,
-mapp, UID:n, mottagaradresser, Message-ID och resultat ("ok"/"error", med
-felet). Den innehåller ALDRIG ämne, brödtext, bilagor eller lösenord: bara
-fälten som anges uttryckligen till ``record`` skrivs.
+The line has the time (UTC), the tool (if the call came from an MCP tool), the
+action, mailbox, UIDs, recipient addresses, Message-ID and result ("ok"/"error",
+with the error). It NEVER contains subject, body, attachments or password: only
+the fields passed explicitly to ``record`` are written.
 
-Raden loggas alltid på INFO till loggern ``protonmail_mcp.audit`` (stderr),
-men där med mottagaradresserna ersatta av ett antal och adresser i feltexten
-maskerade — stderr sparas ofta i klientens loggfil, och Bcc ska förbli hemligt.
-Den fullständiga raden läggs i filen PROTONMAIL_AUDIT_LOG om den är satt. Filen
-skapas med rättigheterna 0600 och öppnas aldrig genom en symlänk. Går filen
-inte att skriva loggas en varning; operationen påverkas inte.
+The line is always logged at INFO to the logger ``protonmail_mcp.audit`` (stderr),
+but there with the recipient addresses replaced by a count and addresses in the
+error text masked: stderr is often kept in the client's log file, and Bcc must
+stay secret. The complete line goes to the file PROTONMAIL_AUDIT_LOG if it is
+set. The file is created with mode 0600 and never opened through a symlink. If
+the file cannot be written, a warning is logged; the operation is not affected.
 """
 from __future__ import annotations
 
@@ -27,15 +27,15 @@ from typing import Any
 logger = logging.getLogger("protonmail_mcp.audit")
 logger.setLevel(logging.INFO)
 
-# Namnet på MCP-verktyget som körs just nu (sätts av servern runt varje anrop)
+# The name of the MCP tool running right now (set by the server around every call)
 current_tool: ContextVar[str | None] = ContextVar("protonmail_mcp_current_tool", default=None)
 
 _MAX_ERROR_CHARS = 500
 
-# Adresser i feltexter på stderr (t.ex. "hemlig@y.se är inte tillåten"):
-# en citerad lokaldel ("hemlig,bcc"@evil.com, även med \" inuti) eller ett
-# ord med @. Ordet matchas bara från ordets början (bakåtblicken), så att
-# ett långt ord utan @ läses en gång och inte en gång per tecken.
+# Addresses in error texts on stderr (e.g. "secret@y.se is not allowed"):
+# a quoted local part ("secret,bcc"@evil.com, also with \" inside) or a
+# word with @. The word is only matched from its start (the lookbehind), so
+# that a long word without @ is read once and not once per character.
 _DELIMS = r"\s<>\"',;:()\[\]"
 _EMAIL_RE = re.compile(
     rf'"(?:[^"\\\r\n]|\\.)*"@[^{_DELIMS}]+'
@@ -68,7 +68,7 @@ def record(
     error: BaseException | None = None,
     **fields: Any,
 ) -> None:
-    """Skriv en granskningsrad. Fält med värdet None utelämnas. Kastar aldrig."""
+    """Write an audit line. Fields whose value is None are left out. Never raises."""
     entry: dict[str, Any] = {
         "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "tool": current_tool.get(),
@@ -82,7 +82,7 @@ def record(
     try:
         line = json.dumps(entry, ensure_ascii=False, default=str)
         stderr_line = json.dumps(_redacted(entry, full_error), ensure_ascii=False, default=str)
-    except (TypeError, ValueError) as exc:  # ska inte hända; operationen får inte stoppas
+    except (TypeError, ValueError) as exc:  # should not happen; the operation must not be stopped
         logger.warning("Kunde inte skapa granskningsraden för %s: %s", action, exc)
         return
     logger.info("%s", stderr_line)
@@ -92,8 +92,8 @@ def record(
 
 
 def _address_forms(address: str) -> set[str]:
-    """Formerna som en känd mottagare kan stå i en feltext: som den är, med
-    lokaldelen utan citattecken och med domänen i Unicode i stället för punycode."""
+    """The forms a known recipient can take in an error text: as it is, with
+    the local part unquoted, and with the domain in Unicode instead of punycode."""
     local, _, domain = address.rpartition("@")
     locals_ = {local}
     if len(local) >= 2 and local.startswith('"') and local.endswith('"'):
@@ -107,12 +107,12 @@ def _address_forms(address: str) -> set[str]:
 
 
 def mask_addresses(text: str, recipients: Any = ()) -> str:
-    """Feltexten med adresserna maskerade som <adress>.
+    """The error text with the addresses masked as <adress>.
 
-    Först ersätts exakt de kända mottagarna (alla former, utan hänsyn till
-    skiftläge), sedan allt som ser ut som en adress, även med citerad
-    lokaldel. Anroparen kapar texten efteråt, så att en kapning aldrig
-    lämnar en halv adress omaskerad.
+    First exactly the known recipients are replaced (every form, ignoring
+    case), then everything that looks like an address, also with a quoted
+    local part. The caller truncates the text afterwards, so that truncation
+    never leaves half an address unmasked.
     """
     known: set[str] = set()
     if isinstance(recipients, (list, tuple, set)):
@@ -126,9 +126,9 @@ def mask_addresses(text: str, recipients: Any = ()) -> str:
 
 
 def _redacted(entry: dict[str, Any], full_error: str | None = None) -> dict[str, Any]:
-    """Raden för stderr: antal mottagare i stället för adresser, maskerad feltext.
+    """The line for stderr: a count of recipients instead of addresses, masked error text.
 
-    Feltexten maskeras i sin fulla längd och kapas sist.
+    The error text is masked at its full length and truncated last.
     """
     redacted = dict(entry)
     recipients = entry.get("recipients", ())
@@ -141,9 +141,9 @@ def _redacted(entry: dict[str, Any], full_error: str | None = None) -> dict[str,
 
 
 def _append(path: Path, line: str) -> None:
-    """Lägg till raden i filen: skapas 0600, aldrig via symlänk eller hård länk."""
+    """Append the line to the file: created 0600, never through a symlink or hard link."""
     try:
-        if not _O_NOFOLLOW and path.is_symlink():  # plattform utan O_NOFOLLOW
+        if not _O_NOFOLLOW and path.is_symlink():  # platform without O_NOFOLLOW
             raise OSError("sökvägen är en symlänk")
         fd = os.open(
             path,

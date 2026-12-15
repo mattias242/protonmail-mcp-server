@@ -4,13 +4,13 @@ from ..imap_client import _LEVEL_SEP_RE
 from . import _get_app, ADDS, DESTRUCTIVE, tool
 from ._types import Mailbox
 
-# Protons svar när namnet redan används (go-proton-api: HTTP 409, Code=2500)
+# Proton's answer when the name is already in use (go-proton-api: HTTP 409, Code=2500)
 _NAME_TAKEN = ("Code=2500", "Status=409")
 _USER_PREFIXES = ("Folders/", "Labels/")
 
 
 def _last_level(name: str) -> str:
-    """Sista nivån i ett mapp- eller etikettnamn, utan prefix ("Folders/A/B" → "B")."""
+    """The last level of a folder or label name, without the prefix ("Folders/A/B" → "B")."""
     for prefix in _USER_PREFIXES:
         if name.startswith(prefix):
             name = name[len(prefix):]
@@ -19,7 +19,7 @@ def _last_level(name: str) -> str:
 
 
 async def _name_taken_error(app, name: str, bridge_error: str) -> ValueError:
-    """Begripligt fel när Proton nekar CREATE för att namnet redan används."""
+    """An understandable error when Proton refuses CREATE because the name is already in use."""
     kind = "mappen" if name.startswith("Folders/") else "etiketten"
     try:
         existing = [m["name"] for m in await app.imap.list_mailboxes()]

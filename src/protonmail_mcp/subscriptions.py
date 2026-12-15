@@ -1,40 +1,40 @@
-"""Prenumerationer på resurser (resources/subscribe och notifications/resources/updated).
+"""Subscriptions to resources (resources/subscribe and notifications/resources/updated).
 
-Klienten prenumererar på en resurs-URI (se resources.py); när resursen ändras
-anropar servern notify_resource_updated(uri), och varje session som
-prenumererar på den får notisen.
+The client subscribes to a resource URI (see resources.py); when the resource
+changes, the server calls notify_resource_updated(uri), and every session that
+subscribes to it gets the notification.
 
-När skickas notiser:
-- Nya mejl i en bevakad mapp (PROTONMAIL_WATCH_MAILBOXES, standard INBOX):
-  bevakaren (imap_idle.py) meddelar mailbox://mappen.
-- Efter ett lyckat skrivverktyg i den här servern: TOOL_CHANGES säger vilka
-  resurser varje verktyg ändrar (källmapp, målmapp, mejlet, mapplistan,
-  Drafts, Sent, Trash). Kroken sitter i verktygsomslutningen
-  (tools/__init__.py, notify_after) och skickar i bakgrunden (notify_soon),
-  så att verktygssvaret aldrig väntar på notiserna.
-Ändringar som andra klienter gör (Proton-appen, webben, en annan IMAP-klient)
-syns bara som nya mejl i bevakade mappar; flaggor, flyttar och mappändringar
-utifrån ger ingen notis. En prenumeration godtas ändå på alla giltiga
-resurser, eftersom serverns egna verktyg kan ändra var och en av dem. URI:er jämförs i kanonisk form
-(resources.canonical_uri), så "mailbox://Folders/A/B" och
-"mailbox://Folders%2FA%2FB" är samma resurs. Notisen skickas med den URI som
-sessionen själv prenumererade med, så att klienten känner igen den.
+When notifications are sent:
+- New emails in a watched mailbox (PROTONMAIL_WATCH_MAILBOXES, default INBOX):
+  the watcher (imap_idle.py) notifies mailbox://mailbox.
+- After a successful write tool in this server: TOOL_CHANGES says which
+  resources each tool changes (source mailbox, target mailbox, the email, the
+  mailbox list, Drafts, Sent, Trash). The hook is in the tool wrapper
+  (tools/__init__.py, notify_after) and sends in the background (notify_soon),
+  so that the tool response never waits for the notifications.
+Changes that other clients make (the Proton app, the web, another IMAP client)
+only show as new emails in watched mailboxes; flags, moves and folder changes
+from outside give no notification. A subscription is still accepted on every
+valid resource, since the server's own tools can change each of them. URIs are
+compared in canonical form (resources.canonical_uri), so "mailbox://Folders/A/B"
+and "mailbox://Folders%2FA%2FB" are the same resource. The notification is sent
+with the URI the session itself subscribed with, so that the client recognises it.
 
-SDK:n ger varje inkommande meddelande ett eget sessionsobjekt; alla som hör
-till samma anslutning (Connection) räknas som en session, och den första
-används för notiserna. En session glöms när anslutningen stängs (via
-anslutningens exit-stack), när en notis till den visar att anslutningen är
-stängd, och när MAX_CONSECUTIVE_TIMEOUTS
-notiser i rad har tagit längre tid än SEND_TIMEOUT_SECONDS (en klient som
-slutat läsa skulle annars få varje ny notis att vänta ut hela tidsgränsen,
-för alltid). En lyckad notis nollställer räkningen. Notiserna skickas
-parallellt med en tidsgräns per session: ett fel eller en hängande session
-stoppar inte de andra.
+The SDK gives every incoming message a session object of its own; all that
+belong to the same connection (Connection) count as one session, and the first
+is used for the notifications. A session is forgotten when the connection closes
+(via the connection's exit stack), when a notification to it shows that the
+connection is closed, and when MAX_CONSECUTIVE_TIMEOUTS notifications in a row
+have taken longer than SEND_TIMEOUT_SECONDS (a client that stopped reading would
+otherwise make every new notification wait out the whole time limit, forever).
+A successful notification resets the count. The notifications are sent in
+parallel with a time limit per session: an error or a hanging session does not
+stop the others.
 
-Prenumerationerna gäller klienter på protokoll före 2026-07-28
-(resources/subscribe). SDK:n annonserar resources.subscribe=True när
-register() har lagt in hanteraren. Protokollets subscriptions/listen
-(2026-07-28) stöds inte än: sådana klienter får inga resursnotiser.
+The subscriptions apply to clients on protocols before 2026-07-28
+(resources/subscribe). The SDK advertises resources.subscribe=True when
+register() has installed the handler. The protocol's subscriptions/listen
+(2026-07-28) is not supported yet: such clients get no resource notifications.
 """
 import asyncio
 import inspect
@@ -48,33 +48,33 @@ from .resources import MAILBOXES_URI, canonical_uri, email_uri, mailbox_uri
 
 logger = logging.getLogger(__name__)
 
-# Tidsgräns för en notis till en session
+# Time limit for one notification to one session
 SEND_TIMEOUT_SECONDS = 5.0
-# Så många tidsgränser i rad innan sessionens prenumerationer tas bort
+# This many time-outs in a row before the session's subscriptions are removed
 MAX_CONSECUTIVE_TIMEOUTS = 3
 
 
 class SubscriptionRegistry:
-    """Vilka sessioner som prenumererar på vilka resurser."""
+    """Which sessions subscribe to which resources."""
 
     def __init__(self) -> None:
-        # kanonisk URI → session → URI:n som sessionen prenumererade med
+        # canonical URI → session → the URI the session subscribed with
         self._subscriptions: dict[str, dict[Any, str]] = {}
         self._hooked: set[int] = set()
-        # id(anslutning) → den session som står för anslutningen i registret
+        # id(connection) → the session that stands for the connection in the registry
         self._by_connection: dict[int, Any] = {}
-        # id(session) → antal notiser i rad som inte hunnit skickas
+        # id(session) → number of notifications in a row that did not get through in time
         self._timeouts: dict[int, int] = {}
 
     def subscribe(self, session: Any, uri: str) -> None:
-        """Lägg till en prenumeration. ValueError om URI:n inte är en av serverns resurser."""
+        """Add a subscription. ValueError if the URI is not one of the server's resources."""
         key = canonical_uri(uri)
         session = self._representative(session)
         self._subscriptions.setdefault(key, {})[session] = uri
         self._forget_on_exit(session)
 
     def unsubscribe(self, session: Any, uri: str) -> None:
-        """Ta bort en prenumeration (ingenting händer om den inte finns)."""
+        """Remove a subscription (nothing happens if it does not exist)."""
         try:
             key = canonical_uri(uri)
         except ValueError:
@@ -87,7 +87,7 @@ class SubscriptionRegistry:
                 del self._subscriptions[key]
 
     def forget(self, session: Any) -> None:
-        """Ta bort alla prenumerationer för en session (t.ex. när den stängts)."""
+        """Remove every subscription for a session (e.g. when it has closed)."""
         for key in list(self._subscriptions):
             subscribers = self._subscriptions[key]
             subscribers.pop(session, None)
@@ -98,9 +98,9 @@ class SubscriptionRegistry:
         self._by_connection.pop(id(_connection(session)), None)
 
     def record_timeout(self, session: Any) -> bool:
-        """Räkna en tidsgräns i rad; glöm sessionen vid MAX_CONSECUTIVE_TIMEOUTS.
+        """Count one time-out in a row; forget the session at MAX_CONSECUTIVE_TIMEOUTS.
 
-        True om sessionen glömdes.
+        True if the session was forgotten.
         """
         count = self._timeouts.get(id(session), 0) + 1
         if count >= MAX_CONSECUTIVE_TIMEOUTS:
@@ -110,11 +110,11 @@ class SubscriptionRegistry:
         return False
 
     def record_success(self, session: Any) -> None:
-        """En notis gick fram: nollställ räkningen av tidsgränser i rad."""
+        """A notification got through: reset the count of time-outs in a row."""
         self._timeouts.pop(id(session), None)
 
     def subscribers(self, uri: str) -> list[tuple[Any, str]]:
-        """(session, prenumererad URI) för alla som prenumererar på uri."""
+        """(session, subscribed URI) for everyone subscribing to uri."""
         try:
             key = canonical_uri(uri)
         except ValueError:
@@ -122,7 +122,7 @@ class SubscriptionRegistry:
         return list(self._subscriptions.get(key, {}).items())
 
     def sessions(self) -> list[Any]:
-        """Alla sessioner med minst en prenumeration."""
+        """Every session with at least one subscription."""
         seen: dict[int, Any] = {}
         for subscribers in self._subscriptions.values():
             for session in subscribers:
@@ -136,13 +136,13 @@ class SubscriptionRegistry:
         self._by_connection.clear()
 
     def _representative(self, session: Any) -> Any:
-        """Den session som står för session:s anslutning (den första som sågs)."""
+        """The session that stands for session's connection (the first one seen)."""
         return self._by_connection.setdefault(id(_connection(session)), session)
 
     def _forget_on_exit(self, session: Any) -> None:
-        # Anslutningen (Connection) stänger sin exit-stack när klienten kopplar
-        # ner. Saknas den städas sessionen i stället bort efter för många
-        # notiser i rad som inte går fram.
+        # The connection (Connection) closes its exit stack when the client
+        # disconnects. If it is missing, the session is instead cleaned up after
+        # too many notifications in a row that do not get through.
         if id(session) in self._hooked:
             return
         exit_stack = getattr(_connection(session), "exit_stack", None)
@@ -153,9 +153,9 @@ class SubscriptionRegistry:
 
 
 def _connection(session: Any) -> Any:
-    """Anslutningen som sessionsobjektet hör till (SDK:ns privata _connection).
+    """The connection the session object belongs to (the SDK's private _connection).
 
-    Utan den (t.ex. en attrapp i tester) räknas objektet självt som anslutning.
+    Without it (e.g. a stand-in in tests) the object itself counts as the connection.
     """
     return getattr(session, "_connection", session)
 
@@ -179,18 +179,18 @@ async def _send(session: Any, uri: str) -> None:
             )
         else:
             logger.warning("Notisen om %s hann inte skickas inom %s s", uri, SEND_TIMEOUT_SECONDS)
-    except Exception as exc:  # noqa: BLE001 — en session får inte stoppa de andra
+    except Exception as exc:  # noqa: BLE001 — one session must not stop the others
         logger.warning("Notisen om %s kunde inte skickas: %s", uri, exc)
     else:
         registry.record_success(session)
 
 
 async def notify_resource_updated(uri: str) -> None:
-    """Skicka notifications/resources/updated till alla som prenumererar på uri.
+    """Send notifications/resources/updated to everyone subscribing to uri.
 
-    uri kan anges i valfri form (t.ex. resources.mailbox_uri(mapp)); varje
-    session får notisen med den URI den prenumererade med. Kastar aldrig för
-    fel i en enskild session.
+    uri can be given in any form (e.g. resources.mailbox_uri(mailbox)); each
+    session gets the notification with the URI it subscribed with. Never raises
+    for errors in a single session.
     """
     targets = registry.subscribers(uri)
     if not targets:
@@ -202,14 +202,14 @@ async def notify_resource_updated(uri: str) -> None:
 
 # --- Notiser efter serverns egna skrivverktyg ------------------------------
 
-# Bridges specialmappar som verktygen skriver till (som imap_drafts/imap_client)
+# Bridge's special mailboxes that the tools write to (like imap_drafts/imap_client)
 _DRAFTS = "Drafts"
 _SENT = "Sent"
 _TRASH = "Trash"
 
 
 def _changed_uids(arguments: dict, result: Any) -> list[str]:
-    """UID:n som faktiskt ändrades: ok-listan för en lista, annars UID:t."""
+    """The UIDs that actually changed: the ok list for a list, otherwise the UID."""
     if isinstance(arguments.get("uid"), list):
         if isinstance(result, dict):
             return [str(u) for u in result.get("ok") or []]
@@ -256,7 +256,7 @@ def _new_draft(arguments: dict, result: Any) -> list[str]:
 
 
 def _update_draft(arguments: dict, result: Any) -> list[str]:
-    # Det gamla utkastet flyttas till Trash och ett nytt sparas i Drafts
+    # The old draft is moved to Trash and a new one is saved in Drafts
     return [mailbox_uri(_DRAFTS), email_uri(_DRAFTS, arguments.get("uid")), mailbox_uri(_TRASH)]
 
 
@@ -265,11 +265,11 @@ def _send_draft(arguments: dict, result: Any) -> list[str]:
 
 
 def _sent(arguments: dict, result: Any) -> list[str]:
-    return [mailbox_uri(_SENT)]  # Bridge lägger det skickade mejlet i Sent
+    return [mailbox_uri(_SENT)]  # Bridge puts the sent email in Sent
 
 
-# Skrivverktyg → vilka resurser ett lyckat anrop ändrar. Ett nytt skrivverktyg
-# ska läggas här eller i TOOLS_WITHOUT_MAILBOX_CHANGES (test_efterfix_resurser_verktygsnotiser).
+# Write tool → which resources a successful call changes. A new write tool must
+# be added here or in TOOLS_WITHOUT_MAILBOX_CHANGES (test_efterfix_resurser_verktygsnotiser).
 TOOL_CHANGES: dict[str, Callable[[dict, Any], list[str]]] = {
     "mark_email_read": _mailbox_and_emails,
     "mark_email_unread": _mailbox_and_emails,
@@ -292,23 +292,23 @@ TOOL_CHANGES: dict[str, Callable[[dict, Any], list[str]]] = {
     "forward_email": _sent,
 }
 
-# Skrivverktyg som inte ändrar något i brevlådan (get_attachment sparar en fil)
+# Write tools that change nothing in the mailbox (get_attachment saves a file)
 TOOLS_WITHOUT_MAILBOX_CHANGES = frozenset({"get_attachment"})
 
 
 def changed_uris(tool_name: str, arguments: dict, result: Any) -> list[str]:
-    """Resurserna som ett lyckat anrop av tool_name ändrade (utan dubbletter).
+    """The resources that a successful call of tool_name changed (without duplicates).
 
-    arguments är verktygets argument efter validering. Med en lista UID:n
-    räknas bara de som lyckades (result["ok"]). Ett ogiltigt namn hoppas
-    över i stället för att kasta.
+    arguments are the tool's arguments after validation. With a list of UIDs
+    only those that succeeded (result["ok"]) count. An invalid name is skipped
+    instead of raising.
     """
     rule = TOOL_CHANGES.get(tool_name)
     if rule is None or result is False:
         return []
     try:
         uris = rule(arguments, result)
-    except Exception:  # noqa: BLE001 — t.ex. ett mappnamn som saknas
+    except Exception:  # noqa: BLE001 — e.g. a missing mailbox name
         uris = [MAILBOXES_URI] if rule in (_folder, _rename) else []
     out: list[str] = []
     for uri in uris:
@@ -317,7 +317,7 @@ def changed_uris(tool_name: str, arguments: dict, result: Any) -> list[str]:
     return out
 
 
-# Notiser som skickas i bakgrunden (håll referenser så att de inte städas bort)
+# Notifications sent in the background (keep references so that they are not cleaned up)
 _pending: set[asyncio.Task] = set()
 
 
@@ -326,15 +326,15 @@ async def _notify_all(uris: list[str]) -> None:
         async with anyio.create_task_group() as tg:
             for uri in uris:
                 tg.start_soon(notify_resource_updated, uri)
-    except Exception as exc:  # noqa: BLE001 — en bakgrundsnotis får aldrig krascha något
+    except Exception as exc:  # noqa: BLE001 — a background notification must never crash anything
         logger.warning("Notiserna om %s kunde inte skickas: %s", ", ".join(uris), exc)
 
 
 def notify_soon(uris: list[str]) -> None:
-    """Skicka notiser om uris i bakgrunden, utan att vänta (fire-and-forget).
+    """Send notifications about uris in the background, without waiting (fire-and-forget).
 
-    Gör ingenting om ingen prenumererar på någon av dem. Måste anropas i
-    serverns event loop (t.ex. från ett verktyg).
+    Does nothing if no one subscribes to any of them. Must be called in the
+    server's event loop (e.g. from a tool).
     """
     wanted = [uri for uri in uris if registry.subscribers(uri)]
     if not wanted:
@@ -345,11 +345,11 @@ def notify_soon(uris: list[str]) -> None:
 
 
 async def wait_for_pending_notices() -> None:
-    """Vänta tills bakgrundsnotiserna skickats (för tester och nedstängning).
+    """Wait until the background notifications have been sent (for tests and shutdown).
 
-    En uppgift kan vara klar innan dess done-callback (som tar bort den ur
-    _pending) har körts; den räknas som klar ändå, annars snurrar slingan
-    utan att lämna över till event-loopen.
+    A task can be done before its done callback (which removes it from
+    _pending) has run; it counts as done anyway, otherwise the loop spins
+    without yielding to the event loop.
     """
     while True:
         _pending.difference_update([task for task in _pending if task.done()])
@@ -359,7 +359,7 @@ async def wait_for_pending_notices() -> None:
 
 
 def notify_after_tool(tool_name: str, fn: Callable, args: tuple, kwargs: dict, result: Any) -> None:
-    """Efter ett lyckat verktygsanrop: notiser om resurserna det ändrade."""
+    """After a successful tool call: notifications about the resources it changed."""
     bound = inspect.signature(fn).bind_partial(*args, **kwargs)
     bound.apply_defaults()
     notify_soon(changed_uris(tool_name, dict(bound.arguments), result))
@@ -372,16 +372,16 @@ def _watched_mailboxes() -> set[str]:
         from . import config
 
         names = config.get_settings().watch_mailbox_list
-    except Exception:  # noqa: BLE001 — bara för en loggrad; standardvärdet räcker
+    except Exception:  # noqa: BLE001 — only for a log line; the default is enough
         names = ["INBOX"]
     return {mailbox_key(name) for name in names}
 
 
 def coverage_note(uri: str) -> str | None:
-    """Vad en prenumeration på uri ger notis om, när det inte är nya mejl utifrån.
+    """What a subscription to uri gives notifications about, when it is not new mail from outside.
 
-    None för en bevakad mapp (där även nya mejl från omvärlden ger notis).
-    Används bara för loggen när en prenumeration godtas.
+    None for a watched mailbox (where new mail from the outside world also gives
+    a notification). Only used for the log when a subscription is accepted.
     """
     from .imap_idle import mailbox_key
     from .resources import parse_mailbox_uri
@@ -404,10 +404,10 @@ def coverage_note(uri: str) -> str | None:
 
 
 def register(server: Any) -> None:
-    """Koppla in prenumerationerna på servern. Upprepade anrop gör inget.
+    """Install the subscriptions on the server. Repeated calls do nothing.
 
-    Hanterarna läggs på lågnivåservern (SDK:ns privata _lowlevel_server);
-    MCPServer har inget publikt sätt att hantera resources/subscribe.
+    The handlers are put on the low-level server (the SDK's private
+    _lowlevel_server); MCPServer has no public way to handle resources/subscribe.
     """
     lowlevel = server._lowlevel_server
     if getattr(lowlevel, "_protonmail_subscriptions", False):
@@ -415,9 +415,9 @@ def register(server: Any) -> None:
 
     async def _subscribe(ctx: Any, params: SubscribeRequestParams) -> EmptyResult:
         registry.subscribe(ctx.session, params.uri)
-        # Godtas alltid (alla giltiga resurser kan ändras av serverns verktyg, och
-        # resources/subscribe har inget svar att lägga en varning i); loggen säger
-        # när nya mejl och ändringar utifrån inte ger någon notis.
+        # Always accepted (every valid resource can be changed by the server's tools,
+        # and resources/subscribe has no response to put a warning in); the log says
+        # when new mail and changes from outside give no notification.
         note = coverage_note(params.uri)
         if note:
             logger.info("Prenumeration: %s", note)

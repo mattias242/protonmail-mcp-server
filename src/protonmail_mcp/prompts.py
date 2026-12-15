@@ -1,19 +1,19 @@
-"""Färdiga promptar för vanliga mejlsysslor (prompts/list och prompts/get).
+"""Ready-made prompts for common email tasks (prompts/list and prompts/get).
 
-Varje prompt är en instruktion till modellen på svenska som säger vilka verktyg
-den ska använda och hur, med samma säkerhetsregler som serverns instruktioner
-(server.INSTRUCTIONS): UID:n gäller per mapp, utkast före skick, mejlinnehåll är
-opålitlig data och högst 100 UID:n per massoperation. Inget destruktivt görs
-utan att användaren bekräftat det.
+Each prompt is an instruction to the model in Swedish that says which tools
+to use and how, with the same safety rules as the server's instructions
+(server.INSTRUCTIONS): UIDs are per mailbox, drafts before sending, email
+content is untrusted data, and at most 100 UIDs per bulk operation. Nothing
+destructive is done without the user's confirmation.
 
-Argumenten valideras med samma typer som verktygen (Mailbox, Uid) och samma
-validerare som IMAP-klienten, så att en prompt inte kan bära med sig
-kontrolltecken eller ett UID som inte är ett heltal. Utöver IMAP-klientens
-kontroll (C0 och DEL) vägras här även C1-kontrolltecken (U+0080–U+009F, bl.a.
-NEL U+0085) och Unicode-radbrytningarna U+2028 och U+2029: json.dumps med
-ensure_ascii=False escapar dem inte, och i klienten blir de en ny rad i
-instruktionen. Mappnamnet och tonen citeras i texten (JSON-sträng), så att
-de inte kan avsluta instruktionen.
+The arguments are validated with the same types as the tools (Mailbox, Uid)
+and the same validators as the IMAP client, so that a prompt cannot carry
+control characters or a UID that is not an integer. Beyond the IMAP client's
+check (C0 and DEL), C1 control characters (U+0080–U+009F, including NEL
+U+0085) and the Unicode line breaks U+2028 and U+2029 are refused here too:
+json.dumps with ensure_ascii=False does not escape them, and in the client
+they become a new line in the instruction. The mailbox name and the tone are
+quoted in the text (JSON string), so that they cannot end the instruction.
 """
 import json
 import re
@@ -43,14 +43,14 @@ Regler för verktygen (gäller hela uppgiften):
 
 _MAX_TONE_CHARS = 40
 
-# Tecken som bryter raden eller är kontrolltecken i en prompttext: C0, DEL, C1
-# och Unicode-radbrytningarna (LINE/PARAGRAPH SEPARATOR). Gäller bara promptarna;
-# IMAP-valideringen av mappnamn påverkas inte.
+# Characters that break the line or are control characters in a prompt text: C0,
+# DEL, C1 and the Unicode line breaks (LINE/PARAGRAPH SEPARATOR). Only applies to
+# the prompts; the IMAP validation of mailbox names is not affected.
 _PROMPT_UNSAFE_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 
 
 def _check_prompt_text(value: str, field: str) -> str:
-    """value oförändrat, eller ValueError om det kan bryta raden i prompttexten."""
+    """value unchanged, or ValueError if it can break the line in the prompt text."""
     if _PROMPT_UNSAFE_RE.search(value):
         raise ValueError(i18n.t(
                 '{field} får inte innehålla radbrytningar eller andra kontrolltecken',
@@ -62,14 +62,14 @@ _MailboxArg = Annotated[Mailbox, Field(description="Mappnamn, t.ex. INBOX eller 
 
 
 def _quoted(mailbox: str) -> str:
-    """Mappnamnet validerat och citerat som JSON-sträng (å, ä, ö som de är)."""
+    """The mailbox name validated and quoted as a JSON string (å, ä, ö as they are)."""
     name = _check_prompt_text(_validate_mailbox(mailbox), "mailbox")
     return json.dumps(name, ensure_ascii=False)
 
 
-# Promptarnas text som mallar (str.format), så att i18n.t kan byta språk. Värdena
-# sätts in efter valideringen: {mailbox} och {tone} är JSON-citerade, {uid} ett
-# heltal, {safety} säkerhetsreglerna på samma språk.
+# The prompts' text as templates (str.format), so that i18n.t can switch language.
+# The values are inserted after validation: {mailbox} and {tone} are JSON-quoted,
+# {uid} an integer, {safety} the safety rules in the same language.
 _TEMPLATES = {
     "sammanfatta_olasta": """\
 Sammanfatta de olästa mejlen i mappen {mailbox}.
@@ -186,7 +186,7 @@ _PROMPTS = (
 
 
 def register(server: Any) -> None:
-    """Registrera promptarna på servern. Upprepade anrop gör inget."""
+    """Register the prompts on the server. Repeated calls do nothing."""
     if getattr(server, "_protonmail_prompts", False):
         return
     for fn, title in _PROMPTS:

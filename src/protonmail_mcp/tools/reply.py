@@ -22,11 +22,11 @@ from .messages import _not_found
 
 logger = logging.getLogger(__name__)
 
-# Svars- och vidarebefordringsprefix på olika språk: Re, SV (sv, da, no),
-# AW (de), VS (fi), Antw (nl), Fw/Fwd, VB (sv "vidarebefordrat"), med valfri
-# räknare som "Re[2]:" eller "RE (3):". Mönstret matchas från en given position
-# och har inga intilliggande \s* — ämnet styrs av avsändaren, och överlappande
-# kvantifierare gav kvadratisk tid på långa blankteckenserier.
+# Reply and forward prefixes in different languages: Re, SV (sv, da, no),
+# AW (de), VS (fi), Antw (nl), Fw/Fwd, VB (sv "vidarebefordrat"), with an optional
+# counter such as "Re[2]:" or "RE (3):". The pattern is matched from a given
+# position and has no adjacent \s* — the subject is controlled by the sender, and
+# overlapping quantifiers gave quadratic time on long runs of whitespace.
 _PREFIX_RE = re.compile(
     r"(?:re|sv|aw|vs|antw|fwd?|vb)(?:[ \t]*(?:\[\d+\]|\(\d+\)))?[ \t]*:",
     re.IGNORECASE,
@@ -35,43 +35,43 @@ _WS_RE = re.compile(r"\s*")
 
 _MSGID_RE = re.compile(r"<[^<>\s]+>")
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-# Ett msg-id längre än så här skulle ge headerrader över 998 tecken
+# A msg-id longer than this would give header lines over 998 characters
 _MAX_MSGID_CHARS = 500
-# [^<>]* i stället för [^>]*: annars blir sökningen kvadratisk på "<body<body…"
+# [^<>]* instead of [^>]*: otherwise the search becomes quadratic on "<body<body…"
 _BODY_OPEN_RE = re.compile(r"<body\b[^<>]*>", re.IGNORECASE)
 _CID_REF_RE = re.compile(r"cid:([^\s\"'<>()]+)", re.IGNORECASE)
-# En tagg börjar med bokstav, / ! eller ? ("1 < 2" är text). [^<>]* gör att
-# varje försök stannar vid nästa "<", så genomsökningen blir linjär.
+# A tag starts with a letter, / ! or ? ("1 < 2" is text). [^<>]* makes every
+# attempt stop at the next "<", so the scan becomes linear.
 _TAG_RE = re.compile(r"<[/!?a-zA-Z][^<>]*>")
 _TAG_NAME_RE = re.compile(r"</?([a-zA-Z0-9]+)")
 _BLOCK_TAGS = frozenset(
     "br p div tr li h1 h2 h3 h4 h5 h6 table ul ol blockquote title hr".split()
 )
 
-# Hur stor en header i originalet får vara innan den parsas. Headerparsern i
-# email.policy är superlinjär (ett ämne på 1 MB tog över 20 s), och originalet
-# styrs av avsändaren. Normala headers är långt under en kilobyte.
+# How large a header in the original may be before it is parsed. The header
+# parser in email.policy is superlinear (a 1 MB subject took over 20 s), and the
+# original is controlled by the sender. Normal headers are far below a kilobyte.
 _MAX_HEADER_CHARS = 50_000
 
-# References trimmas som i vanliga e-postprogram: trådens rot och de senaste
+# References is trimmed as in ordinary email programs: the thread's root and the latest
 _MAX_REFERENCES = 50
 
 
-# MIME-headers som parsas för varje del (typ, disposition, kodning) är normalt
-# under ett par hundra tecken; summan av alla headers i alla delar begränsas
-# också, eftersom varje del har egna headers som avsändaren styr.
+# MIME headers parsed for every part (type, disposition, encoding) are normally
+# under a couple of hundred characters; the sum of all headers in all parts is
+# limited too, since every part has headers of its own that the sender controls.
 _MAX_MIME_HEADER_CHARS = 2_000
 _MAX_TOTAL_HEADER_CHARS = 1_000_000
-# Parsningen är ungefär kvadratisk i headerlängden (ett Content-Type på
-# 10 000 tecken med kommentarer: 0,16 s, och varje del läses flera gånger),
-# och bifogade delars headers bryts dessutom om av generatorn vid sändning.
-# Därför en budget för summan av längd² över MIME-headers i alla delar och
-# alla headers i underdelar. Vanliga mejl ligger flera tiopotenser under.
+# The parsing is roughly quadratic in the header length (a Content-Type of
+# 10,000 characters with comments: 0.16 s, and every part is read several times),
+# and the headers of attached parts are also refolded by the generator on sending.
+# Hence a budget for the sum of length² over MIME headers in all parts and all
+# headers in subparts. Ordinary emails are several orders of magnitude below.
 _MAX_HEADER_COST = 50_000_000
-# Djupare nästling ger RecursionError i email-paketet (cirka 990 nivåer)
+# Deeper nesting gives RecursionError in the email package (about 990 levels)
 _MAX_MIME_DEPTH = 50
-# Varje del parsas (Content-Type) med email.policy: 20 000 små delar tog
-# flera sekunder. Vanliga mejl har högst några tiotal delar.
+# Every part is parsed (Content-Type) with email.policy: 20,000 small parts took
+# several seconds. Ordinary emails have at most a few dozen parts.
 _MAX_MIME_PARTS = 1_000
 _MIME_HEADERS = frozenset(
     ("content-type", "content-disposition", "content-transfer-encoding")
@@ -79,23 +79,23 @@ _MIME_HEADERS = frozenset(
 
 
 def _parse_original(raw: bytes) -> EmailMessage:
-    """Parsa originalet med den moderna policyn.
+    """Parse the original with the modern policy.
 
-    Headers läses då skiftlägesokänsligt och avkodas korrekt, även råa
-    UTF-8-headers (RFC 6532) och RFC 2047-kodade namn.
+    Headers are then read case-insensitively and decoded correctly, also raw
+    UTF-8 headers (RFC 6532) and RFC 2047-encoded names.
     """
-    # Storlekskontrollen görs på en compat32-parsning, som är billig: redan
-    # parsningen med email.policy.default läser varje dels Content-Type med
-    # den superlinjära headerparsern (60 delar à 45 000 tecken: 0,7–1,2 s).
+    # The size check is done on a compat32 parse, which is cheap: the parse with
+    # email.policy.default itself already reads every part's Content-Type with the
+    # superlinear header parser (60 parts of 45,000 characters: 0.7–1.2 s).
     try:
         _check_header_sizes(email.message_from_bytes(raw, policy=email.policy.compat32))
         return email.message_from_bytes(raw, policy=email.policy.default)
-    except RecursionError:  # parsern är rekursiv för nästlade multipart
+    except RecursionError:  # the parser is recursive for nested multiparts
         raise ValueError(i18n.t('Originalet är orimligt djupt nästlat')) from None
 
 
 def _check_header_sizes(msg: Message) -> None:
-    """Avvisa orimligt stora headers innan något av dem parsas (linjär tid)."""
+    """Reject unreasonably large headers before any of them is parsed (linear time)."""
     total = 0
     cost = 0
     parts = 0
@@ -138,17 +138,17 @@ def _check_header_sizes(msg: Message) -> None:
                     total=total,
                 )
             )
-        # get_payload() i stället för iter_parts(): det senare parsar Content-Type
+        # get_payload() instead of iter_parts(): the latter parses Content-Type
         payload = part.get_payload() if part.is_multipart() else None
         if isinstance(payload, list):
             stack.extend((sub, depth + 1) for sub in payload)
 
 
 def _decode_8bit(value: str) -> str:
-    """Gör råa 8-bitarsheaders (RFC 6532) till text före parsningen.
+    """Turn raw 8-bit headers (RFC 6532) into text before parsing.
 
-    Parsern lämnar dem som surrogat-escapes, och i adressheaders hamnar de
-    då oavkodade i display-namnet.
+    The parser leaves them as surrogate escapes, and in address headers they
+    then end up undecoded in the display name.
     """
     if value.isascii():
         return value
@@ -160,10 +160,10 @@ def _decode_8bit(value: str) -> str:
 
 
 def _raw_values(msg: EmailMessage, name: str, limit: int | None = _MAX_HEADER_CHARS) -> list[str]:
-    """Råa (oparsade) värden för en header, skiftlägesokänsligt.
+    """Raw (unparsed) values of a header, case-insensitively.
 
-    Gränsen gäller summan av alla förekomster — annars kan avsändaren dela
-    upp en enorm header på många rader med samma namn.
+    The limit applies to the sum of all occurrences — otherwise the sender could
+    split a huge header over many lines with the same name.
     """
     key = name.lower()
     values = [str(v) for k, v in msg.raw_items() if k.lower() == key]
@@ -180,33 +180,33 @@ def _raw_values(msg: EmailMessage, name: str, limit: int | None = _MAX_HEADER_CH
 
 
 def _header_text(msg: EmailMessage, name: str) -> str:
-    """Avkodat headervärde på en enda rad (tomt om det saknas)."""
+    """The decoded header value on a single line (empty if it is missing)."""
     values = _raw_values(msg, name)
     if not values:
         return ""
     try:
         value = msg.policy.header_fetch_parse(name, values[0])
-    except Exception:  # trasiga headers ska inte stoppa ett svar
+    except Exception:  # broken headers must not stop a reply
         value = values[0]
     return _clean_text(str(value))
 
 
 def _clean_text(text: str) -> str:
-    """En rad utan kontrolltecken: kodade ord kan innehålla radbrytningar,
-    NUL och liknande, som inte får följa med in i svarets headers."""
+    """One line without control characters: encoded words can contain line
+    breaks, NUL and the like, which must not follow into the reply's headers."""
     return " ".join(_CONTROL_RE.sub("", text).split())
 
 
 def _msg_ids(msg: EmailMessage, name: str) -> list[str]:
-    """Alla <msg-id> i en header, i ordning och utan skräp mellan dem.
+    """Every <msg-id> in a header, in order and without junk between them.
 
-    Läses ur råvärdet: msg-id:n kodas aldrig, och regexen är linjär även för
-    en mycket lång References-header.
+    Read from the raw value: msg-ids are never encoded, and the regex is linear
+    even for a very long References header.
     """
     ids: list[str] = []
     for value in _raw_values(msg, name, limit=None):
-        # Ett msg-id är ASCII; ett id med 8-bitarstecken kan inte skickas
-        # vidare i en header och hoppas över, liksom orimligt långa id:n
+        # A msg-id is ASCII; an id with 8-bit characters cannot be passed on in a
+        # header and is skipped, as are unreasonably long ids
         ids.extend(
             i for i in _MSGID_RE.findall(value)
             if i.isascii() and len(i) <= _MAX_MSGID_CHARS
@@ -215,11 +215,11 @@ def _msg_ids(msg: EmailMessage, name: str) -> list[str]:
 
 
 def _threading_headers(msg: EmailMessage) -> dict[str, str]:
-    """In-Reply-To och References för ett svar (RFC 5322 3.6.4)."""
+    """In-Reply-To and References for a reply (RFC 5322 3.6.4)."""
     own_id = next(iter(_msg_ids(msg, "Message-ID")), "")
     if not own_id:
         return {}
-    # Föräldrakedjan: References, annars In-Reply-To om den är ett enda id
+    # The parent chain: References, otherwise In-Reply-To if it is a single id
     parents = _msg_ids(msg, "References")
     if not parents:
         in_reply_to = _msg_ids(msg, "In-Reply-To")
@@ -232,7 +232,7 @@ def _threading_headers(msg: EmailMessage) -> dict[str, str]:
 
 
 def _base_subject(subject: str) -> str:
-    """Ta bort alla inledande svars-/vidarebefordringsprefix (linjär tid)."""
+    """Remove all leading reply/forward prefixes (linear time)."""
     pos = 0
     while True:
         pos = _WS_RE.match(subject, pos).end()
@@ -243,16 +243,16 @@ def _base_subject(subject: str) -> str:
 
 
 def _addresses(msg: EmailMessage, name: str) -> list[tuple[str, str]]:
-    """(namn, adress) för alla adresser i en adressheader.
+    """(name, address) for every address in an address header.
 
-    Läses ur den råa headern så att namn och adress hålls isär: ett avkodat
-    namn som "Svensson, Åsa" får aldrig skickas vidare som adresssträng, där
-    kommat skulle göra det till två (ogiltiga) adresser.
+    Read from the raw header so that name and address are kept apart: a decoded
+    name such as "Svensson, Åsa" must never be passed on as an address string,
+    where the comma would make it two (invalid) addresses.
 
-    Tolkas med email_parser.parse_addresses, samma tolkning som get_email
-    visar: listan delas upp före RFC 2047-avkodningen, citat och kommentarer
-    respekteras (en "<adress>" i en kommentar blir ingen mottagare), och den
-    är linjär till skillnad från adressparsern i email.policy.
+    Parsed with email_parser.parse_addresses, the same parsing get_email shows:
+    the list is split before the RFC 2047 decoding, quotes and comments are
+    respected (an "<address>" in a comment does not become a recipient), and it
+    is linear unlike the address parser in email.policy.
     """
     pairs: list[tuple[str, str]] = []
     for raw in _raw_values(msg, name):
@@ -272,7 +272,7 @@ _MAX_DISPLAY_NAME_CHARS = 256
 
 
 def _format_address(display: str, addr: str) -> str:
-    """Adresssträng med namnet citerat vid behov ("Doe, John" <j@x.com>).
+    """An address string with the name quoted when needed ("Doe, John" <j@x.com>).
 
     A display name over _MAX_DISPLAY_NAME_CHARS characters is dropped and the
     bare address is returned (fail-closed: less, never a slow parse).
@@ -281,36 +281,36 @@ def _format_address(display: str, addr: str) -> str:
         return addr
     try:
         return str(Address(display_name=display, addr_spec=addr))
-    except Exception:  # adressen går inte att uttrycka med namn — skicka den naken
+    except Exception:  # the address cannot be expressed with the name — send it bare
         return addr
 
 
 def _own_address(app) -> str:
-    """Det egna kontots adress i gemener ("" om den inte går att avgöra)."""
+    """The account's own address in lower case ("" if it cannot be decided)."""
     addr = getattr(app.smtp, "account_address", "")
     return addr.lower() if isinstance(addr, str) else ""
 
 
 def _from_own(msg: EmailMessage, own: str) -> bool:
-    """Om alla adresser i From är det egna kontot (säger inget om vem som skickade)."""
+    """Whether every address in From is the account itself (says nothing about who sent it)."""
     senders = _addresses(msg, "From")
     return bool(own and senders and all(addr.lower() == own for _, addr in senders))
 
 
-# Bridge sätter X-Pm-Origin på varje mejl: "internal" för mejl skickade inom
-# Proton (live: alla egna mejl i Sent), "external" för mejl utifrån
+# Bridge sets X-Pm-Origin on every email: "internal" for emails sent within
+# Proton (live: all your own emails in Sent), "external" for emails from outside
 _ORIGIN_HEADER = "X-Pm-Origin"
 _SENT = "Sent"
 
 
 async def _sent_by_me(app, msg: EmailMessage) -> bool:
-    """Om originalet bevisligen skickats från kontot, inte bara har det i From.
+    """Whether the original was demonstrably sent from the account, not just has it in From.
 
-    From styrs av avsändaren: ett förfalskat mejl "från" det egna kontot
-    till en lookalike-adress skulle annars få svaret till den adressen.
-    Räknas som eget när Bridge märkt det X-Pm-Origin: internal (exakt en
-    sådan rubrik), eller när samma Proton-mejl (X-Pm-Internal-Id) finns i
-    Sent. Går det inte att avgöra: inte eget (svaret går till From/Reply-To).
+    From is controlled by the sender: a forged email "from" the account itself to
+    a lookalike address would otherwise get the reply sent to that address.
+    Counts as your own when Bridge marked it X-Pm-Origin: internal (exactly one
+    such header), or when the same Proton email (X-Pm-Internal-Id) is in Sent.
+    If it cannot be decided: not your own (the reply goes to From/Reply-To).
     """
     origins = msg.get_all(_ORIGIN_HEADER) or []
     if len(origins) == 1 and str(origins[0]).strip().casefold() == "internal":
@@ -333,21 +333,21 @@ def _reply_recipients(
     *,
     sent_by_me: bool = False,
 ) -> tuple[list[str], list[str]]:
-    """(To, Cc) för ett svar, utan det egna kontot och utan dubbletter.
+    """(To, Cc) for a reply, without the account itself and without duplicates.
 
-    sent_by_me: originalet är bevisligen skickat från kontot (_sent_by_me).
-    Bara då går svaret till originalets mottagare; ett mejl som bara har
-    det egna kontot i From behandlas som vilket mottaget mejl som helst.
+    sent_by_me: the original was demonstrably sent from the account (_sent_by_me).
+    Only then does the reply go to the original's recipients; an email that only
+    has the account itself in From is treated like any received email.
     """
     senders = _addresses(msg, "From")
     original_to = _addresses(msg, "To")
     original_cc = _addresses(msg, "Cc")
 
     if sent_by_me and _from_own(msg, own):
-        # Svar på ett eget skickat mejl: fortsätt till samma mottagare
+        # A reply to your own sent email: continue to the same recipients
         to_pairs = original_to
     else:
-        # Pekar Reply-To bara på det egna kontot gäller From i stället
+        # If Reply-To only points to the account itself, From applies instead
         reply_to = [(d, a) for d, a in _addresses(msg, "Reply-To") if a.lower() != own]
         to_pairs = reply_to or senders
         if reply_all:
@@ -355,8 +355,8 @@ def _reply_recipients(
     cc_pairs = original_cc if reply_all else []
     for value in extra_cc:
         display, addr = parseaddr(value)
-        # Går den inte att tolka skickas strängen vidare som den är, så att
-        # SMTP-klientens validering ger ett tydligt fel
+        # If it cannot be parsed, the string is passed on as it is, so that
+        # the SMTP client's validation gives a clear error
         cc_pairs = cc_pairs + [(display, addr) if "@" in addr else ("", value)]
 
     seen = {own} if own else set()
@@ -373,13 +373,13 @@ def _reply_recipients(
     to_list = take(to_pairs)
     cc_list = take(cc_pairs)
     if not to_list:
-        # T.ex. ett eget mejl som bara hade Cc: låt kopian bli mottagare
+        # E.g. your own email that only had Cc: let the copy be the recipient
         to_list, cc_list = cc_list, []
     if not to_list and own and senders and all(a.lower() == own for _, a in senders):
-        # Ett mejl från det egna kontot till bara sig självt (t.ex. en
-        # påminnelse): svaret går också till det egna kontot, med namn och
-        # stavning som i originalet. Kräver att avsändaren är det egna kontot,
-        # så att en avsändare som inte går att tolka aldrig blir "mig själv".
+        # An email from the account to only itself (e.g. a reminder): the reply
+        # also goes to the account itself, with the name and spelling as in the
+        # original. Requires the sender to be the account itself, so that a sender
+        # that cannot be parsed never becomes "myself".
         display, addr = senders[0]
         to_list = [_format_address(display, addr) if display else addr]
     if not to_list:
@@ -401,19 +401,19 @@ def _as_list(value: str | Sequence[str] | None) -> list[str]:
 
 
 def _attribution(msg: EmailMessage) -> str:
-    """"Den 2026-10-12 09:30 skrev Anna Ek:" (eller kortare om datum saknas)."""
+    """"Den 2026-10-12 09:30 skrev Anna Ek:" (or shorter if the date is missing)."""
     senders = _addresses(msg, "From")
     name = (senders[0][0] or senders[0][1]) if senders else "Avsändaren"
     date = _header_text(msg, "Date")
     try:
         date = parsedate_to_datetime(date).strftime("%Y-%m-%d %H:%M")
     except (TypeError, ValueError, IndexError, OverflowError):
-        pass  # okänt datumformat — visa det som det står
+        pass  # unknown date format — show it as it stands
     return f"Den {date} skrev {name}:" if date else f"{name} skrev:"
 
 
 def _part_text(part: EmailMessage | None) -> str:
-    """Textinnehållet i en MIME-del, tålig mot okända teckenkodningar."""
+    """The text content of a MIME part, robust against unknown character encodings."""
     if part is None:
         return ""
     try:
@@ -424,12 +424,12 @@ def _part_text(part: EmailMessage | None) -> str:
 
 
 def _html_to_text(markup: str) -> str:
-    """Enkel textversion av HTML i linjär tid.
+    """A simple text version of HTML in linear time.
 
-    Taggar tas bort, block (p, div, br …) blir radbrytningar, script och
-    style hoppas över och entiteter avkodas. Görs här i stället för med
-    email_parser._strip_html, vars <[^>]+> är kvadratisk på t.ex.
-    "<body<body…" — och HTML:en styrs av avsändaren.
+    Tags are removed, blocks (p, div, br …) become line breaks, script and style
+    are skipped and entities are decoded. Done here instead of with
+    email_parser._strip_html, whose <[^>]+> is quadratic on e.g.
+    "<body<body…" — and the HTML is controlled by the sender.
     """
     pieces: list[str] = []
     pos = 0
@@ -456,7 +456,7 @@ def _html_to_text(markup: str) -> str:
 
 
 def _original_text(msg: EmailMessage) -> str:
-    """Originalets brödtext som ren text (HTML-brev görs om till text)."""
+    """The original's body as plain text (HTML emails are turned into text)."""
     text = _part_text(msg.get_body(("plain",)))
     if not text.strip():
         text = _html_to_text(_part_text(msg.get_body(("html",))))
@@ -468,7 +468,7 @@ def _quote(text: str) -> str:
 
 
 def _insert_before_body_end(document: str, fragment: str) -> str:
-    """Lägg in fragmentet före </body> om dokumentet har en, annars sist."""
+    """Insert the fragment before </body> if the document has one, otherwise last."""
     end = document.lower().rfind("</body>")
     if end < 0:
         return f"{document}\n{fragment}"
@@ -544,10 +544,10 @@ async def build_reply(
     cc: str | Sequence[str] | None = None,
     quote_original: bool = True,
 ) -> dict | None:
-    """Fälten för ett svar (argument till SMTPClient.send_email utom bcc).
+    """The fields for a reply (arguments to SMTPClient.send_email except bcc).
 
-    Delas av reply_to_email, som skickar svaret, och create_reply_draft, som
-    sparar det som utkast. None om originalet inte finns.
+    Shared by reply_to_email, which sends the reply, and create_reply_draft, which
+    saves it as a draft. None if the original does not exist.
     """
     raw = await app.imap.get_message(mailbox, uid)
     if raw is None:
@@ -555,7 +555,7 @@ async def build_reply(
 
     msg = _parse_original(raw)
 
-    # Ett enda "Re: " oavsett hur många och vilka språks prefix som finns
+    # A single "Re: " however many prefixes, in whatever languages, there are
     subject = f"Re: {_base_subject(_header_text(msg, 'Subject'))}"
 
     own = _own_address(app)
@@ -596,17 +596,17 @@ def _content_id(part: EmailMessage) -> str:
 def _forward_parts(
     msg: EmailMessage, body_parts: list[EmailMessage], html: str
 ) -> tuple[list[EmailMessage], list[EmailMessage]]:
-    """(inline-delar, bilagor) ur originalet, utom brödtextdelarna.
+    """(inline parts, attachments) from the original, except the body parts.
 
-    Alla lövdelar följer med oförändrade; ett bifogat mejl (message/rfc822)
-    följer med som helhet. Delar som HTML-versionen pekar på med cid: blir
-    inline-delar, så att bilderna fortsätter att visas.
+    Every leaf part is carried over unchanged; an attached email (message/rfc822)
+    is carried over as a whole. Parts that the HTML version points to with cid:
+    become inline parts, so that the images keep showing.
     """
     referenced = {cid.lower() for cid in _CID_REF_RE.findall(html)}
     inline: list[EmailMessage] = []
     attached: list[EmailMessage] = []
     stack = [msg]
-    while stack:  # iterativt — djupt nästlade multipart ska inte ge RecursionError
+    while stack:  # iterative — deeply nested multiparts must not give RecursionError
         part = stack.pop()
         if part.get_content_maintype() == "multipart":
             stack.extend(reversed(list(part.iter_parts())))
@@ -677,9 +677,9 @@ async def build_forward(
     *,
     cc: str | Sequence[str] | None = None,
 ) -> dict | None:
-    """Fälten för en vidarebefordran (argument till SMTPClient.send_email utom bcc).
+    """The fields for a forward (arguments to SMTPClient.send_email except bcc).
 
-    Delas av forward_email och create_forward_draft. None om originalet inte finns.
+    Shared by forward_email and create_forward_draft. None if the original does not exist.
     """
     raw = await app.imap.get_message(mailbox, uid)
     if raw is None:
@@ -693,8 +693,8 @@ async def build_forward(
         if name in ("Date", "Subject"):
             value = _header_text(msg, name)
         else:
-            # Adressheaders via _addresses: adressparsern i email.policy är
-            # kvadratisk på t.ex. många kommentarer
+            # Address headers via _addresses: the address parser in email.policy is
+            # quadratic on e.g. many comments
             value = ", ".join(_format_address(d, a) if d else a for d, a in _addresses(msg, name))
         if value:
             header_lines.append(f"{name}: {value}")
@@ -702,7 +702,7 @@ async def build_forward(
     plain_part = msg.get_body(("plain",))
     html_part = msg.get_body(("html",))
     orig_html = _part_text(html_part)
-    # HTML-brev får en textversion, så att även textdelen har innehållet
+    # HTML emails get a text version, so that the text part has the content too
     orig_text = _original_text(msg)
 
     intro = f"{body}\n\n" if body else ""

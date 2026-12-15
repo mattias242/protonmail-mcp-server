@@ -1,27 +1,29 @@
-"""Brevlådan som MCP-resurser (läs-endast).
+"""The mailbox as MCP resources (read-only).
 
-Resurser:
-    mailboxes://               mapplistan (som list_mailboxes)
-    mailbox://{mailbox}        en mapps status (antal, olästa) och metadata för
-                               de RECENT_COUNT senaste mejlen
-    email://{mailbox}/{uid}    ett mejl som text (som get_email med
+Resources:
+    mailboxes://               the mailbox list (like list_mailboxes)
+    mailbox://{mailbox}        a mailbox's status (count, unread) and metadata for
+                               the RECENT_COUNT latest emails
+    email://{mailbox}/{uid}    an email as text (like get_email with
                                body_format="text", max_length=EMAIL_MAX_LENGTH)
 
-Kodning av mappnamn i URI:n: namnet procentkodas som UTF-8 (RFC 3986), och
-allt utom de oreserverade tecknen A–Z a–z 0–9 - . _ ~ kodas, även "/". Det är
-samma kodning som uriTemplate-uttrycket {mailbox} ger enligt RFC 6570, så en
-klient som fyller i mallen får rätt URI. "Labels/Näs Samfällighet" blir
-mailbox://Labels%2FN%C3%A4s%20Samf%C3%A4llighet och "Folders/A/B" blir
-mailbox://Folders%2FA%2FB. Använd mailbox_uri() och email_uri() för att bygga
-URI:erna; canonical_uri() ger den form som prenumerationer jämförs i. Vid
-läsning godtas även okodade "/" (mailbox://Folders/A/B) och gemener i
-procentkoderna, men den kanoniska formen är den ovan.
+Encoding of mailbox names in the URI: the name is percent-encoded as UTF-8
+(RFC 3986), and everything except the unreserved characters A–Z a–z 0–9 - . _ ~
+is encoded, also "/". It is the same encoding that the uriTemplate expression
+{mailbox} gives per RFC 6570, so a client that fills in the template gets the
+right URI. "Labels/Näs Samfällighet" becomes
+mailbox://Labels%2FN%C3%A4s%20Samf%C3%A4llighet and "Folders/A/B" becomes
+mailbox://Folders%2FA%2FB. Use mailbox_uri() and email_uri() to build the
+URIs; canonical_uri() gives the form subscriptions are compared in. When
+reading, unencoded "/" (mailbox://Folders/A/B) and lower-case percent codes are
+accepted too, but the canonical form is the one above.
 
-Resurserna läser via samma verktygsfunktioner som list_mailboxes,
-get_mailbox_status, list_emails och get_email, så validering, sanering,
-opålitlighetsmärkning och fel blir desamma. Inget markeras som läst (Bridge
-läses med BODY.PEEK) och inget ändras. Fel blir samma begripliga texter som
-verktygen ger (tools/_errors.describe_error), utan SDK:ns engelska prefix.
+The resources read via the same tool functions as list_mailboxes,
+get_mailbox_status, list_emails and get_email, so validation, sanitising,
+untrusted-content marking and errors are the same. Nothing is marked as read
+(Bridge is read with BODY.PEEK) and nothing is changed. Errors become the same
+understandable texts the tools give (tools/_errors.describe_error), without the
+SDK's English prefix.
 """
 import json
 from collections.abc import Awaitable, Callable
@@ -38,10 +40,10 @@ EMAIL_TEMPLATE = "email://{mailbox}/{uid}"
 _MAILBOX_PREFIX = "mailbox://"
 _EMAIL_PREFIX = "email://"
 
-# Antal mejl (nyaste först) i mailbox://-resursen
+# Number of emails (newest first) in the mailbox:// resource
 RECENT_COUNT = 20
-# Max antal tecken brödtext i email://-resursen (get_email har 500 som standard,
-# men en resurs bifogas för att läsas i sin helhet)
+# Max number of body characters in the email:// resource (get_email defaults to
+# 500, but a resource is attached to be read in full)
 EMAIL_MAX_LENGTH = 20_000
 _MAX_MAILBOX_CHARS = 255
 
@@ -56,12 +58,12 @@ def _encode(name: str) -> str:
 
 
 def mailbox_uri(mailbox: str) -> str:
-    """URI:n för mappresursen, t.ex. "Folders/A/B" → "mailbox://Folders%2FA%2FB"."""
+    """The URI of the mailbox resource, e.g. "Folders/A/B" → "mailbox://Folders%2FA%2FB"."""
     return _MAILBOX_PREFIX + _encode(mailbox)
 
 
 def email_uri(mailbox: str, uid: str | int) -> str:
-    """URI:n för mejlresursen, t.ex. ("INBOX", "42") → "email://INBOX/42"."""
+    """The URI of the email resource, e.g. ("INBOX", "42") → "email://INBOX/42"."""
     return f"{_EMAIL_PREFIX}{_encode(mailbox)}/{uid}"
 
 
@@ -91,7 +93,7 @@ def _decode_mailbox(encoded: str, uri: str) -> str:
 
 
 def parse_mailbox_uri(uri: str) -> str:
-    """Mappnamnet i en mailbox://-URI. ValueError om URI:n är ogiltig."""
+    """The mailbox name in a mailbox:// URI. ValueError if the URI is invalid."""
     if not uri.startswith(_MAILBOX_PREFIX):
         raise ValueError(i18n.t(
                 'Inte en mappresurs: {uri} (ska börja med {MAILBOX_PREFIX})',
@@ -102,7 +104,7 @@ def parse_mailbox_uri(uri: str) -> str:
 
 
 def parse_email_uri(uri: str) -> tuple[str, str]:
-    """(mappnamn, UID) i en email://-URI. ValueError om URI:n är ogiltig."""
+    """(mailbox name, UID) in an email:// URI. ValueError if the URI is invalid."""
     from .imap_client import _validate_uid
 
     if not uri.startswith(_EMAIL_PREFIX):
@@ -124,13 +126,14 @@ def parse_email_uri(uri: str) -> tuple[str, str]:
 
 
 def canonical_uri(uri: str) -> str:
-    """Den kanoniska formen av en resurs-URI (för jämförelser, t.ex. prenumerationer).
+    """The canonical form of a resource URI (for comparisons, e.g. subscriptions).
 
-    Mappnamnet normaliseras med samma regel som bevakaren (imap_idle.mailbox_key):
-    INBOX jämförs utan hänsyn till skiftläge (RFC 3501), så mailbox://inbox och
-    mailbox://INBOX är samma resurs. Övriga namn jämförs exakt.
+    The mailbox name is normalised with the same rule as the watcher
+    (imap_idle.mailbox_key): INBOX is compared case-insensitively (RFC 3501), so
+    mailbox://inbox and mailbox://INBOX are the same resource. Other names are
+    compared exactly.
 
-    ValueError om URI:n inte är någon av serverns resurser.
+    ValueError if the URI is not one of the server's resources.
     """
     from .imap_idle import mailbox_key
 
@@ -153,7 +156,7 @@ def canonical_uri(uri: str) -> str:
     )
 
 
-# --- Läsning -------------------------------------------------------------
+# --- Reading -------------------------------------------------------------
 
 
 async def _read_mailboxes(ctx: Any) -> dict:
@@ -196,7 +199,7 @@ async def _read_email(ctx: Any, uri: str) -> dict:
 
 
 class _ImapResource(Resource):
-    """En resurs som läses vid read() och ger JSON eller ett begripligt fel."""
+    """A resource that is read at read() and gives JSON or an understandable error."""
 
     reader: Callable[[Any], Awaitable[Any]] = Field(exclude=True)
 
@@ -207,8 +210,8 @@ class _ImapResource(Resource):
         try:
             data = await self.reader(current_context.get())
         except Exception as exc:
-            # ResourceError: klienten får texten oförändrad (annat blir SDK:ns
-            # engelska "Error reading resource …" utan förklaring)
+            # ResourceError: the client gets the text unchanged (anything else becomes
+            # the SDK's "Error reading resource …" without an explanation)
             raise ResourceError(
                 describe_error(exc, tool_name=f"resursen {self.uri}", open_world=False)
             ) from exc
@@ -216,13 +219,13 @@ class _ImapResource(Resource):
 
 
 class _PrefixTemplate(ResourceTemplate):
-    """Resursmall som matchar på schemat och tolkar resten själv.
+    """A resource template that matches on the scheme and parses the rest itself.
 
-    SDK:ns egen mall matchar {param} enligt RFC 6570 (utan "/") och ger
-    engelska fel. Här tolkas och valideras URI:n först vid läsning, så att
-    felen blir begripliga, och okodade "/" i mappnamnet godtas. Mappnamnet
-    valideras av IMAP-klienten (_validate_mailbox), inte av SDK:ns
-    sökvägsskydd, som gäller filsökvägar.
+    The SDK's own template matches {param} per RFC 6570 (without "/") and gives
+    English errors. Here the URI is parsed and validated only when read, so that
+    the errors are understandable, and unencoded "/" in the mailbox name is
+    accepted. The mailbox name is validated by the IMAP client
+    (_validate_mailbox), not by the SDK's path protection, which applies to file paths.
     """
 
     prefix: str
@@ -288,7 +291,7 @@ _EMAIL_DESCRIPTION = (
 
 
 def register(server: Any) -> None:
-    """Registrera resurserna på servern. Upprepade anrop gör inget."""
+    """Register the resources on the server. Repeated calls do nothing."""
     if getattr(server, "_protonmail_resources", False):
         return
     server.add_resource(
@@ -329,7 +332,7 @@ def register(server: Any) -> None:
             security=DEFAULT_RESOURCE_SECURITY,
         ),
     ]
-    # SDK:n har inget publikt sätt att lägga till en egen mallklass
+    # The SDK has no public way to add a template class of its own
     for template in templates:
         server._resource_manager._templates[template.uri_template] = template
     server._protonmail_resources = True
