@@ -1,9 +1,9 @@
-Feature: Svara på e-post
-  Som en MCP-klient som svarar på mejl
-  vill jag att svaret får rätt ämne, trådning och mottagare
-  så att det hamnar rätt och hänger ihop med konversationen hos mottagaren.
+Feature: Reply to email
+  As an MCP client that replies to emails
+  I want the reply to get the right subject, threading and recipients
+  so that it ends up in the right place and belongs with the conversation at the recipient.
 
-  Scenario Outline: Lokaliserade svarsprefix ger ett enda "Re: "
+  Scenario Outline: Localised reply prefixes give a single "Re: "
     Given my account is "me@proton.me"
     And an email with UID "10" from "anna@example.se" with the subject "<ämne>"
     When I reply to the email with UID "10" with the text "Tack!"
@@ -21,7 +21,7 @@ Feature: Svara på e-post
       | Svar på frågan        | Re: Svar på frågan |
       | =?utf-8?q?SV=3A_m=C3=B6te?= | Re: möte |
 
-  Scenario: Trådkedjan behålls även när References har annat skiftläge
+  Scenario: The thread chain is kept even when References has a different case
     Given my account is "me@proton.me"
     And an email with UID "20" with the following headers:
       """
@@ -35,7 +35,7 @@ Feature: Svara på e-post
     Then the reply's In-Reply-To should be "<m3@example.se>"
     And the reply's References should be "<m1@example.se> <m2@example.se> <m3@example.se>"
 
-  Scenario: Utan References används In-Reply-To som tidigare led i kedjan
+  Scenario: Without References, In-Reply-To is used as the earlier link in the chain
     Given my account is "me@proton.me"
     And an email with UID "21" with the following headers:
       """
@@ -48,7 +48,7 @@ Feature: Svara på e-post
     When I reply to the email with UID "21" with the text "Tack!"
     Then the reply's References should be "<m1@example.se> <m2@example.se>"
 
-  Scenario: Svaret går till Reply-To när den finns
+  Scenario: The reply goes to Reply-To when there is one
     Given my account is "me@proton.me"
     And an email with UID "30" with the following headers:
       """
@@ -62,7 +62,7 @@ Feature: Svara på e-post
     Then the reply should go to "diskussion@lista.example.se"
     And the reply should have no copy
 
-  Scenario: Svara alla tar med To och Cc utom mitt eget konto och utan dubbletter
+  Scenario: Reply all includes To and Cc except my own account and without duplicates
     Given my account is "me@proton.me"
     And an email with UID "31" with the following headers:
       """
@@ -77,7 +77,7 @@ Feature: Svara på e-post
     And the reply should have a copy to "cia@example.se"
     And the SMTP recipients should be "anna@example.se, bo@example.se, cia@example.se"
 
-  Scenario: Avsändare med kodat komma i namnet går att svara på
+  Scenario: A sender with an encoded comma in the name can be replied to
     Given my account is "me@proton.me"
     And an email with UID "32" with the following headers:
       """
@@ -90,7 +90,7 @@ Feature: Svara på e-post
     Then the reply should go to "asa@example.se"
     And the recipient "asa@example.se" should be called "Svensson, Åsa" in the reply
 
-  Scenario: Svar på ett eget skickat mejl går till originalets mottagare
+  Scenario: A reply to an email I sent goes to the original's recipients
     Given my account is "me@proton.me"
     And an email with UID "40" in the mailbox "Sent" with the following headers:
       """
@@ -105,7 +105,7 @@ Feature: Svara på e-post
     Then the reply should go to "bo@example.se"
     And the reply should have no copy
 
-  Scenario: Svara alla på ett eget skickat mejl tar med originalets kopia
+  Scenario: Reply all to an email I sent includes the original's copy
     Given my account is "me@proton.me"
     And an email with UID "41" in the mailbox "Sent" with the following headers:
       """
@@ -119,7 +119,7 @@ Feature: Svara på e-post
     Then the reply should go to "bo@example.se"
     And the reply should have a copy to "cia@example.se"
 
-  Scenario: Svaret citerar originalet
+  Scenario: The reply quotes the original
     Given my account is "me@proton.me"
     And an email with UID "50" with the following content:
       """
@@ -138,7 +138,7 @@ Feature: Svara på e-post
     And the reply's body should contain "> Hej!"
     And the reply's body should contain "> Ses vi imorgon?"
 
-  Scenario: Svar med egen kopia och hemlig kopia
+  Scenario: A reply with a copy and a blind copy of my own
     Given my account is "me@proton.me"
     And an email with UID "51" from "anna@example.se" with the subject "Avtal"
     When I reply to the email with UID "51" with a copy to "chef@example.se" and a blind copy to "arkiv@example.se"
@@ -147,7 +147,7 @@ Feature: Svara på e-post
     And the SMTP recipients should be "anna@example.se, chef@example.se, arkiv@example.se"
     And the reply should lack the header "Bcc"
 
-  Scenario: Svara alla skickar inte till en adress som bara står i en kommentar
+  Scenario: Reply all does not send to an address that is only in a comment
     Given my account is "me@proton.me"
     And an email with UID "33" with the following headers:
       """
@@ -159,7 +159,7 @@ Feature: Svara på e-post
     When I reply all to the email with UID "33" with the text "Ok"
     Then the SMTP recipients should be "anna@example.se, bo@example.se"
 
-  Scenario: Reply-To som bara pekar på mitt eget konto ignoreras
+  Scenario: A Reply-To that only points to my own account is ignored
     Given my account is "me@proton.me"
     And an email with UID "34" with the following headers:
       """

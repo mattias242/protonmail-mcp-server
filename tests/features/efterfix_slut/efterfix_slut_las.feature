@@ -1,10 +1,10 @@
-Feature: Andra verktyg fungerar medan en permanent radering väntar på Bridge
-  Som en MCP-klient
-  vill jag kunna använda andra verktyg medan delete_email(permanent=True) väntar
-  upp till 45 s på att Bridge genomför en radering som först nekades med Code=2501,
-  eftersom väntan bara gäller Bridges händelsehämtning och inte behöver anslutningen.
+Feature: Other tools work while a permanent deletion waits for Bridge
+  As an MCP client
+  I want to be able to use other tools while delete_email(permanent=True) waits
+  up to 45 s for Bridge to carry out a deletion that was first refused with Code=2501,
+  since the wait only concerns Bridge's event fetching and does not need the connection.
 
-  Scenario: Ett annat verktyg svarar medan raderingen väntar
+  Scenario: Another tool answers while the deletion waits
     Given the email "<a@x>" is in "Trash" with UID "5" and in All Mail with UID "50"
     And the email "<b@x>" is in "INBOX" with UID "1"
     And Bridge answers NO with Code=2501 to permanent deletion in "Trash" and the emails remain

@@ -1,9 +1,9 @@
-Feature: date_iso följer RFC 5322 för år och tidszoner
-  Som användare av en LLM som läser min e-post
-  vill jag att date_iso aldrig hittar på ett år eller en tidszon
-  så att modellen inte jämför datum som är fel med flera timmar eller hundra år.
+Feature: date_iso follows RFC 5322 for years and time zones
+  As a user of an LLM that reads my email
+  I want date_iso never to make up a year or a time zone
+  so that the model does not compare dates that are off by several hours or a hundred years.
 
-  Scenario Outline: Datum tolkas enligt RFC 5322
+  Scenario Outline: Dates are parsed according to RFC 5322
     Given an email with the date "<datum>"
     When I fetch the email with get_email
     Then date_iso should be "<iso>"

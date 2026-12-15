@@ -1,30 +1,30 @@
-Feature: Versionen anges på ett ställe och stämmer överallt
-  Som användare som felsöker eller uppgraderar servern
-  vill jag att servern, paketet och ändringsloggen anger samma version
-  så att jag vet vilken version jag kör och vad som ändrats i den.
+Feature: The version is given in one place and matches everywhere
+  As a user who troubleshoots or upgrades the server
+  I want the server, the package and the changelog to give the same version
+  so that I know which version I run and what has changed in it.
 
-  Scenario: Servern presenterar sig med sin egen version när en klient ansluter
+  Scenario: The server presents itself with its own version when a client connects
     Given the version in pyproject.toml
     When an MCP client connects to the server
     Then serverInfo should have the name "protonmail"
     And serverInfo should have the version from pyproject.toml, not the MCP library's
 
-  Scenario: Paketet anger samma version som pyproject.toml
+  Scenario: The package gives the same version as pyproject.toml
     Given the version in pyproject.toml
     Then protonmail_mcp.__version__ should be the version in pyproject.toml
 
-  Scenario: Ändringsloggen beskriver den aktuella versionen
+  Scenario: The changelog describes the current version
     Given the version in pyproject.toml
     And CHANGELOG.md
     Then the latest version section in CHANGELOG.md should be the version in pyproject.toml
     And every version section should have a date and a link
     And the version sections should be listed newest first
 
-  Scenario: README hänvisar till ändringsloggen
+  Scenario: README refers to the changelog
     Given README.md
     Then README.md should link to CHANGELOG.md
 
-  Scenario: Installationsinstruktionerna installerar den aktuella versionen
+  Scenario: The installation instructions install the current version
     Given the version in pyproject.toml
     And README.md
     Then README.md should have an install command that installs the tag for the version in pyproject.toml

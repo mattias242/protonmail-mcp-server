@@ -1,9 +1,9 @@
-Feature: Skickläge (PROTONMAIL_SEND_MODE)
-  Som användare som låter en LLM hjälpa till med e-post
-  vill jag kunna bestämma att den bara får skriva utkast, eller inte ens det,
-  så att inget mejl går iväg utan att jag själv har granskat och skickat det.
+Feature: Send mode (PROTONMAIL_SEND_MODE)
+  As a user who lets an LLM help with email
+  I want to be able to decide that it may only write drafts, or not even that,
+  so that no email goes out without me having reviewed and sent it myself.
 
-  Scenario Outline: I läget draft_only vägras allt som skickar, med hänvisning till utkasten
+  Scenario Outline: In the mode draft_only everything that sends is refused, with a pointer to the drafts
     Given the server runs with the setting "send_mode" set to "draft_only"
     When the LLM calls the tool "<verktyg>"
     Then the call should be refused with an error that mentions "PROTONMAIL_SEND_MODE=draft_only"
@@ -17,20 +17,20 @@ Feature: Skickläge (PROTONMAIL_SEND_MODE)
       | forward_email  |
       | send_draft     |
 
-  Scenario: I läget draft_only får LLM:en skapa utkast
+  Scenario: In the mode draft_only the LLM may create drafts
     Given the server runs with the setting "send_mode" set to "draft_only"
     And Bridge saves drafts in Drafts with UID "12"
     When the LLM calls the tool "create_draft"
     Then the tool should answer without an error
     And the draft should have been saved in Drafts
 
-  Scenario: I läget draft_only vägrar SMTP-klienten även om ett verktyg skulle glömmas
+  Scenario: In the mode draft_only the SMTP client refuses even if a tool were to forget
     Given an SMTP client for an account with the setting "send_mode" set to "draft_only"
     When the code directly in the SMTP client sends an email to "anna@exempel.se"
     Then the call should be refused with an error that mentions "PROTONMAIL_SEND_MODE=draft_only"
     And Bridge should not have been contacted
 
-  Scenario Outline: I läget disabled vägras både skick och utkast
+  Scenario Outline: In the mode disabled both sending and drafts are refused
     Given the server runs with the setting "send_mode" set to "disabled"
     When the LLM calls the tool "<verktyg>"
     Then the call should be refused with an error that mentions "PROTONMAIL_SEND_MODE=disabled"
@@ -45,12 +45,12 @@ Feature: Skickläge (PROTONMAIL_SEND_MODE)
       | create_forward_draft |
       | update_draft         |
 
-  Scenario: I läget disabled fungerar flytt och märkning som vanligt
+  Scenario: In the mode disabled moving and flagging work as usual
     Given the server runs with the setting "send_mode" set to "disabled"
     When the LLM calls the tool "move_email"
     Then the call should not have been refused by the send mode
 
-  Scenario: Standardläget skickar som förut
+  Scenario: The default mode sends as before
     Given an SMTP client for an account without limits
     When the code directly in the SMTP client sends an email to "anna@exempel.se"
     Then the email should have been sent to "anna@exempel.se"

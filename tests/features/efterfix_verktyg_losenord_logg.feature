@@ -1,9 +1,9 @@
-Feature: Bridge-lösenordet hamnar aldrig i loggen vid felkonfiguration
-  Som användare som kör servern i Claude Desktop
-  vill jag att ett konfigurationsfel inte skriver lösenordet i klartext
-  eftersom stderr sparas i en loggfil på disken.
+Feature: The Bridge password never ends up in the log on a misconfiguration
+  As a user who runs the server in Claude Desktop
+  I want a configuration error not to write the password in plain text
+  since stderr is saved in a log file on disk.
 
-  Scenario: Användarnamnet saknas men lösenordet är satt
+  Scenario: The username is missing but the password is set
     Given PROTONMAIL_PASSWORD is "HEMLIGT-bridge-losen" and PROTONMAIL_USERNAME is missing
     When the server starts
     Then the start should fail with a configuration error that mentions "username"

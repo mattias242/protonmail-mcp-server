@@ -1,14 +1,14 @@
-Feature: Verktygen talar om vad de gör med brevlådan
-  Som MCP-klient som frågar användaren innan riskabla åtgärder
-  vill jag att varje verktyg är märkt med titel och annoteringar
-  så att läsverktyg kan godkännas automatiskt medan radering och skick kräver godkännande.
+Feature: The tools say what they do with the mailbox
+  As an MCP client that asks the user before risky actions
+  I want every tool to be marked with a title and annotations
+  so that reading tools can be approved automatically while deletion and sending require approval.
 
-  Scenario: Alla verktyg har titel och annoteringar
+  Scenario: All tools have a title and annotations
     When the client lists the tools
     Then every tool should have a title
     And every tool should have annotations for read-only, destructive, idempotent and open world
 
-  Scenario Outline: Läsverktyg är märkta som läs-endast
+  Scenario Outline: Reading tools are marked as read-only
     When the client lists the tools
     Then <verktyg> should be read-only
     And <verktyg> should not reach the outside world
@@ -23,7 +23,7 @@ Feature: Verktygen talar om vad de gör med brevlådan
       | search_emails      |
       | get_thread         |
 
-  Scenario Outline: Verktyg som raderar, flyttar eller ersätter är destruktiva
+  Scenario Outline: Tools that delete, move or replace are destructive
     When the client lists the tools
     Then <verktyg> should be destructive
 
@@ -36,7 +36,7 @@ Feature: Verktygen talar om vad de gör med brevlådan
       | rename_folder |
       | update_draft  |
 
-  Scenario Outline: Verktyg som skickar mejl till omvärlden är märkta som öppen värld
+  Scenario Outline: Tools that send email to the outside world are marked as open world
     When the client lists the tools
     Then <verktyg> should reach the outside world
     And <verktyg> should be destructive
@@ -48,7 +48,7 @@ Feature: Verktygen talar om vad de gör med brevlådan
       | forward_email  |
       | send_draft     |
 
-  Scenario Outline: Att sätta samma markering igen ändrar inget
+  Scenario Outline: Setting the same flag again changes nothing
     When the client lists the tools
     Then <verktyg> should be idempotent
     And <verktyg> should not be destructive
@@ -61,7 +61,7 @@ Feature: Verktygen talar om vad de gör med brevlådan
       | unflag_email      |
       | add_label         |
 
-  Scenario Outline: Utkast skapas utan att något skickas eller skrivs över
+  Scenario Outline: Drafts are created without anything being sent or overwritten
     When the client lists the tools
     Then <verktyg> should not be destructive
     And <verktyg> should not reach the outside world

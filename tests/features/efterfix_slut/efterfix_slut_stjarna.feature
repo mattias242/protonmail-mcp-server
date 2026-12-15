@@ -1,9 +1,9 @@
-Feature: Att ta bort en stjärna rör inte ett annat mejls stjärna
-  Som en MCP-klient
-  vill jag att unflag_email bara tar bort stjärnan från det mejl jag angav,
-  även när ett annat mejl har samma Message-ID, tid och storlek och är stjärnmärkt.
+Feature: Removing a star does not touch another email's star
+  As an MCP client
+  I want unflag_email to remove the star only from the email I gave,
+  even when another email has the same Message-ID, time and size and is starred.
 
-  Scenario: Avmarkering av ett ostjärnmärkt mejl lämnar tvillingens stjärna kvar
+  Scenario: Unflagging an unstarred email leaves the twin's star in place
     Given the email "<a@x>" is in "INBOX" with UID "1" and in All Mail with UID "50"
     And another email "tvillingen" with the same Message-ID "<a@x>", time and size is starred in "Archive" with UID "3" and in Starred with UID "7"
     When I remove the star from UID "1" in "INBOX"
@@ -11,7 +11,7 @@ Feature: Att ta bort en stjärna rör inte ett annat mejls stjärna
     And the email "tvillingen" should be starred
     And the email "tvillingen" should only be in "Archive, Starred"
 
-  Scenario: Även utan X-Pm-Internal-Id lämnas tvillingens stjärna kvar
+  Scenario: Even without X-Pm-Internal-Id the twin's star is left in place
     Given Bridge does not show X-Pm-Internal-Id
     And the email "<a@x>" is in "INBOX" with UID "1" and in All Mail with UID "50"
     And another email "tvillingen" with the same Message-ID "<a@x>", time and size is starred in "Archive" with UID "3" and in Starred with UID "7"
@@ -20,7 +20,7 @@ Feature: Att ta bort en stjärna rör inte ett annat mejls stjärna
     And the email "tvillingen" should be starred
     And the email "tvillingen" should only be in "Archive, Starred"
 
-  Scenario: Det avmarkerade mejlet försvinner fortfarande ur Starred
+  Scenario: The unflagged email still disappears from Starred
     Given the email "<a@x>" is starred with UID "1" in "INBOX" and UID "7" in Starred
     When I remove the star from UID "1" in "INBOX"
     Then the tool should answer that it succeeded

@@ -1,10 +1,10 @@
-Feature: Mapparnas typ, valbarhet och special-use
-  Som en MCP-klient
-  vill jag veta vilka mappar som är systemmappar, mappar, etiketter eller behållare
-  och vilka som går att öppna
-  för att inte läsa en behållare som om den vore en tom mapp.
+Feature: The mailboxes' type, selectability and special-use
+  As an MCP client
+  I want to know which mailboxes are system folders, folders, labels or containers
+  and which can be opened
+  so as not to read a container as if it were an empty mailbox.
 
-  Scenario: Systemmappar får typen system och sin special-use
+  Scenario: System folders get the type system and their special-use
     Given Bridge lists the mailbox "INBOX" with the attributes "\Noinferiors \Unmarked"
     And Bridge lists the mailbox "Drafts" with the attributes "\Drafts \Noinferiors \Unmarked"
     And Bridge lists the mailbox "Starred" with the attributes "\Flagged \Noinferiors \Unmarked"
@@ -20,7 +20,7 @@ Feature: Mapparnas typ, valbarhet och special-use
     And the mailbox "Spam" should have special-use "\Junk"
     And all these mailboxes should be selectable
 
-  Scenario: Folders och Labels är behållare som inte går att välja
+  Scenario: Folders and Labels are containers that cannot be selected
     Given Bridge lists the mailbox "Folders" with the attributes "\Noselect \Unmarked"
     And Bridge lists the mailbox "Labels" with the attributes "\Noselect \Unmarked"
     When I list the mailboxes
@@ -29,7 +29,7 @@ Feature: Mapparnas typ, valbarhet och special-use
     And the mailbox "Labels" should be of the type "container"
     And the mailbox "Labels" should not be selectable
 
-  Scenario: Pseudo-förälder till en etikett med snedstreck är en behållare
+  Scenario: A pseudo-parent of a label with a slash is a container
     Given Bridge lists the mailbox "Labels/Neomeda\\" with the attributes "\Noselect"
     And Bridge lists the mailbox "Labels/Neomeda\\/Kvitto\\/Faktura" with the attributes "\Unmarked"
     When I list the mailboxes
@@ -37,7 +37,7 @@ Feature: Mapparnas typ, valbarhet och special-use
     And the mailbox "Labels/Neomeda\" should not be selectable
     And the mailbox "Labels/Neomeda\/Kvitto\/Faktura" should be of the type "label"
 
-  Scenario: Egna mappar och etiketter
+  Scenario: Your own folders and labels
     Given Bridge lists the mailbox "Folders/Jobb" with the attributes "\Marked"
     And Bridge lists the mailbox "Labels/N&AOQ-s Samf&AOQ-llighet" with the attributes "\Unmarked"
     When I list the mailboxes

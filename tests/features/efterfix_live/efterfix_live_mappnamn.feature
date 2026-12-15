@@ -1,9 +1,9 @@
-Feature: Begripligt fel när ett mapp- eller etikettnamn redan används
-  Som en MCP-klient
-  vill jag få veta varför create_folder misslyckas när namnet är upptaget
-  eftersom Proton kräver unika namn över mappar och etiketter tillsammans.
+Feature: An understandable error when a folder or label name is already in use
+  As an MCP client
+  I want to know why create_folder fails when the name is taken
+  since Proton requires unique names across folders and labels together.
 
-  Scenario: En mapp med samma namn som en befintlig etikett
+  Scenario: A folder with the same name as an existing label
     Given the label "Labels/Kvitton" exists
     And Bridge refuses CREATE with Proton's error for a name in use
     When I create "Folders/Kvitton"

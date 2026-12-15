@@ -1,9 +1,9 @@
-Feature: Samma slags parameter beter sig likadant i alla verktyg
-  Som modell som anropar verktygen
-  vill jag att ett UID, en bilaga eller ett tal tas emot på samma sätt överallt
-  så att ett anrop inte avvisas med ett engelskt valideringsfel i ett verktyg när det fungerar i ett annat.
+Feature: The same kind of parameter behaves the same in all tools
+  As a model calling the tools
+  I want a UID, an attachment or a number to be accepted the same way everywhere
+  so that a call is not rejected with an English validation error in one tool when it works in another.
 
-  Scenario Outline: Ett UID som JSON-tal fungerar i alla verktyg som tar ett UID
+  Scenario Outline: A UID as a JSON number works in all tools that take a UID
     Given there is no email with UID 70
     When I call <verktyg> with UID 70 as a number
     Then the UID should have been received as "70"
@@ -23,7 +23,7 @@ Feature: Samma slags parameter beter sig likadant i alla verktyg
       | mark_email_read      |
       | flag_email           |
 
-  Scenario Outline: En ensam bilaga kan anges som sträng
+  Scenario Outline: A single attachment can be given as a string
     When I call <verktyg> with the attachment "rapport.pdf" as a string
     Then the attachments ["rapport.pdf"] should have been read in
 
@@ -33,7 +33,7 @@ Feature: Samma slags parameter beter sig likadant i alla verktyg
       | reply_to_email |
       | forward_email  |
 
-  Scenario Outline: Tal och sanningsvärden som sträng tas emot överallt
+  Scenario Outline: Numbers and booleans as strings are accepted everywhere
     When I call <verktyg> with <parameter> set to the string "<värde>"
     Then the call should not be rejected by the validation
 

@@ -1,13 +1,13 @@
-Feature: Servern ger modellen en kort arbetsbeskrivning
-  Som modell som använder MCP-servern
-  vill jag få serverinstruktioner när sessionen startar
-  så att jag använder UID:n, utkast och radering rätt utan att gissa.
+Feature: The server gives the model a short job description
+  As a model using the MCP server
+  I want server instructions when the session starts
+  so that I use UIDs, drafts and deletion correctly without guessing.
 
-  Scenario: Instruktionerna skickas med när en klient ansluter
+  Scenario: The instructions are sent when a client connects
     When a client connects to the server
     Then the server should send instructions
 
-  Scenario Outline: Instruktionerna täcker de viktigaste reglerna
+  Scenario Outline: The instructions cover the most important rules
     When a client connects to the server
     Then the instructions should mention "<text>"
 

@@ -1,9 +1,9 @@
-Feature: get_email_headers använder samma nycklar som get_email
-  Som en MCP-klient
-  vill jag läsa message_id och reply_to med samma namn i båda verktygen
-  eftersom verktygsbeskrivningen lovar de namnen och ett fel namn ger ett tomt värde.
+Feature: get_email_headers uses the same keys as get_email
+  As an MCP client
+  I want to read message_id and reply_to with the same names in both tools
+  since the tool description promises those names and a wrong name gives an empty value.
 
-  Scenario: Headers med bindestreck returneras med understreck
+  Scenario: Headers with hyphens are returned with underscores
     Given the email with UID "7" in "Archive" has Message-ID "<abc@ex.se>" and Reply-To "svar@ex.se"
     When I fetch the headers for the email with UID "7" in "Archive"
     Then the response should have message_id "<abc@ex.se>"

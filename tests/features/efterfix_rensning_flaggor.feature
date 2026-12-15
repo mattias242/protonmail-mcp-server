@@ -1,9 +1,9 @@
-Feature: Flaggemojin för England, Skottland och Wales bevaras
-  Som användare av en LLM som läser min e-post
-  vill jag att flaggorna för England, Skottland och Wales visas som de ser ut
-  så att ett vanligt ämne inte förstörs och inte flaggas som misstänkt.
+Feature: The flag emoji for England, Scotland and Wales are kept
+  As a user of an LLM that reads my email
+  I want the flags of England, Scotland and Wales to be shown as they look
+  so that an ordinary subject is not destroyed and not flagged as suspicious.
 
-  Scenario Outline: En flagga med taggsekvens i ämnet behålls och flaggas inte
+  Scenario Outline: A flag with a tag sequence in the subject is kept and not flagged
     Given an email with the subject "Heja <flagga>!"
     When I fetch the email with get_email
     Then the subject should be "Heja <flagga>!"
@@ -16,7 +16,7 @@ Feature: Flaggemojin för England, Skottland och Wales bevaras
       | skottland |
       | wales     |
 
-  Scenario: Taggtecken efter en svart flagga som inte bildar en känd flagga tas bort
+  Scenario: Tag characters after a black flag that do not form a known flag are removed
     Given an email with the subject "Heja svart-flagga-med-dold-text!"
     When I fetch the email with get_email
     Then the subject should be "Heja 🏴!"

@@ -1,9 +1,9 @@
-Feature: Radera ett meddelande
-  Som en MCP-klient
-  vill jag kunna ta bort ett meddelande via dess UID
-  för att rensa min brevlåda. Borttaget hamnar i papperskorgen (Trash).
+Feature: Delete a message
+  As an MCP client
+  I want to be able to delete a message by its UID
+  to clean up my mailbox. What is deleted ends up in the Trash.
 
-  Scenario: Radera meddelande med giltigt UID
+  Scenario: Delete a message with a valid UID
     Given I am connected to the IMAP server
     And message with UID "99" exists in INBOX
     When I call delete_email with uid "99"

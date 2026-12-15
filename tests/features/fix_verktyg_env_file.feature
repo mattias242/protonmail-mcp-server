@@ -1,15 +1,15 @@
-Feature: Inställningar hittas oavsett arbetskatalog
-  Som användare som startar servern med uv run --project från en annan katalog
-  vill jag att projektets .env läses ändå
-  så att servern inte dör vid start med ett valideringsfel som klienten aldrig ser.
+Feature: Settings are found whatever the working directory
+  As a user who starts the server with uv run --project from another directory
+  I want the project's .env to be read anyway
+  so that the server does not die at start-up with a validation error the client never sees.
 
-  Scenario: Projektrotens .env läses när servern startas från en annan katalog
+  Scenario: The project root's .env is read when the server is started from another directory
     Given a project directory whose .env has the user name "rot@proton.me"
     And the working directory is another directory without .env
     When the settings are loaded
     Then the user name should be "rot@proton.me"
 
-  Scenario: En .env i arbetskatalogen har företräde framför projektrotens
+  Scenario: A .env in the working directory takes precedence over the project root's
     Given a project directory whose .env has the user name "rot@proton.me"
     And the working directory has a .env with the user name "cwd@proton.me"
     When the settings are loaded

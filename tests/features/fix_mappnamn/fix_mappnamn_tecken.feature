@@ -1,9 +1,9 @@
-Feature: Mappnamn med specialtecken
-  Som en MCP-klient
-  vill jag kunna använda mappar vars namn innehåller "%", "*" eller ".."
-  eftersom Proton tillåter dem och det inte finns något filsystem bakom Bridge.
+Feature: Mailbox names with special characters
+  As an MCP client
+  I want to be able to use mailboxes whose names contain "%", "*" or ".."
+  since Proton allows them and there is no file system behind Bridge.
 
-  Scenario: Namn med procent, asterisk och två punkter går att använda
+  Scenario: Names with percent, asterisk and two dots can be used
     Given Bridge lists the mailbox "Labels/100% klart"
     And Bridge lists the mailbox "Folders/Viktigt*"
     And Bridge lists the mailbox "Folders/v1..v2"
@@ -11,7 +11,7 @@ Feature: Mappnamn med specialtecken
     And I fetch the status of every listed mailbox
     Then Bridge should have received back exactly the names that were listed
 
-  Scenario: Namn med radbrytning avvisas utan att Bridge kontaktas
+  Scenario: Names with a line break are rejected without contacting Bridge
     When I fetch the status of a mailbox whose name contains a line break
     Then the call should be rejected as an invalid mailbox name
     And Bridge should not have received any command

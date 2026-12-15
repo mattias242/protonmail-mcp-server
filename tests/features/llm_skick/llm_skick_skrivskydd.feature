@@ -1,16 +1,16 @@
-Feature: Skrivskyddat konto (PROTONMAIL_READ_ONLY)
-  Som användare som låter en LLM läsa min e-post
-  vill jag kunna göra kontot skrivskyddat för servern
-  så att en skenande loop eller en promptinjektion inte kan flytta, radera,
-  märka, skapa utkast eller skicka något.
+Feature: A read-only account (PROTONMAIL_READ_ONLY)
+  As a user who lets an LLM read my email
+  I want to be able to make the account read-only for the server
+  so that a runaway loop or a prompt injection cannot move, delete,
+  flag, create drafts or send anything.
 
-  Scenario: Läsande verktyg fungerar som vanligt när kontot är skrivskyddat
+  Scenario: Reading tools work as usual when the account is read-only
     Given the server runs with the setting "read_only" set to "true"
     And Bridge has the mailbox "INBOX"
     When the LLM calls the tool "list_mailboxes"
     Then the tool should answer without an error
 
-  Scenario Outline: Skrivande verktyg vägras innan Bridge kontaktas
+  Scenario Outline: Writing tools are refused before Bridge is contacted
     Given the server runs with the setting "read_only" set to "true"
     When the LLM calls the tool "<verktyg>"
     Then the call should be refused with an error that mentions "PROTONMAIL_READ_ONLY"
@@ -32,19 +32,19 @@ Feature: Skrivskyddat konto (PROTONMAIL_READ_ONLY)
       | reply_to_email |
       | forward_email  |
 
-  Scenario: IMAP-klienten vägrar skrivningar även om ett verktyg skulle glömmas
+  Scenario: The IMAP client refuses writes even if a tool were to forget
     Given an IMAP client for an account with the setting "read_only" set to "true"
     When the code directly in the IMAP client moves UID "5" in "INBOX" to "Archive"
     Then the call should be refused with an error that mentions "PROTONMAIL_READ_ONLY"
     And Bridge should not have been contacted
 
-  Scenario: SMTP-klienten vägrar skick även om ett verktyg skulle glömmas
+  Scenario: The SMTP client refuses sends even if a tool were to forget
     Given an SMTP client for an account with the setting "read_only" set to "true"
     When the code directly in the SMTP client sends an email to "anna@exempel.se"
     Then the call should be refused with an error that mentions "PROTONMAIL_READ_ONLY"
     And Bridge should not have been contacted
 
-  Scenario: Utan inställningen skickas mejl som förut
+  Scenario: Without the setting emails are sent as before
     Given an SMTP client for an account without limits
     When the code directly in the SMTP client sends an email to "anna@exempel.se"
     Then the email should have been sent to "anna@exempel.se"
